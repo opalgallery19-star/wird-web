@@ -1,2 +1,56 @@
-const {db,json,method}=require('./_lib');
-module.exports=async(req,res)=>{if(!method(req,res,['POST']))return;try{const b=req.body||{};if(!/^[0-9a-f-]{36}$/i.test(b.deviceId||''))return json(res,400,{error:'Invalid device id'});if(b.subscription&&(!b.subscription.endpoint||!b.subscription.keys?.p256dh||!b.subscription.keys?.auth))return json(res,400,{error:'Invalid push subscription'});const row={device_id:b.deviceId,subscription:b.subscription||null,latitude:Number.isFinite(+b.latitude)?+b.latitude:null,longitude:Number.isFinite(+b.longitude)?+b.longitude:null,timezone:String(b.timezone||'Africa/Cairo').slice(0,80),method:Number(b.method??5),school:Number(b.school??0),reminder_time:/^\d{2}:\d{2}$/.test(b.reminderTime||'')?b.reminderTime:'20:00',reminder_enabled:b.reminderEnabled!==false,goal:Math.max(1,Math.min(100,Number(b.goal)||2)),updated_at:new Date().toISOString()};if(typeof b.completed==='boolean')row.completed_on=b.completed?new Date().toLocaleDateString('en-CA',{timeZone:b.timezone||'Africa/Cairo'}):null;const {error}=await db().from('wird_devices').upsert(row,{onConflict:'device_id'});if(error)throw error;json(res,200,{ok:true})}catch(e){console.error(e);json(res,500,{error:'Could not save device settings'})}};
+const crypto = require('node:crypto');
+const { getAdminClient, send } = require('../lib/supabase.cjs');
+
+const hash = value => crypto.createHash('sha256').update(String(value)).digest('hex');
+const uuidOk = value => /^[0-9a-f-]{36}$/i.test(String(value || ''));
+
+module.exports = async (req, res) => {
+  if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
+  try {
+    const body = req.body || {};
+    const deviceId = String(body.deviceId || '');
+    const deviceToken = String(body.deviceToken || '');
+    if (!uuidOk(deviceId) || deviceToken.length < 32 || deviceToken.length > 256) {
+      return send(res, 400, { error: 'معرّف الجهاز غير صالح.' });
+    }
+
+    const admin = getAdminClient();
+    const { data: existing, error: readError } = await admin.from('wird_devices')
+      .select('device_id,device_token_hash').eq('device_id', deviceId).maybeSingle();
+    if (readError) throw readError;
+    const tokenHash = hash(deviceToken);
+    if (existing?.device_token_hash && existing.device_token_hash !== tokenHash) return send(res, 403, { error: 'تعذّر التحقق من الجهاز.' });
+
+    const coords = body.coordinates || null;
+    const latitude = coords && Number.isFinite(+coords.lat) && Math.abs(+coords.lat) <= 90 ? +coords.lat : null;
+    const longitude = coords && Number.isFinite(+coords.lon) && Math.abs(+coords.lon) <= 180 ? +coords.lon : null;
+    let subscription = body.subscription && typeof body.subscription.endpoint === 'string' ? body.subscription : null;
+    if (subscription) {
+      let endpoint; try { endpoint = new URL(subscription.endpoint); } catch { return send(res, 400, { error: 'عنوان اشتراك الإشعارات غير صالح.' }); }
+      if (endpoint.protocol !== 'https:' || !subscription.keys?.p256dh || !subscription.keys?.auth) return send(res, 400, { error: 'بيانات اشتراك الإشعارات غير مكتملة.' });
+    }
+    const payload = {
+      device_id: deviceId,
+      device_token_hash: tokenHash,
+      subscription,
+      latitude,
+      longitude,
+      city: String(body.city || '').slice(0, 100) || null,
+      country: String(body.country || 'Egypt').slice(0, 100),
+      timezone: String(body.timezone || 'Africa/Cairo').slice(0, 80),
+      method: Number.isInteger(+body.method) ? +body.method : 5,
+      school: Number.isInteger(+body.school) ? +body.school : 0,
+      reminder_time: /^([01]\d|2[0-3]):[0-5]\d$/.test(body.reminderTime) ? body.reminderTime : '20:00',
+      reminder_enabled: body.reminderEnabled !== false,
+      goal: Math.max(1, Math.min(100, Number(body.goal) || 2)),
+      completed_on: /^\d{4}-\d{2}-\d{2}$/.test(body.completedOn || '') ? body.completedOn : null,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await admin.from('wird_devices').upsert(payload, { onConflict: 'device_id' });
+    if (error) throw error;
+    return send(res, 200, { ok: true });
+  } catch (error) {
+    console.error('device api', error);
+    return send(res, 500, { error: 'تعذّر حفظ إعدادات الجهاز.' });
+  }
+};

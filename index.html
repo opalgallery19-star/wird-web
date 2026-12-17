@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -17,25 +18,56 @@
 <div id="sheet"></div>
 <nav id="nav"></nav>
 <audio id="au" preload="none"></audio>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 addEventListener('error',e=>{document.title='ERR '+e.message+' @'+e.lineno});
 const $=s=>document.querySelector(s),app=$('#app'),au=$('#au');
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-// وِرد: مزامنة آمنة لاشتراك الإشعارات وتفضيلات الجهاز
-const DEVICE_ID_KEY='wirdDeviceId';
-function deviceId(){let id=LS.get(DEVICE_ID_KEY,'');if(!id){id=crypto.randomUUID();LS.set(DEVICE_ID_KEY,id)}return id}
-function b64urlToBytes(base64String){const padding='='.repeat((4-base64String.length%4)%4),base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/'),raw=atob(base64);return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)))}
-async function pushConfig(){const r=await fetch('/api/config');if(!r.ok)throw Error('تعذر تحميل إعداد الإشعارات');return r.json()}
-async function saveDevice(extra={}){const coords=LS.get('wirdCoords',null);const body={deviceId:deviceId(),subscription:extra.subscription||undefined,latitude:coords?.lat??null,longitude:coords?.lon??null,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'Africa/Cairo',method:LS.get('prayerMethod',5),school:LS.get('prayerSchool',0),reminderTime:LS.get('wirdReminderTime','20:00'),reminderEnabled:LS.get('wirdReminderEnabled',true),goal:LS.get('goal',2),...extra};const r=await fetch('/api/device',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok){const x=await r.json().catch(()=>({}));throw Error(x.error||'تعذر حفظ إعدادات الجهاز')}return r.json()}
-async function enablePush(){if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))throw Error('الإشعارات غير مدعومة في هذا المتصفح');if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone)throw Error('على iPhone/iPad أضف وِرد إلى الشاشة الرئيسية أولًا، ثم افتحه منها وفعّل الإشعارات.');const permission=await Notification.requestPermission();if(permission!=='granted')throw Error('لم يتم السماح بالإشعارات');const cfg=await pushConfig();if(!cfg.publicKey)throw Error('مفتاح الإشعارات العام غير مضبوط على Vercel');const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64urlToBytes(cfg.publicKey)});await saveDevice({subscription:sub.toJSON()});LS.set('reminders',true);return true}
-async function syncReadingCompletion(){try{const log=LS.get('log',{}),day=log[today()]||{p:[]},goal=LS.get('goal',2),complete=(day.p||[]).length>=goal;await saveDevice({completed:complete,progressPages:(day.p||[]).length})}catch(e){console.warn('Wird sync:',e.message)}}
-
 const j=u=>fetch(u).then(r=>r.json());
+let SB=null,SBConfig=null;
+async function initRemote(){
+  try{
+    const r=await fetch('/api/config',{cache:'no-store'}),cfg=await r.json();
+    if(!r.ok||!cfg.supabaseUrl)throw new Error(cfg.error||'تهيئة Supabase غير مكتملة');
+    SBConfig=cfg;
+    if(cfg.supabaseAnonKey&&window.supabase?.createClient)SB=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  }catch(e){console.warn('Remote setup unavailable:',e.message)}
+}
+function deviceIdentity(){
+  let id=LS.get('wirdDeviceId',''),token=LS.get('wirdDeviceToken','');
+  if(!id){id=crypto.randomUUID?crypto.randomUUID():([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));LS.set('wirdDeviceId',id)}
+  if(!token){const bytes=crypto.getRandomValues(new Uint8Array(48));token=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');LS.set('wirdDeviceToken',token)}
+  return {deviceId:id,deviceToken:token};
+}
+async function currentPushSubscription(){try{if(!('serviceWorker'in navigator))return null;const reg=await navigator.serviceWorker.ready;return await reg.pushManager.getSubscription()}catch{return null}}
+async function syncDevice(){
+  if(!SBConfig)return;
+  const id=deviceIdentity(),log=LS.get('log',{})[today()]||{p:[]},goal=LS.get('goal',2),complete=(log.p||[]).length>=goal?today():null;
+  const sub=await currentPushSubscription();
+  const coords=LS.get('wirdCoords',null);
+  const body={...id,subscription:sub?sub.toJSON():null,coordinates:coords,city:LS.get('prayerCity',''),country:LS.get('prayerCountry','Egypt'),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'Africa/Cairo',method:LS.get('prayerMethod',5),school:LS.get('prayerSchool',0),reminderTime:LS.get('reminderTime','20:00'),reminderEnabled:LS.get('reminderEnabled',true),goal,completedOn:complete};
+  const r=await fetch('/api/device',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||'تعذّر مزامنة الجهاز')}
+}
+async function enablePush(){
+  if(!('Notification'in window)||!('serviceWorker'in navigator)||!('PushManager'in window))throw new Error('الإشعارات غير مدعومة في هذا المتصفح.');
+  if(!SBConfig?.vapidPublicKey)throw new Error('مفتاح VAPID العام غير متاح في إعدادات السيرفر.');
+  let permission=Notification.permission;if(permission!=='granted')permission=await Notification.requestPermission();
+  if(permission!=='granted')throw new Error('لم يتم السماح بالإشعارات.');
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64(SBConfig.vapidPublicKey)});
+  await syncDevice();LS.set('reminders',true);return sub;
+}
+function urlB64(value){const pad='='.repeat((4-value.length%4)%4),base=(value+pad).replace(/-/g,'+').replace(/_/g,'/'),raw=atob(base),out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out}
+async function authToken(){if(!SB)return null;const {data}=await SB.auth.getSession();return data?.session?.access_token||null}
+async function authFetch(url,body){const token=await authToken();return fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)})}
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const pad=n=>String(n).padStart(3,'0');
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const buzz=p=>{if(LS.get('vib',true)&&navigator.vibrate)navigator.vibrate(p)};
-function bump(f){const l=LS.get('log',{}),d=l[today()]||(l[today()]={p:[],t:0,a:0});f(d);LS.set('log',l);if(typeof syncReadingCompletion==='function')syncReadingCompletion()}
+function bump(f){const l=LS.get('log',{}),d=l[today()]||(l[today()]={p:[],t:0,a:0}),before=(d.p||[]).length;f(d);LS.set('log',l);if((d.p||[]).length!==before)syncDevice().catch(()=>{})}
 let Q,A,R,T,tab='quran',view=null;
 const IC={home:'<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',book:'<path d="M12 6.5C10 5 7 4.500 3 5v13c4-.5 7 0 9 1.500 2-1.500 5-2 9-1.500V5c-4-.5-7 0-9 1.500zM12 6.500v13"/>',adhkar:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',stats:'<path d="M5 20V10M12 20V4M19 20v-7"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',tasbeeh:'<circle cx="12" cy="5" r="2"/><circle cx="5.5" cy="10" r="2"/><circle cx="18.5" cy="10" r="2"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="18" r="2"/>',qibla:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',audio:'<path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 0 1-1z"/>',
 sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',tsb:'<circle cx="12" cy="6" r="2.6"/><path d="M7 10a2.6 2.6 0 1 0 0 5M17 10a2.6 2.6 0 1 1 0 5M9.5 17a2.6 2.6 0 0 0 5 0"/>',library:'<path d="M5 4h4v16H5zM9 4h4v16H9zM14.5 5l3.8-1 3 15.5-3.8 1z"/>',mosque:'<path d="M4 20v-7h16v7M6 13c0-4 3-5 6-8 3 3 6 4 6 8M10 20v-3a2 2 0 0 1 4 0v3M3 20h18"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>',download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',star:'<path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.8 5.4-.7z"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',flame:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 1 1 2 2 2 3 2-2 2-5 2-8z"/>',pen:'<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',page:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',focus:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',loop:'<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2M19 4v5h-5M5 20v-5h5"/>',play:'<path d="M8 5l11 7-11 7z"/>',prev:'<path d="M9 6l6 6-6 6"/>',next:'<path d="M15 6l-6 6 6 6"/>',list:'<path d="M9 7h11M9 12h11M9 17h11M4 7h1M4 12h1M4 17h1"/>',moon:'<path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/>'};
@@ -382,14 +414,16 @@ const aurl=n=>rec().server+pad(n)+'.mp3';
 const akey=n=>'/audio/'+rec().id+'/'+pad(n);
 async function isDl(n){try{return !!(await (await caches.open(AC)).match(akey(n)))}catch{return false}}
 async function play(n){
-  cur=n;let src=aurl(n);
+  stopSurahPlayback();cur=n;let src=aurl(n);
   try{const h=await (await caches.open(AC)).match(akey(n));if(h)src=URL.createObjectURL(await h.blob())}catch{}
-  au.src=src;await au.play().catch(()=>{$('#st').textContent='تعذّر التشغيل (محتاج نت لو مش محمّلة)'});
+  au.src=src;
+  try{await au.play()}catch(e){cur=null;$('#st').textContent='تعذّر التشغيل (تحقق من الاتصال أو جرّب قارئًا آخر)';return}
   $('#st').textContent='▶ '+sname(Q.surahs[n-1]);
+  document.querySelectorAll('.audio-row').forEach(row=>{const active=+row.dataset.sura===n;row.classList.toggle('playing',active);const st=row.querySelector('.audio-state');if(st)st.textContent=active?'يعمل الآن':'';const stop=row.querySelector('[data-stop]');if(stop)stop.disabled=!active});
   if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:sname(Q.surahs[n-1]),artist:rec().reciter});
 }
-au.onloadedmetadata=()=>{document.title='META dur='+au.duration.toFixed(1)+' rs='+au.readyState+' src='+au.src.slice(-24)};
-au.onplaying=()=>{document.title='PLAYING t='+au.currentTime.toFixed(2)+' dur='+au.duration.toFixed(1)};
+au.onloadedmetadata=()=>{document.title='وِرد'};
+au.onplaying=()=>{document.title='وِرد'};
 au.onended=()=>{
   if(PL.on){
     PL.i++;
@@ -399,8 +433,13 @@ au.onended=()=>{
     else stopPlay();
     return;
   }
-  cur&&cur<114&&play(cur+1);
+  if(cur){const row=document.querySelector(`.audio-row[data-sura="${cur}"]`);if(row){row.classList.remove('playing');const state=row.querySelector('.audio-state');if(state)state.textContent='اكتملت السورة';const stop=row.querySelector('[data-stop]');if(stop)stop.disabled=true}cur=null;$('#st').textContent='';}
 };
+function stopSurahPlayback(){
+  PL.on=false;try{au.pause();au.currentTime=0}catch{}cur=null;
+  document.querySelectorAll('.audio-row').forEach(row=>{row.classList.remove('playing');const st=row.querySelector('.audio-state');if(st)st.textContent='';const stop=row.querySelector('[data-stop]');if(stop)stop.disabled=true});
+  const status=$('#st');if(status)status.textContent='';
+}
 async function dl(n,btn){
   btn.textContent='…';
   try{const r=await fetch(aurl(n));if(!r.ok)throw 0;await (await caches.open(AC)).put(akey(n),r);btn.textContent='✓ محمّلة'}
@@ -408,11 +447,12 @@ async function dl(n,btn){
 }
 async function audio(){
   const sel=LS.get('rec',0);
-  app.innerHTML=`<div class="page-top"><h1>الاستماع</h1></div><select id="rs">${R.map((r,i)=>`<option value="${i}" ${i===sel?'selected':''}>${r.reciter} — ${r.style||''}</option>`).join('')}</select><div id="ls" class="grow cards"></div>`;
-  $('#rs').onchange=e=>{LS.set('rec',+e.target.value);audio()};
+  app.innerHTML=`<div class="page-top"><h1>الاستماع</h1></div><label>اختر القارئ</label><select id="rs">${R.map((r,i)=>`<option value="${i}" ${i===sel?'selected':''}>${r.reciter} — ${r.style||''}</option>`).join('')}</select><div class="mu">لكل سورة زر تشغيل وزر إيقاف مستقلان. تغيير القارئ يحدّث قائمة التلاوات.</div><div id="ls" class="grow cards"></div>`;
+  $('#rs').onchange=e=>{stopSurahPlayback();LS.set('rec',+e.target.value);audio()};
   const done=await Promise.all(Q.surahs.map(s=>isDl(s.n)));
-  $('#ls').innerHTML=Q.surahs.map((s,i)=>`<div class="card row"><span>${ar(s.n)}. ${sname(s)}</span><span><button class="btn" data-p="${s.n}">▶</button> <button class="btn l" data-d="${s.n}">${done[i]?'✓ محمّلة':'⬇ تحميل'}</button></span></div>`).join('');
-  $('#ls').onclick=e=>{const p=e.target.closest('[data-p]'),d=e.target.closest('[data-d]');if(p)play(+p.dataset.p);if(d)dl(+d.dataset.d,d)};
+  $('#ls').innerHTML=Q.surahs.map((s,i)=>`<div class="card row audio-row" data-sura="${s.n}"><div class="audio-info"><b>${ar(s.n)}. ${sname(s)}</b><small class="mu audio-state"></small></div><span class="audio-actions"><button class="btn" data-p="${s.n}" aria-label="تشغيل ${sname(s)}">▶ تشغيل</button><button class="btn l" data-stop="${s.n}" aria-label="إيقاف ${sname(s)}" disabled>■ إيقاف</button><button class="btn l" data-d="${s.n}">${done[i]?'✓ محمّلة':'⬇ تحميل'}</button></span></div>`).join('');
+  $('#ls').onclick=e=>{const playBtn=e.target.closest('[data-p]'),stopBtn=e.target.closest('[data-stop]'),downloadBtn=e.target.closest('[data-d]');if(playBtn)play(+playBtn.dataset.p);if(stopBtn){if(cur===+stopBtn.dataset.stop)stopSurahPlayback()}if(downloadBtn)dl(+downloadBtn.dataset.d,downloadBtn)};
+  if(cur){const current=document.querySelector(`.audio-row[data-sura="${cur}"]`);if(current){current.classList.add('playing');current.querySelector('.audio-state').textContent='يعمل الآن';current.querySelector('[data-stop]').disabled=false}}
 }
 
 /* ---------- الأذكار ---------- */
@@ -479,9 +519,9 @@ const p2=n=>String(n).padStart(2,'0');
 async function prayerDay(d){
   const city=LS.get('prayerCity','')||'Qalyubia',co=LS.get('prayerCountry','Egypt'),m=LS.get('prayerMethod',5),sc=LS.get('prayerSchool',0),coords=LS.get('wirdCoords',null);
   const date=[p2(d.getDate()),p2(d.getMonth()+1),d.getFullYear()].join('-');
-  const url=coords?`https://api.aladhan.com/v1/timings/${Math.floor(d.getTime()/1000)}?latitude=${coords.lat}&longitude=${coords.lon}&method=${m}&school=${sc}`:`https://api.aladhan.com/v1/timingsByCity/${date}?city=${encodeURIComponent(city)}&country=${encodeURIComponent(co)}&method=${m}&school=${sc}`;
+  const url=coords?`https://api.aladhan.com/v1/timings/${date}?latitude=${coords.lat}&longitude=${coords.lon}&method=${m}&school=${sc}`:`https://api.aladhan.com/v1/timingsByCity/${date}?city=${encodeURIComponent(city)}&country=${encodeURIComponent(co)}&method=${m}&school=${sc}`;
   const r=await fetch(url);const jx=await r.json();if(!jx.data?.timings)throw 0;
-  return ['Fajr','Dhuhr','Asr','Maghrib','Isha'].map(x=>{const [h,mi]=jx.data.timings[x].split(':').map(Number),t=new Date(d);t.setHours(h,mi,0,0);return t});
+  return ['Fajr','Dhuhr','Asr','Maghrib','Isha'].map(x=>{const [h,mi]=jx.data.timings[x].split(' ')[0].split(':').map(Number),t=new Date(d);t.setHours(h,mi,0,0);return t});
 }
 const PN=['الفجر','الظهر','العصر','المغرب','العشاء'];
 const t12=d=>ar((d.getHours()%12||12)+':'+p2(d.getMinutes()));
@@ -515,7 +555,7 @@ function home(){
   for(let k=0;k<VL.length&&!vd;k++){const [vs,va]=VL[(Math.floor(Date.now()/864e5)+k)%VL.length],sx=S[vs-1],ax=sx&&Q.ayahs[sx.first+va-1];if(ax&&ax[0]===vs&&ax[1]===va)vd=`<div class="verse"><div class="mu">آية اليوم · ${plain(sname(sx))} ${ar(va)}</div><div class="vs">${ax[4]}</div></div>`}
   const c=A.categories[0],st=LS.get('ad:'+today()+':'+c.id,{}),full=c.items.every((x,i)=>(st[i]||0)>=(x.r||1)),am=new Date().getHours()<12;
   const state=on=>full?'اكتملت':on?'حان وقتها':'لم تبدأ بعد';
-  const done=LS.get('dua','')===today();
+  const done=LS.get('duaDone',false);
   const scene=`<svg class="scene" viewBox="0 0 412 429" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M58.5 377V232C58.5 160 150 140 206 78c56 62 147.500 82 147.500 154v145z" fill="#175140" fill-opacity=".9" stroke="#C6A15B" stroke-opacity=".5" stroke-width="1.5"/><path d="M71 377V234C71 172 154 152 206 96c52 56 135 76 135 138v143" fill="none" stroke="#C6A15B" stroke-opacity=".35"/><path d="M0 377H26V316L34 299L42 316V377H63V353C73 332 96 332 106 353V377H306V353C316 332 339 332 349 353V377H370V316L378 299L386 316V377H412V429H0Z" fill="#0C2B23"/></svg>`;
   app.innerHTML=`<div class="hero">${scene}
     <button class="hbtn" data-g="notifications" aria-label="التذكيرات">${ic('bell')}</button>
@@ -527,8 +567,9 @@ function home(){
   <div class="wird" data-g="${left?'quran':'stats'}"><div><b>وِرد اليوم</b><span class="mu">${ar(n)} من ${ar(g)} صفحات · ${left===0?'اكتمل':left===1?'بقيت صفحة':left===2?'بقيت صفحتان':'بقيت '+ar(left)+' صفحات'}</span></div><i style="--p:${Math.round(n/g*100)}"></i></div>
   ${vd}
   <div class="times2"><button class="am" data-g="adhkar">${ic('sun')}<b>أذكار الصباح</b><span>${state(am)}</span></button><button class="pm" data-g="adhkar">${ic('moon')}<b>أذكار المساء</b><span>${state(!am)}</span></button></div>
-  <div class="dua"><h3>دعوة بظهر الغيب</h3><p>صمّم هذا التطبيق زياد اكرامي، ولا يرجو منك إلا دعوة صالحة له ولوالديه.</p><button class="gb" data-dua="1">${done?'جزاك الله خيرًا، ولك بمثل ذلك':'دعوتُ له'}</button></div>`;
-  app.onclick=e=>{const d=e.target.closest('[data-dua]');if(d){LS.set('dua',today());d.textContent='جزاك الله خيرًا، ولك بمثل ذلك';return}const b=e.target.closest('[data-g]');if(b){if(b.dataset.g==='adhkar'){ac=0;ai=0}go(b.dataset.g)}};
+  <div class="dua"><h3>دعوة بظهر الغيب</h3><p>صمّم هذا التطبيق زياد اكرامي، ولا يرجو منك إلا دعوة صالحة له ولوالديه.</p><button class="gb" data-dua="1" ${done?'disabled':''}>${done?'تم تسجيل دعائك، جزاك الله خيرًا':'دعوتُ له'}</button><div class="mu" id="duacount" style="margin-top:9px">اللهم تقبل دعاءكم</div></div>`;
+  app.onclick=async e=>{const d=e.target.closest('[data-dua]');if(d){if(d.disabled)return;d.disabled=true;d.textContent='جارٍ تسجيل الدعوة…';try{let anon=LS.get('duaAnonymousId','');if(!anon){anon=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2);LS.set('duaAnonymousId',anon)}const response=await authFetch('/api/dua',{anonymousId:anon});const result=await response.json();if(!response.ok)throw new Error(result.error||'تعذّر تسجيل الدعوة');LS.set('duaDone',true);d.textContent='تم تسجيل دعائك، جزاك الله خيرًا';const count=$('#duacount');if(count)count.textContent='تم تسجيل '+ar(result.count||0)+' دعوة بظهر الغيب';}catch(err){d.disabled=false;d.textContent='دعوتُ له';alert(err.message||'تعذّر تسجيل الدعوة. حاول مجددًا.')}return}const b=e.target.closest('[data-g]');if(b){if(b.dataset.g==='adhkar'){ac=0;ai=0}go(b.dataset.g)}};
+  fetch('/api/dua').then(r=>r.json()).then(x=>{const el=$('#duacount');if(el&&Number.isFinite(x.count))el.textContent='سُجّلت '+ar(x.count)+' دعوة بظهر الغيب'}).catch(()=>{});
   homePrayer();
 }
 
@@ -552,7 +593,7 @@ function settings(){
   <div class="item"><b>ورد القراءة اليومي (صفحات)</b><select id="gl">${[1,2,5,10,20].map(x=>`<option value="${x}" ${x===g?'selected':''}>${ar(x)}</option>`).join('')}</select></div>
   <div class="item"><b>الاهتزاز</b><input type="checkbox" id="vb" ${LS.get('vib',true)?'checked':''}></div></div>
   <div class="card grow"><b>المصحف أوفلاين</b><div class="mu" style="margin:4px 0 12px">الصفحات اللي بتفتحها بتتخزّن تلقائيًا. تقدر تحمّل المصحف كاملًا (حوالي ١٦٠ ميجا، يفضّل على الواي فاي).</div><button class="btn wide" id="dlf">تحميل المصحف كاملًا</button></div><div class="card grow"><b>النسخة الاحتياطية</b><div class="mu" style="margin:4px 0 12px">صدّر تقدّمك لملف، واستعده على أي جهاز.</div><button class="btn" id="ex">تصدير</button> <button class="btn l" id="im">استعادة</button><input type="file" id="fl" accept=".json" hidden></div>`;
-  $('#th').onchange=e=>{LS.set('th',e.target.value);theme()};$('#gl').onchange=e=>LS.set('goal',+e.target.value);$('#vb').onchange=e=>LS.set('vib',e.target.checked);
+  $('#th').onchange=e=>{LS.set('th',e.target.value);theme()};$('#gl').onchange=e=>{LS.set('goal',+e.target.value);syncDevice().catch(()=>{})};$('#vb').onchange=e=>LS.set('vib',e.target.checked);
   $('#ex').onclick=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);o[k]=localStorage.getItem(k)}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='wirdy-backup.json';a.click()};
   $('#im').onclick=()=>$('#fl').click();$('#dlf').onclick=e=>dlFonts(e.target);
   $('#fl').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());Object.entries(o).forEach(([k,v])=>typeof v==='string'&&localStorage.setItem(k,v));theme();alert('تمت الاستعادة');settings()}catch{alert('الملف غير صالح')}};
@@ -610,7 +651,7 @@ function plan(){const goal=LS.get('goal',2),days=LS.get('planDays',30),pages=604
  <div class="grid2"><div class="card"><div class="mu">إجمالي الصفحات المسجلة</div><b style="font-size:25px">${ar(done)}</b></div><div class="card"><div class="mu">الصفحات يوميًا للختم</div><b style="font-size:25px">${ar(per)}</b></div></div>
  <div class="card grow"><b>مدة الختم</b><select id="pdays">${[7,15,30,60,90,120].map(n=>`<option value="${n}" ${n===days?'selected':''}>${ar(n)} يوم</option>`).join('')}</select><div class="progress-line"><i style="width:${Math.min(100,done/604*100)}%"></i></div><div class="mu" style="margin-top:7px">${ar(Math.round(done/604*100))}٪ من ٦٠٤ صفحة بحسب سجل القراءة.</div><button class="btn" id="saveplan" style="width:100%;margin-top:12px">حفظ الخطة</button></div>
  <div class="note">الخطة أداة تنظيم شخصية وليست حكمًا دينيًا أو التزامًا شرعيًا.</div>`;
- $('#pggoal').oninput=e=>{$('#pggoal').previousElementSibling.lastElementChild.textContent=ar(e.target.value)+' صفحة'};$('#saveplan').onclick=()=>{LS.set('goal',+$('#pggoal').value);LS.set('planDays',+$('#pdays').value);alert('تم حفظ هدفك على هذا الجهاز');plan()};}
+ $('#pggoal').oninput=e=>{$('#pggoal').previousElementSibling.lastElementChild.textContent=ar(e.target.value)+' صفحة'};$('#saveplan').onclick=()=>{LS.set('goal',+$('#pggoal').value);LS.set('planDays',+$('#pdays').value);syncDevice().catch(()=>{});alert('تم حفظ هدفك على هذا الجهاز');plan()};}
 function ramadan(){app.innerHTML=`${pageTitle('رمضان والحج والعمرة','مواسم وعبادات')}
  <div class="card grow"><div class="mu">${ic('moon')}</div><h3>خطة رمضان</h3><p>أنشئ جدولًا للقراءة والأذكار والعبادات، وحدد أهدافك اليومية بنفسك.</p><button class="btn" style="margin-top:10px" id="ramplan">إنشاء خطة قراءة</button></div>
  <div class="card grow"><div class="mu">${ic('mosque')}</div><h3>دليل الحج والعمرة</h3><p>هيكل إرشادي للمناسك مع ضرورة إرفاق المصادر الشرعية المعتمدة ومراجعتها قبل النشر.</p><a href="https://www.haj.gov.sa/" target="_blank" rel="noopener">وزارة الحج والعمرة</a></div>
@@ -621,29 +662,130 @@ function downloads(){app.innerHTML=`${pageTitle('التنزيلات','إدارة
  <div class="card grow"><b>مساحة التخزين</b><p class="mu" id="storage">جارٍ فحص المساحة…</p><button class="btn l" id="refreshstorage">تحديث</button></div>`;
  const update=async()=>{try{const q=await navigator.storage.estimate();$('#storage').textContent=`المستخدم: ${ar(((q.usage||0)/1048576).toFixed(1)).replace('.','٫')} ميجابايت • الحد التقريبي: ${ar(((q.quota||0)/1048576).toFixed(0))} ميجابايت`}catch{$('#storage').textContent='معلومات التخزين غير متاحة في هذا المتصفح'}};update();$('#refreshstorage').onclick=update;$('#fontdl').onclick=e=>dlFonts(e.target);$('#audgo').onclick=()=>go('audio')}
 const PERM={granted:'مسموح',denied:'مرفوض',default:'لم يُحدد بعد'};
-function notifications(){const enabled=LS.get('reminders',false),rt=LS.get('wirdReminderTime','20:00'),re=LS.get('wirdReminderEnabled',true);app.innerHTML=`${pageTitle('التذكيرات','تنظيم يومك')}\n <div class="card grow"><b>إشعارات وِرد</b><p class="mu">تصل إشعارات الصلاة والورد حتى عندما يكون الموقع مغلقًا، بشرط دعم المتصفح والإذن والاتصال بالإنترنت.</p><div class="row"><span>تفعيل إشعارات هذا الجهاز</span><button class="btn" id="notif">${enabled?'إعادة ربط الإشعارات':'تفعيل الإشعارات'}</button></div><div class="mu" id="nstatus" style="margin-top:8px">حالة الإذن: ${'Notification' in window?PERM[Notification.permission]:'غير مدعوم'}</div></div>
- <div class="card"><b>تذكير الورد اليومي</b><label>وقت التذكير</label><input type="time" id="wirdtime" value="${esc(rt)}"><label class="row" style="justify-content:flex-start;gap:10px"><input type="checkbox" id="wirdtoggle" ${re?'checked':''}> تفعيل التذكير اليومي</label><p class="mu">لن يصلك تذكير الورد في اليوم الذي تُكمل فيه هدفك اليومي (${ar(LS.get('goal',2))} صفحات حاليًا).</p><button class="btn wide" id="savereminder">حفظ إعدادات التذكير</button></div>
- <div class="note">تنبيهات الصلاة تُرسل عند وقت الصلاة المحسوب حسب إحداثياتك وطريقة الحساب المختارة. لا نرسل تنبيهًا قبل الأذان.</div>`;
- $('#notif').onclick=async()=>{const b=$('#notif');b.disabled=true;b.textContent='جارٍ التفعيل…';try{await enablePush();$('#nstatus').textContent='حالة الإذن: مسموح — تم ربط هذا الجهاز';b.textContent='تم الربط';}catch(e){$('#nstatus').textContent=e.message;b.textContent='إعادة المحاولة';alert(e.message)}finally{b.disabled=false}};
- $('#savereminder').onclick=async()=>{LS.set('wirdReminderTime',$('#wirdtime').value||'20:00');LS.set('wirdReminderEnabled',$('#wirdtoggle').checked);try{await saveDevice();alert('تم حفظ وقت تذكير الورد')}catch(e){alert('حُفظت الإعدادات محليًا، لكن تعذرت المزامنة: '+e.message)}};
+function notifications(){
+ const enabled=LS.get('reminderEnabled',true),time=LS.get('reminderTime','20:00'),coords=LS.get('wirdCoords',null);
+ app.innerHTML=`${pageTitle('التذكيرات','تنبيهات الصلاة ووردك اليومي')}
+ <div class="card grow"><b>إشعارات الصلاة</b><p class="mu">ستصلك إشعارات عند دخول وقت كل صلاة حسب الموقع المحفوظ، حتى عند إغلاق الموقع، متى كان المتصفح والجهاز يدعمان Web Push.</p><div class="row"><span>تفعيل إشعارات الجهاز</span><button class="btn" id="notif">${'Notification'in window&&Notification.permission==='granted'?'تحديث الاشتراك':'تفعيل الإشعارات'}</button></div><div class="mu" id="nstatus" style="margin-top:8px">حالة الإذن: ${'Notification' in window?PERM[Notification.permission]:'غير مدعوم'}${coords?' · الموقع محفوظ':' · لم يتم تحديد موقع بعد'}</div></div>
+ <div class="card"><b>تذكير الورد اليومي</b><label class="row" style="margin:10px 0"><span>تفعيل التذكير اليومي</span><input id="remEnabled" type="checkbox" ${enabled?'checked':''} style="width:22px"></label><label>موعد التذكير</label><input id="remTime" type="time" value="${esc(time)}"><button class="btn wide" id="saveRem">حفظ إعدادات التذكير</button><div class="mu" style="margin-top:8px">لن يصلك تذكير اليوم إذا أتممت عدد صفحات الورد الذي حددته.</div></div>
+ <div class="note">على iPhone وiPad يلزم تثبيت وِرد على الشاشة الرئيسية والسماح بالإشعارات من التطبيق المثبّت. لا تعمل الإشعارات الخلفية على كل إصدارات المتصفحات القديمة.</div>`;
+ $('#notif').onclick=async()=>{const b=$('#notif');b.disabled=true;try{await enablePush();LS.set('wirdPushDone',true);refreshWelcomeChecks();$('#nstatus').textContent='تم تفعيل إشعارات الجهاز بنجاح.';b.textContent='الإشعارات مفعّلة'}catch(e){$('#nstatus').textContent=e.message;alert(e.message)}finally{b.disabled=false}};
+ $('#saveRem').onclick=async()=>{LS.set('reminderEnabled',$('#remEnabled').checked);LS.set('reminderTime',$('#remTime').value||'20:00');try{await syncDevice();alert('تم حفظ موعد تذكير الورد.')}catch(e){alert('حُفظ الإعداد على الجهاز، لكن تعذرت مزامنته: '+e.message)}};
 }
-function profile(){const name=LS.get('profileName',''),goal=LS.get('goal',2);app.innerHTML=`${pageTitle('ملفي الشخصي','تجربتك على هذا الجهاز')}
- <div class="card grow"><label>الاسم المعروض</label><input id="pname" value="${esc(name)}" placeholder="اكتب اسمك (اختياري)"><label>الورد اليومي بالصفحات</label><select id="pgoal">${[1,2,3,5,10,15,20].map(n=>`<option value="${n}" ${n===goal?'selected':''}>${ar(n)}</option>`).join('')}</select><button class="btn wide" id="psave">حفظ التفضيلات</button></div>
- <div class="note">لا يوجد تسجيل دخول أو مزامنة سحابية في هذه النسخة؛ بياناتك وتقدمك محفوظة محليًا في متصفحك.</div>`;$('#psave').onclick=()=>{LS.set('profileName',$('#pname').value.trim());LS.set('goal',+$('#pgoal').value);alert('تم الحفظ على هذا الجهاز');profile()}}
+function profile(){
+ const name=LS.get('profileName',''),goal=LS.get('goal',2);
+ app.innerHTML=`${pageTitle('ملفي الشخصي','حسابك وبيانات الورد')}
+ <div class="card"><b>حسابك برقم الهاتف</b><p class="mu">سجّل برقم هاتفك مع رمز تحقق SMS. عند دعائك لصاحب التطبيق سيظهر اسمك ورقمك الموثّق في سجل الدعوات.</p><label>اسمك</label><input id="authName" value="${esc(name)}" placeholder="الاسم الذي سيظهر في سجل الدعوات"><label>رقم الهاتف بالصيغة الدولية</label><input id="authPhone" type="tel" inputmode="tel" placeholder="مثال: +2010xxxxxxxx"><button class="btn wide" id="sendOtp">إرسال رمز التحقق</button><div id="otpPanel" hidden><label>رمز التحقق المرسل برسالة SMS</label><input id="authCode" inputmode="numeric" autocomplete="one-time-code" placeholder="رمز التحقق"><button class="btn wide" id="verifyOtp">تأكيد الرقم وتسجيل الدخول</button></div><div id="authStatus" class="mu" style="margin-top:10px">${SB?'لم تسجل الدخول بعد.':'خدمة الحساب تحتاج إعداد SUPABASE_ANON_KEY في Vercel.'}</div><button class="btn l wide" id="logout" hidden style="margin-top:10px">تسجيل الخروج</button></div>
+ <div class="card grow"><label>الورد اليومي بالصفحات</label><select id="pgoal">${[1,2,3,5,10,15,20].map(n=>`<option value="${n}" ${n===goal?'selected':''}>${ar(n)}</option>`).join('')}</select><button class="btn wide" id="psave">حفظ التفضيلات</button></div>
+ <div class="note">رقم الهاتف لا يُقبل كهوية إلا بعد تأكيده برسالة SMS. سجل الدعوات لا يتيح بيانات الأشخاص للزوار؛ يظهر لصاحب المشروع من Supabase فقط.</div>`;
+ const status=$('#authStatus'),phone=$('#authPhone'),otpPanel=$('#otpPanel'),send=$('#sendOtp'),verify=$('#verifyOtp'),logout=$('#logout');
+ const updateAuth=async()=>{
+   if(!SB){status.textContent='لم يتم تهيئة تسجيل الدخول. أضف SUPABASE_ANON_KEY في إعدادات Vercel، وفعّل Phone Auth ومزود SMS في Supabase.';send.disabled=true;return}
+   const {data}=await SB.auth.getSession();const session=data?.session;
+   if(!session){status.textContent='لم تسجل الدخول بعد.';return}
+   const r=await fetch('/api/profile',{headers:{Authorization:'Bearer '+session.access_token}}),body=await r.json();
+   if(r.ok){$('#authName').value=body.fullName||$('#authName').value;phone.value=body.phone||phone.value;phone.disabled=true;send.hidden=true;otpPanel.hidden=true;logout.hidden=false;status.textContent='تم تسجيل الدخول برقم '+(body.phone||'موثّق')+'. احفظ اسمك ليظهر مع الدعوة.'}
+ };
+ updateAuth().catch(()=>{});
+ send.onclick=async()=>{
+  const n=$('#authName').value.trim(),ph=phone.value.trim();
+  if(n.length<2){status.textContent='اكتب اسمك أولًا.';return}
+  if(!/^\+[1-9]\d{7,14}$/.test(ph)){status.textContent='اكتب رقم الهاتف بالصيغة الدولية، مثل +2010xxxxxxxx.';return}
+  if(!SB){status.textContent='إعداد تسجيل الدخول غير مكتمل في Vercel.';return}
+  send.disabled=true;status.textContent='جارٍ إرسال رمز SMS…';
+  try{const {error}=await SB.auth.signInWithOtp({phone:ph});if(error)throw error;otpPanel.hidden=false;status.textContent='تم إرسال الرمز. افحص رسائل هاتفك.'}
+  catch(e){status.textContent=e.message||'تعذّر إرسال الرمز. تحقق من إعدادات SMS في Supabase.'}
+  finally{send.disabled=false}
+ };
+ verify.onclick=async()=>{
+  const ph=phone.value.trim(),token=$('#authCode').value.trim(),fullName=$('#authName').value.trim();
+  if(!token){status.textContent='أدخل رمز التحقق.';return}
+  verify.disabled=true;status.textContent='جارٍ التحقق…';
+  try{
+   const {data,error}=await SB.auth.verifyOtp({phone:ph,token,type:'sms'});if(error)throw error;
+   const response=await fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({fullName})});const result=await response.json();if(!response.ok)throw new Error(result.error||'تعذّر حفظ الاسم');
+   LS.set('profileName',fullName);LS.set('duaDone',false);phone.disabled=true;send.hidden=true;otpPanel.hidden=true;logout.hidden=false;status.textContent='تم تسجيل الدخول وتأكيد رقم الهاتف. يمكنك الآن الدعاء باسمك.';
+  }catch(e){status.textContent=e.message||'رمز التحقق غير صحيح.'}
+  finally{verify.disabled=false}
+ };
+ logout.onclick=async()=>{await SB?.auth.signOut();phone.disabled=false;send.hidden=false;otpPanel.hidden=true;logout.hidden=true;status.textContent='تم تسجيل الخروج.'};
+ $('#psave').onclick=async()=>{const fullName=$('#authName').value.trim();LS.set('profileName',fullName);LS.set('goal',+$('#pgoal').value);try{const token=await authToken();if(token&&fullName.length>=2){const response=await fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({fullName})});const result=await response.json();if(!response.ok)throw new Error(result.error||'تعذّر تحديث الاسم')}await syncDevice();alert('تم حفظ تفضيلاتك.')}catch(e){alert('تم الحفظ محليًا، لكن تعذرت مزامنة الحساب: '+e.message)}};
+}
+const WMAPS={};
+function createLocationMap(id, initial, onChange){
+ const el=document.getElementById(id);if(!el)return null;
+ if(!window.L){el.textContent='تعذّر تحميل الخريطة. تحقق من اتصال الإنترنت.';return null}
+ if(WMAPS[id]){try{WMAPS[id].map.remove()}catch{};delete WMAPS[id]}
+ const start=initial&&Number.isFinite(+initial.lat)&&Number.isFinite(+initial.lon)?[+initial.lat,+initial.lon]:[30.0444,31.2357];
+ const map=L.map(el,{scrollWheelZoom:false}).setView(start,initial?12:6);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+ let selected={lat:start[0],lon:start[1]},hasChoice=!!initial;const marker=L.marker(start,{draggable:true}).addTo(map);
+ const update=point=>{selected={lat:+point.lat.toFixed(6),lon:+point.lng.toFixed(6)};hasChoice=true;marker.setLatLng(point);if(onChange)onChange(selected)};
+ map.on('click',e=>update(e.latlng));marker.on('dragend',e=>update(e.target.getLatLng()));
+ WMAPS[id]={map,marker,getSelected:()=>hasChoice?selected:null,set:(lat,lon,zoom=13)=>{const point=L.latLng(lat,lon);selected={lat:+lat.toFixed(6),lon:+lon.toFixed(6)};hasChoice=true;marker.setLatLng(point);map.setView(point,zoom);if(onChange)onChange(selected)}};
+ setTimeout(()=>map.invalidateSize(),180);return WMAPS[id];
+}
+function locateOnMap(mapId,statusId){
+ const status=document.getElementById(statusId);
+ if(!navigator.geolocation){if(status)status.textContent='تحديد الموقع غير مدعوم في هذا المتصفح.';return}
+ if(status)status.textContent='جارٍ طلب إذن الموقع…';
+ navigator.geolocation.getCurrentPosition(pos=>{const m=WMAPS[mapId];if(m)m.set(pos.coords.latitude,pos.coords.longitude,15);if(status)status.textContent='تم تحديد موقعك. يمكنك تحريك العلامة لضبط المكان بدقة.'},err=>{if(status)status.textContent=err.code===1?'لم تسمح بالوصول للموقع. حرّك العلامة يدويًا.':'تعذّر تحديد الموقع؛ حرّك العلامة يدويًا.'},{enableHighAccuracy:true,timeout:15000,maximumAge:300000});
+}
+async function saveCoordinates(coords){if(!coords)return;LS.set('wirdCoords',{lat:+coords.lat,lon:+coords.lon});PT=null;try{await syncDevice()}catch(e){console.warn(e)}}
+let deferredInstallPrompt=null;
+addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;});
+addEventListener('appinstalled',()=>{LS.set('wirdInstallDone',true);refreshWelcomeChecks()});
+function refreshWelcomeChecks(){
+ const checks=[['wcNotif',LS.get('wirdPushDone',false)],['wcLocation',LS.get('wirdLocationDone',!!LS.get('wirdCoords',null))],['wcInstall',LS.get('wirdInstallDone',false)]];
+ checks.forEach(([id,done])=>{const el=document.getElementById(id);if(el)el.textContent=done?'✓ مكتمل':'لم يكتمل بعد'});
+ const status=document.getElementById('welcomeStatus');if(status)status.textContent='اكتملت '+ar(checks.filter(x=>x[1]).length)+' من ٣ خطوات';
+}
+function showWelcomeWizard(){
+ if(LS.get('wirdWelcomeDismissed',false)||document.getElementById('welcomeOverlay'))return;
+ const overlay=document.createElement('div');overlay.id='welcomeOverlay';overlay.className='welcome-overlay';
+ overlay.innerHTML=`<section class="welcome-panel" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle"><div class="welcome-top"><div><div class="eyebrow">أهلًا بك في وِرد</div><h2 id="welcomeTitle">خلّي وِرد أقرب ليومك</h2><p class="mu">ثلاث خطوات لتجهيز التنبيهات والموقع والتثبيت.</p></div><button class="btn l" id="welcomeLater">لاحقًا</button></div>
+ <div class="welcome-step"><div class="row"><b>١. تفعيل الإشعارات</b><span class="step-state" id="wcNotif">لم يكتمل بعد</span></div><p class="mu">لتصلك مواقيت الصلاة وتذكير الورد حتى عندما يكون الموقع مغلقًا. على iPhone وiPad ثبّت التطبيق أولًا إذا طلب النظام ذلك.</p><button class="btn wide" id="welcomePush">تفعيل الإشعارات</button></div>
+ <div class="welcome-step"><div class="row"><b>٢. تحديد موقعك</b><span class="step-state" id="wcLocation">لم يكتمل بعد</span></div><p class="mu">استخدم موقعك الحالي أو حرّك العلامة إلى المكان الصحيح.</p><div id="welcomeMap" class="location-map"></div><div class="row" style="margin-top:8px"><button class="btn l" id="welcomeLocate">موقعي الحالي</button><button class="btn" id="welcomeSaveLocation">حفظ الموقع</button></div><div id="welcomeMapStatus" class="mu" style="margin-top:6px">اضغط على الخريطة لتحديد مكانك.</div></div>
+ <div class="welcome-step"><div class="row"><b>٣. تثبيت وِرد على جهازك</b><span class="step-state" id="wcInstall">لم يكتمل بعد</span></div><p class="mu">على iPhone وiPad يلزم تثبيت الموقع على الشاشة الرئيسية لاستخدام Web Push.</p><button class="btn wide" id="welcomeInstall">تثبيت وِرد</button><div id="welcomeInstallHelp" class="mu" style="margin-top:7px"></div></div>
+ <div class="row welcome-footer"><span id="welcomeStatus" class="mu">٠ من ٣ خطوات مكتملة</span><button class="btn l" id="welcomeDone">إغلاق</button></div></section>`;
+ document.body.appendChild(overlay);createLocationMap('welcomeMap',LS.get('wirdCoords',null));
+ const dismiss=()=>{LS.set('wirdWelcomeDismissed',true);overlay.remove()};$('#welcomeLater').onclick=dismiss;$('#welcomeDone').onclick=dismiss;
+ $('#welcomePush').onclick=async()=>{const b=$('#welcomePush');b.disabled=true;try{await enablePush();LS.set('wirdPushDone',true);$('#welcomeMapStatus').textContent='تم تفعيل الإشعارات.'}catch(e){alert(e.message)}finally{b.disabled=false;refreshWelcomeChecks()}};
+ $('#welcomeLocate').onclick=()=>locateOnMap('welcomeMap','welcomeMapStatus');
+ $('#welcomeSaveLocation').onclick=async()=>{const c=WMAPS.welcomeMap?.getSelected();if(!c)return;await saveCoordinates(c);LS.set('wirdLocationDone',true);$('#welcomeMapStatus').textContent='تم حفظ موقعك: '+ar(c.lat)+', '+ar(c.lon);refreshWelcomeChecks()};
+ $('#welcomeInstall').onclick=async()=>{const help=$('#welcomeInstallHelp');if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone){LS.set('wirdInstallDone',true);refreshWelcomeChecks();help.textContent='وِرد مثبت بالفعل.';return}if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;if(choice?.outcome==='accepted'){LS.set('wirdInstallDone',true);help.textContent='تم قبول تثبيت وِرد.'}else help.textContent='لم يتم التثبيت. يمكنك المحاولة مرة أخرى من قائمة المتصفح.';refreshWelcomeChecks();return}help.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)?'على Safari اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وبعدها افتح وِرد من الأيقونة.':'افتح قائمة المتصفح ثم اختر «تثبيت وِرد» أو «Install app» إذا ظهرت.'};
+ refreshWelcomeChecks();
+}
 function prayer(){
  const city=LS.get('prayerCity',''),country=LS.get('prayerCountry','Egypt'),method=LS.get('prayerMethod',5),school=LS.get('prayerSchool',0),coords=LS.get('wirdCoords',null);
- app.innerHTML=`${pageTitle('مواقيت الصلاة','اختر موقعك لحساب المواقيت')}
- <div class="card"><b>موقعك على الخريطة</b><p class="mu">اسمح للموقع بتحديد موقعك تلقائيًا أو اضغط على الخريطة لتثبيت الدبوس يدويًا.</p><div class="row"><button class="btn" id="locate">تحديد موقعي</button><span class="mu" id="coordlabel">${coords?ar(coords.lat.toFixed(4))+'، '+ar(coords.lon.toFixed(4)):'لم يتم اختيار موقع بعد'}</span></div><div id="wirdmap" style="height:260px;border-radius:16px;overflow:hidden;margin-top:12px;background:var(--chip)"></div></div>
- <div class="card"><b>طريقة الحساب</b><label>طريقة حساب المواقيت</label><select id="prmethod"><option value="5" ${+method===5?'selected':''}>الهيئة المصرية العامة للمساحة</option><option value="4" ${+method===4?'selected':''}>جامعة أم القرى</option><option value="3" ${+method===3?'selected':''}>رابطة العالم الإسلامي</option><option value="2" ${+method===2?'selected':''}>الجمعية الإسلامية لأمريكا الشمالية</option></select><label>طريقة حساب العصر</label><select id="prschool"><option value="0" ${+school===0?'selected':''}>شافعي / مالكي / حنبلي</option><option value="1" ${+school===1?'selected':''}>حنفي</option></select><button class="btn wide" id="prfetch">حفظ الموقع وعرض مواقيت اليوم</button></div>
- <div id="prresult" class="card mu grow">${coords?'اضغط «حفظ الموقع وعرض مواقيت اليوم» لجلب المواقيت.':'حدد موقعك أولًا.'}</div>
- <div class="note">المصدر: AlAdhan. قد تختلف النتائج عن تقويم المسجد المحلي ببضع دقائق؛ اعتمد التقويم المحلي المعتمد عند الحاجة.</div>`;
- let map,marker,chosen=coords;
- const setPoint=(lat,lon)=>{chosen={lat:+lat,lon:+lon};LS.set('wirdCoords',chosen);const ws=LS.get('welcomeSteps',{});ws.location=true;LS.set('welcomeSteps',ws);$('#coordlabel').textContent=ar(chosen.lat.toFixed(4))+'، '+ar(chosen.lon.toFixed(4));if(map){if(marker)marker.setLatLng([chosen.lat,chosen.lon]);else marker=L.marker([chosen.lat,chosen.lon]).addTo(map)}};
- const initMap=()=>{if(!window.L||map)return;map=L.map('wirdmap').setView(chosen?[chosen.lat,chosen.lon]:[30.0444,31.2357],chosen?13:6);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);if(chosen)marker=L.marker([chosen.lat,chosen.lon]).addTo(map);map.on('click',e=>setPoint(e.latlng.lat,e.latlng.lng));setTimeout(()=>map.invalidateSize(),100)};
- if(!document.getElementById('leaflet-css')){const l=document.createElement('link');l.id='leaflet-css';l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(l)}
- if(window.L)initMap();else{const sc=document.createElement('script');sc.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';sc.onload=initMap;sc.onerror=()=>{$('#wirdmap').textContent='تعذر تحميل الخريطة. تحقق من الاتصال.'};document.head.appendChild(sc)}
- $('#locate').onclick=()=>{if(!navigator.geolocation){alert('تحديد الموقع غير مدعوم');return}navigator.geolocation.getCurrentPosition(pos=>{setPoint(pos.coords.latitude,pos.coords.longitude);if(map)map.setView([pos.coords.latitude,pos.coords.longitude],14)},err=>alert('تعذر تحديد الموقع. يمكنك اختيار النقطة يدويًا على الخريطة.'),{enableHighAccuracy:true,timeout:15000})};
- $('#prfetch').onclick=async()=>{const out=$('#prresult');if(!chosen){out.textContent='حدد موقعك على الخريطة أولًا.';return}const m=+$('#prmethod').value,sc=+$('#prschool').value;LS.set('prayerMethod',m);LS.set('prayerSchool',sc);out.textContent='جارٍ جلب المواقيت…';try{const d=new Date(),stamp=Math.floor(d.getTime()/1000),url=`https://api.aladhan.com/v1/timings/${stamp}?latitude=${chosen.lat}&longitude=${chosen.lon}&method=${m}&school=${sc}`;const res=await fetch(url),jx=await res.json();if(jx.code!==200||!jx.data?.timings)throw Error('تعذر حساب المواقيت لهذا الموقع');const t=jx.data.timings,rows=[['الفجر','Fajr'],['الشروق','Sunrise'],['الظهر','Dhuhr'],['العصر','Asr'],['المغرب','Maghrib'],['العشاء','Isha']];out.classList.remove('mu');out.innerHTML=`<div class="mu" style="margin-bottom:10px">${esc(jx.data.meta?.timezone||'التوقيت المحلي')} · ${esc(jx.data.meta?.method?.name||'طريقة الحساب المختارة')}</div>${rows.map(([label,key])=>`<div class="item" style="border-bottom:1px solid var(--line)"><b>${label}</b><span class="big-num">${esc(ar(String(t[key]||'—').split(' ')[0]))}</span></div>`).join('')}`;await saveDevice();}catch(e){out.classList.add('mu');out.textContent=e.message||'تعذر جلب المواقيت'} };
+ app.innerHTML=`${pageTitle('مواقيت الصلاة','مواعيد حسب موقعك المختار')}
+ <div class="card"><b>حدد موقعك على الخريطة</b><p class="mu">اضغط على الخريطة لوضع العلامة، أو اسحب العلامة إلى مكانك. الموقع يُستخدم لحساب مواقيت الصلاة.</p><div id="prmap" class="location-map"></div><div class="row" style="margin-top:10px"><button class="btn l" id="prlocate">تحديد موقعي</button><button class="btn" id="prsavecoords">حفظ الموقع</button></div><div id="prmapstatus" class="mu" style="margin-top:8px">${coords?'الموقع المحفوظ: '+ar(coords.lat)+', '+ar(coords.lon):'لم تحفظ موقعًا بعد.'}</div></div>
+ <div class="card"><b>أو أدخل المدينة يدويًا</b><label>المدينة</label><input id="prcity" value="${esc(city)}" placeholder="مثال: Cairo أو Alexandria" />
+ <label>الدولة</label><input id="prcountry" value="${esc(country)}" placeholder="مثال: Egypt" />
+ <label>طريقة حساب المواقيت</label><select id="prmethod"><option value="5" ${+method===5?'selected':''}>الهيئة المصرية العامة للمساحة</option><option value="4" ${+method===4?'selected':''}>جامعة أم القرى</option><option value="3" ${+method===3?'selected':''}>رابطة العالم الإسلامي</option><option value="2" ${+method===2?'selected':''}>الجمعية الإسلامية لأمريكا الشمالية</option></select>
+ <label>طريقة حساب العصر</label><select id="prschool"><option value="0" ${+school===0?'selected':''}>شافعي / مالكي / حنبلي</option><option value="1" ${+school===1?'selected':''}>حنفي</option></select>
+ <button class="btn" id="prfetch" style="width:100%;margin-top:12px">عرض مواقيت اليوم</button></div>
+ <div id="prresult" class="card mu grow">اختر موقعك أو أدخل المدينة، ثم اضغط «عرض مواقيت اليوم».</div>
+ <div class="note">المصدر: خدمة AlAdhan. قد تختلف النتائج عن تقويم وزارة الأوقاف أو المسجد المحلي ببضع دقائق؛ اعتمد التقويم المحلي المعتمد عند الحاجة.</div>`;
+ const map=createLocationMap('prmap',coords);
+ $('#prlocate').onclick=()=>locateOnMap('prmap','prmapstatus');
+ $('#prsavecoords').onclick=async()=>{const c=WMAPS.prmap?.getSelected();if(!c)return;await saveCoordinates(c);$('#prmapstatus').textContent='تم حفظ الموقع: '+ar(c.lat)+', '+ar(c.lon);alert('تم حفظ موقعك لاستخدامه في مواقيت الصلاة والإشعارات.');};
+ const load=async()=>{
+  const c=$('#prcity').value.trim(),co=$('#prcountry').value.trim(),m=+$('#prmethod').value,sc=+$('#prschool').value,out=$('#prresult'),pin=LS.get('wirdCoords',null);
+  if(!pin&&(!c||!co)){out.textContent='اختر موقعك على الخريطة أو اكتب المدينة والدولة.';return}
+  LS.set('prayerCity',c);LS.set('prayerCountry',co||'Egypt');LS.set('prayerMethod',m);LS.set('prayerSchool',sc);PT=null;
+  out.textContent='جارٍ جلب المواقيت…';$('#prfetch').disabled=true;
+  try{
+   const d=new Date(),date=[String(d.getDate()).padStart(2,'0'),String(d.getMonth()+1).padStart(2,'0'),d.getFullYear()].join('-');
+   const url=pin?`https://api.aladhan.com/v1/timings/${date}?latitude=${pin.lat}&longitude=${pin.lon}&method=${m}&school=${sc}`:`https://api.aladhan.com/v1/timingsByCity/${date}?city=${encodeURIComponent(c)}&country=${encodeURIComponent(co)}&method=${m}&school=${sc}`;
+   const r=await fetch(url);if(!r.ok)throw new Error('تعذر الاتصال بالخدمة');const jx=await r.json();if(jx.code!==200||!jx.data?.timings)throw new Error('لم يتم العثور على مواقيت لهذا الموقع. راجع البيانات وحاول مجددًا.');
+   const data=jx.data,t=data.timings,rows=[['الفجر','Fajr'],['الشروق','Sunrise'],['الظهر','Dhuhr'],['العصر','Asr'],['المغرب','Maghrib'],['العشاء','Isha']];
+   out.classList.remove('mu');out.innerHTML=`<div class="row"><b>${pin?'موقعك المحدد':esc(c+', '+co)}</b><span class="tag">${esc(new Date().toLocaleDateString('ar-EG'))}</span></div><div class="mu" style="margin:5px 0 10px">التاريخ الهجري: ${esc(ar(data.date?.hijri?.date||'—'))} • ${esc(data.date?.hijri?.month?.ar||'')}</div><div>${rows.map(([label,key])=>`<div class="item" style="border-bottom:1px solid var(--line)"><b>${label}</b><span class="big-num">${esc(ar(String(t[key]||'—').split(' ')[0]))}</span></div>`).join('')}</div><div class="mu" style="margin-top:10px">طريقة الحساب: ${esc(data.meta?.method?.name||'حسب الاختيار')} • ${pin?'الإحداثيات: '+ar(pin.lat)+', '+ar(pin.lon):'حسب المدينة'}</div><a href="https://aladhan.com/prayer-times-api" target="_blank" rel="noopener">تفاصيل المصدر وطريقة الحساب</a>`;
+   try{await syncDevice()}catch{}
+  }catch(err){out.classList.add('mu');out.textContent=(err&&err.message)||'تعذر جلب المواقيت. تحقق من الاتصال ثم حاول مجددًا.'}
+  finally{$('#prfetch').disabled=false}
+ };
+ $('#prfetch').onclick=load;
+ if(coords||city)load();
 }
 function sources(){app.innerHTML=`${pageTitle('المصادر والمراجع','شفافية المحتوى')}
  <div class="note">هذه صفحة جرد للمصادر الموجودة أو المقترحة. لا نعرض مادة على أنها موثقة بالكامل قبل التحقق من مصدرها وإصدارها وترخيصها.</div>
@@ -655,24 +797,18 @@ function sources(){app.innerHTML=`${pageTitle('المصادر والمراجع',
  <div class="source-row"><div class="source-mark">${ic('library')}</div><div><b>الحديث</b><div class="mu">لا توجد قاعدة أحاديث محلية موثقة ضمن الملفات الحالية. البحث يحيل إلى الموسوعة الحديثية للدرر السنية.</div><a href="https://dorar.net/hadith" target="_blank" rel="noopener">الموسوعة الحديثية</a></div></div>`}
 
 const R_={home,quran,audio,adhkar,tasbeeh,qibla,prayer,stats,more,settings,library,search,hadith,tafsirlib,tajweed,plan,ramadan,downloads,bookmarks,notifications,profile,sources};
-
-function welcomeOnce(){if(LS.get('welcomeDismissed',false))return;const done=LS.get('welcomeSteps',{});const layer=document.createElement('div');layer.id='welcome-layer';layer.innerHTML=`<div class="welcome-card"><div class="hd" style="margin:0 -18px 12px"><h1>أهلًا بك في وِرد</h1><p>ابدأ إعداد تجربتك في ثلاث خطوات بسيطة</p></div><div class="welcome-step"><span>${done.notify?'✓':'١'}</span><div><b>تفعيل الإشعارات</b><p>لتصلك مواقيت الصلاة وتذكير الورد.</p><button class="btn l" id="welcome-notify">${done.notify?'تم التفعيل':'تفعيل الآن'}</button></div></div><div class="welcome-step"><span>${done.location?'✓':'٢'}</span><div><b>تحديد موقعك</b><p>لاحتساب مواقيت الصلاة بدقة.</p><button class="btn l" id="welcome-location">${done.location?'تم تحديد الموقع':'اختيار الموقع على الخريطة'}</button></div></div><div class="welcome-step"><span>${done.install?'✓':'٣'}</span><div><b>تثبيت وِرد على جهازك</b><p>أضفه للشاشة الرئيسية أو ثبّته من قائمة المتصفح.</p><button class="btn l" id="welcome-install">طريقة التثبيت</button></div></div><button class="btn wide" id="welcome-later" style="margin-top:14px">لاحقًا</button></div>`;document.body.appendChild(layer);
- const refresh=()=>{const d=LS.get('welcomeSteps',{});layer.querySelectorAll('.welcome-step>span').forEach((el,i)=>el.textContent=[d.notify,d.location,d.install][i]?'✓':String(i+1).replace(/[0-9]/g,n=>'٠١٢٣٤٥٦٧٨٩'[n]))};
- $('#welcome-notify').onclick=async()=>{try{await enablePush();const d=LS.get('welcomeSteps',{});d.notify=true;LS.set('welcomeSteps',d);refresh()}catch(e){alert(e.message)}};
- $('#welcome-location').onclick=()=>{LS.set('welcomeDismissed',false);layer.remove();go('prayer')};
- $('#welcome-install').onclick=()=>{const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);alert(isIOS?'من زر المشاركة في Safari اختر «إضافة إلى الشاشة الرئيسية».':'من قائمة المتصفح اختر «تثبيت وِرد» أو «إضافة إلى الشاشة الرئيسية».');const d=LS.get('welcomeSteps',{});d.install=true;LS.set('welcomeSteps',d);refresh()};
- $('#welcome-later').onclick=()=>{LS.set('welcomeDismissed',true);layer.remove()};
-}
-
 (async()=>{
+  await initRemote();
   try{[Q,A,R]=await Promise.all([j('data/quran.json'),j('data/adhkar.json'),j('data/reciters.json')]);R=R.rows.filter(r=>r.surahs===114);
     const f=R.findIndex(r=>/العفاسي/.test(r.reciter));if(LS.get('rec',null)===null&&f>=0)LS.set('rec',f);
     if(/light/.test(location.hash))LS.set('th','light');
     if(/dark/.test(location.hash))LS.set('th','dark');
-    theme();go('home');syncReadingCompletion();setTimeout(welcomeOnce,500);const mm=(location.hash||'').match(/p=(\d+)/);if(mm)setTimeout(()=>mushaf(+mm[1]),250)}
+    theme();go('home');const mm=(location.hash||'').match(/p=(\d+)/);if(mm)setTimeout(()=>mushaf(+mm[1]),250)}
   catch{app.textContent='محتاج نت أول مرة لتحميل البيانات.'}
   addEventListener('hashchange',()=>{const m=(location.hash||'').match(/p=(\d+)/);if(m)mushaf(+m[1])});
-  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('/sw.js');}catch(e){console.warn('Service worker registration failed',e)}}
+  if(LS.get('wirdCoords',null))syncDevice().catch(()=>{});
+  setTimeout(showWelcomeWizard,650);
   const u=()=>$('#st').textContent=navigator.onLine?'':'أوفلاين';addEventListener('online',u);addEventListener('offline',u);u();
 })();
 </script>
