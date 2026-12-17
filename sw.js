@@ -1,4 +1,4 @@
-const V='wird-v2',KEEP=['wird-audio'];
+const V='wird-v1',KEEP=['wird-audio'];
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','data/quran.json','data/adhkar.json','data/reciters.json','fonts/AmiriQuran-Regular.ttf','fonts/Almarai-Regular.ttf','fonts/Almarai-Bold.ttf'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&!KEEP.includes(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
