@@ -272,3 +272,11 @@ body.mv .mrail{display:flex}
 .pkc .nm{text-align:center;line-height:1.35}
 .pkrow{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid var(--line);background:none;color:var(--tx);font-size:14px;padding:12px 2px}
 .pkrow.on{color:var(--gold-ink);font-weight:700}
+
+/* إعداد البداية والخريطة */
+#welcome-layer{position:fixed;inset:0;z-index:999;background:rgba(5,20,15,.68);display:grid;place-items:center;padding:18px;overflow:auto}
+.welcome-card{width:min(100%,410px);max-height:92dvh;overflow:auto;background:var(--bg);color:var(--tx);border-radius:26px;padding:18px;box-shadow:0 20px 70px #0005}
+.welcome-step{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.welcome-step>span{width:30px;height:30px;display:grid;place-items:center;flex:none;border-radius:50%;background:var(--tint);color:var(--head);font-weight:700}
+.welcome-step p{font-size:13px;color:var(--mu);margin:2px 0 8px}
+#wirdmap .leaflet-control-attribution{font-size:9px}

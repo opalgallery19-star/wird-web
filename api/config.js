@@ -1,0 +1,1 @@
+const {json,method}=require('./_lib');module.exports=(req,res)=>{if(!method(req,res,['GET']))return;const key=process.env.VAPID_PUBLIC_KEY;if(!key)return json(res,503,{error:'Push is not configured'});json(res,200,{publicKey:key})};

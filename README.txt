@@ -56,3 +56,12 @@
 - تم فحص صياغة JavaScript باستخدام Node.js.
 - تم التحقق من قابلية قراءة ملفات JSON وملف manifest.
 - يلزم اختبار يدوي على متصفحات وأجهزة فعلية، ومراجعة المحتوى والتراخيص قبل النشر العام.
+
+
+=== إعداد الإشعارات والموقع (إصدار تكاملي) ===
+1) ثبّت اعتماديات Node من package.json عند النشر على Vercel.
+2) أضف في Vercel: SUPABASE_URL (جذر المشروع بدون /rest/v1)، SUPABASE_SERVICE_ROLE_KEY، VAPID_PUBLIC_KEY، VAPID_PRIVATE_KEY، VAPID_SUBJECT، وCRON_SECRET (قيمة عشوائية طويلة).
+3) نفّذ supabase/schema.sql في Supabase SQL Editor.
+4) أنشئ سرين في Supabase Vault: wird_cron_url بقيمة https://YOUR-PROJECT.vercel.app/api/cron وwird_cron_secret بنفس قيمة CRON_SECRET في Vercel، ثم نفّذ أمر cron.schedule المعلّق في آخر ملف schema.sql بعد إزالة -- من أسطره.
+5) أعد النشر على Vercel. اختبر GET /api/config ثم تفعيل الإشعارات من صفحة التذكيرات.
+6) iPhone/iPad: Web Push يتطلب iOS/iPadOS 16.4 أو أحدث وإضافة الموقع للشاشة الرئيسية ثم فتحه منها. الإشعارات تتطلب اتصال الإنترنت وإذن المستخدم.
