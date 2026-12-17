@@ -1,0 +1,12 @@
+const V='wird-v1',KEEP=['wird-audio'];
+const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','data/quran.json','data/adhkar.json','data/reciters.json','fonts/AmiriQuran-Regular.ttf','fonts/Almarai-Regular.ttf','fonts/Almarai-Bold.ttf'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&!KEEP.includes(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{
+  const r=e.request,u=new URL(r.url);
+  if(r.method!=='GET'||u.origin!==location.origin)return;
+  e.respondWith(caches.match(r).then(hit=>hit||fetch(r).then(res=>{
+    if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp))}
+    return res;
+  }).catch(()=>r.mode==='navigate'?caches.match('index.html'):Response.error())));
+});

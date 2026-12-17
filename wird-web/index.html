@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>وِرد</title>
+<meta name="theme-color" content="#064e3b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+@font-face{font-family:Q;src:url(fonts/AmiriQuran-Regular.ttf)}
+@font-face{font-family:M;src:url(fonts/Almarai-Regular.ttf);font-weight:400}
+@font-face{font-family:M;src:url(fonts/Almarai-Bold.ttf);font-weight:700}
+:root{--bg:#faf6ec;--card:#fff;--tx:#1c2b25;--mu:#6b7a73;--g:#064e3b;--gd:#c9a24a;--bd:#e7dfc8}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1a16;--card:#16251f;--tx:#e9efe9;--mu:#93a69c;--g:#34a37a;--gd:#d8b45e;--bd:#25382f}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{font-family:M,system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+header{background:#064e3b;color:#f5e6b8;padding:12px 16px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+#app{flex:1;overflow-y:auto;padding:14px 14px 20px}
+nav{display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;background:none;color:var(--mu);padding:10px 2px;font:inherit;font-size:12px}
+nav button.on{color:var(--g);font-weight:700}
+nav i{display:block;font-style:normal;font-size:20px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.btn{border:0;background:var(--g);color:#fff;border-radius:10px;padding:8px 14px;font:inherit;cursor:pointer}
+.btn.l{background:none;color:var(--g);border:1px solid var(--g)}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;margin-bottom:10px}
+.q{font-family:Q,serif;line-height:2.3;text-align:justify}
+.ay{cursor:pointer;border-radius:6px}.ay.sel{background:rgba(201,162,74,.28)}
+.ay b{color:var(--gd);font-weight:400;font-size:.8em}
+.bsm{text-align:center;font-family:Q;font-size:24px;color:var(--g);margin:6px 0 10px}
+.mu{color:var(--mu);font-size:13px}
+.big{width:210px;height:210px;border-radius:50%;border:6px solid var(--gd);background:var(--g);color:#fff;font:700 54px M;margin:20px auto;display:block;touch-action:manipulation;user-select:none}
+.done{opacity:.45}
+#sheet{position:fixed;inset:auto 0 0 0;max-height:55%;overflow:auto;background:var(--card);border-top:2px solid var(--gd);border-radius:16px 16px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px));display:none;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
+#st{font-size:12px;font-weight:400;opacity:.85}
+.arrow{width:120px;height:120px;margin:24px auto;font-size:96px;text-align:center;transition:transform .15s}
+</style>
+</head>
+<body>
+<header><span>وِرد</span><span id="st"></span></header>
+<main id="app">جارٍ التحميل…</main>
+<div id="sheet"></div>
+<nav id="nav"></nav>
+<audio id="au" preload="none"></audio>
+<script>
+const $=s=>document.querySelector(s),app=$('#app'),au=$('#au');
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const j=u=>fetch(u).then(r=>r.json());
+const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const pad=n=>String(n).padStart(3,'0');
+const today=()=>new Date().toISOString().slice(0,10);
+let Q,A,R,T,tab='quran',view=null;
+const tabs=[['quran','📖','المصحف'],['audio','🎧','الاستماع'],['adhkar','🤲','الأذكار'],['tasbeeh','📿','التسبيح'],['qibla','🧭','القبلة']];
+$('#nav').innerHTML=tabs.map(t=>`<button data-t="${t[0]}"><i>${t[1]}</i>${t[2]}</button>`).join('');
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
+function go(t){tab=t;view=null;app.onclick=null;$('#sheet').style.display='none';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));R_[t]();app.scrollTop=0}
+const sname=s=>s.name.replace(/^سُورَةُ\s*/,'');
+
+/* ---------- المصحف ---------- */
+function quran(){
+  if(view)return surah(view);
+  const last=LS.get('last',null);
+  app.innerHTML=(last?`<div class="card row"><div><b>متابعة القراءة</b><div class="mu">${sname(Q.surahs[last.s-1])} • آية ${ar(last.a)}</div></div><button class="btn" id="cont">تابع</button></div>`:'')+
+  `<input id="f" placeholder="ابحث عن سورة…">`+`<div id="ls"></div>`;
+  const draw=f=>$('#ls').innerHTML=Q.surahs.filter(s=>!f||sname(s).includes(f)||String(s.n)===f).map(s=>`<div class="card row" data-n="${s.n}" style="cursor:pointer"><span>${ar(s.n)}. ${sname(s)}</span><span class="mu">${ar(s.count)} آية</span></div>`).join('');
+  draw('');$('#f').oninput=e=>draw(e.target.value.trim());
+  $('#ls').onclick=e=>{const c=e.target.closest('[data-n]');if(c){view=+c.dataset.n;quran()}};
+  if(last)$('#cont').onclick=()=>{view=last.s;quran();const el=document.querySelector(`[data-a="${last.a}"]`);el&&el.scrollIntoView({block:'center'})};
+}
+function surah(n){
+  const s=Q.surahs[n-1],fs=LS.get('fs',24);
+  const body=Q.ayahs.slice(s.first,s.first+s.count).map((a,i)=>`<span class="ay" data-a="${a[1]}">${a[4]} <b>﴿${ar(a[1])}﴾</b></span>`).join(' ');
+  app.innerHTML=`<div class="row" style="margin-bottom:8px"><button class="btn l" id="back">‹ السور</button><b>${sname(s)}</b><span><button class="btn l" id="fm">أ−</button> <button class="btn l" id="fp">أ+</button></span></div>`+
+   (s.basmala?`<div class="bsm">${Q.basmala}</div>`:'')+`<div class="card q" style="font-size:${fs}px">${body}</div>`+
+   `<div class="mu" style="text-align:center">اضغط على أي آية لعرض التفسير وحفظ مكان القراءة</div>`;
+  $('#back').onclick=()=>{view=null;quran()};
+  $('#fm').onclick=()=>{LS.set('fs',Math.max(16,fs-2));surah(n)};$('#fp').onclick=()=>{LS.set('fs',Math.min(44,fs+2));surah(n)};
+  document.querySelector('.q').onclick=async e=>{
+    const el=e.target.closest('.ay');if(!el)return;
+    document.querySelectorAll('.ay.sel').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');
+    const a=+el.dataset.a;LS.set('last',{s:n,a});
+    const sh=$('#sheet');sh.style.display='block';sh.innerHTML=`<div class="row"><b>تفسير ${sname(s)} — آية ${ar(a)}</b><button class="btn l" onclick="this.closest('#sheet').style.display='none'">إغلاق</button></div><p id="tf" class="mu">جارٍ التحميل…</p>`;
+    try{T=T||await j('data/tafsir_map.json');$('#tf').style.color='var(--tx)';$('#tf').style.fontSize='16px';$('#tf').textContent=T[n+':'+a]||'لا يوجد تفسير لهذه الآية.'}
+    catch{$('#tf').textContent='التفسير يحتاج نت أول مرة، وبعدها يشتغل أوفلاين.'}
+  };
+}
+
+/* ---------- الاستماع ---------- */
+let cur=null;const AC='wird-audio';
+const rec=()=>R[LS.get('rec',0)]||R[0];
+const aurl=n=>rec().server+pad(n)+'.mp3';
+const akey=n=>'/audio/'+rec().id+'/'+pad(n);
+async function isDl(n){try{return !!(await (await caches.open(AC)).match(akey(n)))}catch{return false}}
+async function play(n){
+  cur=n;let src=aurl(n);
+  try{const h=await (await caches.open(AC)).match(akey(n));if(h)src=URL.createObjectURL(await h.blob())}catch{}
+  au.src=src;await au.play().catch(()=>{$('#st').textContent='تعذّر التشغيل (محتاج نت لو مش محمّلة)'});
+  $('#st').textContent='▶ '+sname(Q.surahs[n-1]);
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:sname(Q.surahs[n-1]),artist:rec().reciter});
+}
+au.onended=()=>cur&&cur<114&&play(cur+1);
+async function dl(n,btn){
+  btn.textContent='…';
+  try{const r=await fetch(aurl(n));if(!r.ok)throw 0;await (await caches.open(AC)).put(akey(n),r);btn.textContent='✓ محمّلة'}
+  catch{btn.textContent='فشل التحميل'}
+}
+async function audio(){
+  const sel=LS.get('rec',0);
+  app.innerHTML=`<select id="rs">${R.map((r,i)=>`<option value="${i}" ${i===sel?'selected':''}>${r.reciter} — ${r.style||''}</option>`).join('')}</select><div id="ls"></div>`;
+  $('#rs').onchange=e=>{LS.set('rec',+e.target.value);audio()};
+  const done=await Promise.all(Q.surahs.map(s=>isDl(s.n)));
+  $('#ls').innerHTML=Q.surahs.map((s,i)=>`<div class="card row"><span>${ar(s.n)}. ${sname(s)}</span><span><button class="btn" data-p="${s.n}">▶</button> <button class="btn l" data-d="${s.n}">${done[i]?'✓ محمّلة':'⬇ تحميل'}</button></span></div>`).join('');
+  $('#ls').onclick=e=>{const p=e.target.closest('[data-p]'),d=e.target.closest('[data-d]');if(p)play(+p.dataset.p);if(d)dl(+d.dataset.d,d)};
+}
+
+/* ---------- الأذكار ---------- */
+function adhkar(){
+  if(view!==null){
+    const c=A.categories[view],key='ad:'+today()+':'+c.id,st=LS.get(key,{});
+    app.innerHTML=`<button class="btn l" id="back">‹ الأذكار</button><h3>${c.title}</h3>`+c.items.map((it,i)=>{const left=(it.r||1)-(st[i]||0);return `<div class="card ${left<=0?'done':''}" data-i="${i}" style="cursor:pointer"><div style="line-height:2;font-size:17px">${it.t}</div><div class="row mu"><span>${left<=0?'✓ تمّ':'متبقّي: '+ar(left)}</span><span>التكرار: ${ar(it.r||1)}</span></div></div>`}).join('');
+    $('#back').onclick=()=>{view=null;adhkar()};
+    app.onclick=e=>{const c2=e.target.closest('[data-i]');if(!c2||view===null)return;const i=+c2.dataset.i;if((st[i]||0)<(c.items[i].r||1)){st[i]=(st[i]||0)+1;LS.set(key,st);navigator.vibrate&&navigator.vibrate(15);const y=app.scrollTop;adhkar();app.scrollTop=y}};
+    return;
+  }
+  app.onclick=null;
+  app.innerHTML=A.categories.map((c,i)=>`<div class="card row" data-c="${i}" style="cursor:pointer"><span>${c.title}</span><span class="mu">${ar(c.items.length)}</span></div>`).join('');
+  app.onclick=e=>{const c=e.target.closest('[data-c]');if(c){view=+c.dataset.c;adhkar()}};
+}
+
+/* ---------- التسبيح ---------- */
+function tasbeeh(){
+  const k='tas:'+today(),tot=LS.get(k,0),tg=LS.get('tg',33);let n=LS.get('tn',0);
+  app.innerHTML=`<div class="card row"><span>الهدف</span><select id="tg" style="width:auto;margin:0">${[33,99,100,1000].map(x=>`<option ${x===tg?'selected':''}>${x}</option>`).join('')}</select></div>
+  <button class="big" id="b">${ar(n)}</button><div style="text-align:center" class="mu">إجمالي اليوم: <b id="tt">${ar(tot)}</b></div>
+  <div style="text-align:center;margin-top:14px"><button class="btn l" id="rs">تصفير</button></div>`;
+  $('#tg').onchange=e=>{LS.set('tg',+e.target.value);tasbeeh()};
+  $('#b').onclick=()=>{n++;LS.set('tn',n);LS.set(k,LS.get(k,0)+1);$('#b').textContent=ar(n);$('#tt').textContent=ar(LS.get(k,0));navigator.vibrate&&navigator.vibrate(n%LS.get('tg',33)===0?[60,40,60]:12);if(n%LS.get('tg',33)===0)n=0,LS.set('tn',0),setTimeout(()=>$('#b').textContent=ar(0),250)};
+  $('#rs').onclick=()=>{LS.set('tn',0);tasbeeh()};
+}
+
+/* ---------- القبلة ---------- */
+let qh=null,qb=null;
+function bearing(la,lo){const r=x=>x*Math.PI/180,K=[21.4225,39.8262],dl=r(K[1]-lo);const y=Math.sin(dl)*Math.cos(r(K[0])),x=Math.cos(r(la))*Math.sin(r(K[0]))-Math.sin(r(la))*Math.cos(r(K[0]))*Math.cos(dl);return(Math.atan2(y,x)*180/Math.PI+360)%360}
+function qibla(){
+  app.innerHTML=`<div class="card" style="text-align:center"><div class="mu" id="qi">اضغط لتفعيل البوصلة وتحديد موقعك</div><div class="arrow" id="ar">⬆</div><div id="qd" style="font-weight:700"></div><br><button class="btn" id="go">تفعيل</button></div>`;
+  $('#go').onclick=async()=>{
+    try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){if(await DeviceOrientationEvent.requestPermission()!=='granted')throw 0}}catch{$('#qi').textContent='لازم توافق على إذن الحساس';return}
+    navigator.geolocation.getCurrentPosition(p=>{qb=bearing(p.coords.latitude,p.coords.longitude);LS.set('qb',qb);$('#qd').textContent='اتجاه القبلة: '+Math.round(qb)+'° من الشمال';$('#qi').textContent='لفّ الموبايل لحد ما السهم يبقى لأعلى';
+      const h=e=>{const hd=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.alpha!=null?360-e.alpha:null);if(hd==null||tab!=='qibla')return;qh=hd;$('#ar').style.transform=`rotate(${qb-hd}deg)`};
+      addEventListener('deviceorientationabsolute',h,true);addEventListener('deviceorientation',h,true)},
+      ()=>{$('#qi').textContent='محتاج إذن الموقع';},{enableHighAccuracy:true});
+  };
+}
+
+const R_={quran,audio,adhkar,tasbeeh,qibla};
+(async()=>{
+  try{[Q,A,R]=await Promise.all([j('data/quran.json'),j('data/adhkar.json'),j('data/reciters.json')]);R=R.rows.filter(r=>r.surahs===114);
+    const f=R.findIndex(r=>/العفاسي/.test(r.reciter));if(LS.get('rec',null)===null&&f>=0)LS.set('rec',f);
+    go('quran')}
+  catch{app.textContent='محتاج نت أول مرة لتحميل البيانات.'}
+  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  const u=()=>$('#st').textContent=navigator.onLine?'':'أوفلاين';addEventListener('online',u);addEventListener('offline',u);u();
+})();
+</script>
+</body>
+</html>
