@@ -82,7 +82,7 @@ const num=v=>+String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))
 const tabs=[['home',ic('home'),'الرئيسية'],['quran',ic('book'),'المصحف'],['adhkar',ic('adhkar'),'الأذكار'],['prayer',ic('bell'),'الصلاة'],['more',ic('menu'),'المزيد']];const NAVOF={library:'more',audio:'more',tasbeeh:'more',qibla:'more',settings:'more',stats:'more',search:'more',plan:'more',hadith:'more',sources:'more',downloads:'more',bookmarks:'more',notifications:'more',profile:'more',groups:'more',ramadan:'more',tajweed:'more',tafsirlib:'more'};
 $('#nav').innerHTML=tabs.map(t=>`<button data-t="${t[0]}"><i>${t[1]}</i>${t[2]}</button>`).join('');
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
-function go(t){tab=t;view=null;document.body.classList.remove('qfocus');app.onclick=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');document.body.classList.toggle('night',t==='tasbeeh'||t==='audio');document.querySelectorAll('.mtools').forEach(x=>x.remove());document.querySelectorAll('.mrail').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}$('#sheet').style.display='none';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===(NAVOF[t]||t)));R_[t]();app.scrollTop=0}
+function go(t){tab=t;view=null;if(t!=='quran')selectedMushafAyah=null;document.body.classList.remove('qfocus');app.onclick=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');document.body.classList.toggle('night',t==='tasbeeh'||t==='audio');document.querySelectorAll('.mtools,.mrail,.mushaf-panel').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}$('#sheet').style.display='none';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===(NAVOF[t]||t)));R_[t]();app.scrollTop=0}
 const sname=s=>s.name.replace(/^سُورَةُ\s*/,'');
 
 /* ---------- المصحف ---------- */
@@ -100,13 +100,29 @@ const hdr=s=>`<div class="sh">${Q.surahs[s-1].name}</div>`+(s!==9?`<div class="b
 const col=(t,r,P)=>{let o='',c=0;(r||[]).slice().sort((a,b)=>a[0]-b[0]).forEach(([s,e,k])=>{const ci=TC[k];if(ci==null||s<c)return;o+=t.slice(c,s)+`<i style="color:${P[ci]}">${t.slice(s,e)}</i>`;c=e});return o+t.slice(c)};
 function quran(){if(view==='idx')return qidx();mushaf(view||LS.get('mp',1))}
 function qidx(){
-  app.classList.remove('mv');document.body.classList.remove('mv');document.querySelectorAll('.mtools,.mrail').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}
+  selectedMushafAyah=null;app.classList.remove('mv');document.body.classList.remove('mv');document.querySelectorAll('.mtools,.mrail').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}
   app.innerHTML=`<div class="hd"><h1>المصحف الشريف</h1><div class="searchbox"><span>${ic('search')}</span><input id="f" placeholder="ابحث عن سورة…"></div></div><div class="chips">${[...Array(30)].map((_,i)=>`<button class="chip" data-p="${Q.ayahs[Q.juzStart[i+1]][2]}">جزء ${ar(i+1)}</button>`).join('')}</div><div id="ls" class="grow"></div>`;
   const draw=f=>$('#ls').innerHTML=Q.surahs.filter(s=>!f||sname(s).includes(f)||String(s.n)===f).map(s=>`<div class="sura" data-p="${Q.ayahs[s.first][2]}"><span class="num">${ar(s.n)}</span><span class="t"><b>${sname(s)}</b><span class="mu">${ar(s.count)} آية</span></span><span class="mu">صفحة ${ar(Q.ayahs[s.first][2])}</span></div>`).join('');
   draw('');$('#f').oninput=e=>draw(e.target.value.trim());
   app.onclick=e=>{const c=e.target.closest('[data-p]');if(c)mushaf(+c.dataset.p)};
 }
 let autoT=null, mushafSwipeStart=null, mushafDirection='next', ignoreMushafClick=false;
+let selectedMushafAyah=null;
+function mushafPanel(){return document.getElementById('mushafPanel')}
+function openActionSurface(html=''){
+  if(document.body.classList.contains('mv')){
+    let panel=mushafPanel();
+    if(!panel){panel=document.createElement('aside');panel.id='mushafPanel';panel.className='mushaf-panel';panel.setAttribute('aria-label','أدوات الآية');document.body.appendChild(panel)}
+    panel.innerHTML=html;panel.classList.add('open');return panel;
+  }
+  const sh=$('#sheet');sh.style.display='block';sh.innerHTML=html;return sh;
+}
+function closeActionSurface(){if(document.body.classList.contains('mv')){const panel=mushafPanel();if(panel)panel.classList.remove('open')}else{$('#sheet').style.display='none'}}
+function selectedVerseForPage(page=view){
+  const v=selectedMushafAyah||LS.get('last',null);if(!v||!Q)return null;
+  const ix=Q.surahs[v.s-1]?.first+(v.a-1);return ix!=null&&Q.ayahs[ix]?.[2]===page?v:null;
+}
+async function reopenSelectedVerse(page,s,a){selectedMushafAyah={s,a};await mushaf(page);}
 function turnMushaf(nextPage){const current=Number(view||LS.get('mp',1));const target=Math.max(1,Math.min(604,Number(nextPage)||current));if(target===current)return;mushafDirection=target>current?'next':'prev';mushaf(target)}
 function toggleAuto(btn){
   if(autoT){clearInterval(autoT);autoT=null;document.querySelectorAll('.mrail [data-r=scroll]').forEach(b=>b.classList.remove('on'));return}
@@ -151,7 +167,7 @@ function fitPage(){
 }
 async function mushaf(p){
   p=Math.min(604,Math.max(1,p|0||1));view=p;LS.set('mp',p);app.onclick=null;$('#sheet').style.display='none';
-  document.querySelectorAll('.mtools,.mrail').forEach(x=>x.remove());
+  document.querySelectorAll('.mtools,.mrail,.mushaf-panel').forEach(x=>x.remove());
   app.classList.add('mv');document.body.classList.add('mv');
   const txt=LS.get('mtxt',false),dk=dark();
   app.innerHTML=`<div class="mwrap"><div class="msheet" id="msheet"><div class="mu" style="text-align:center;padding:30px 0">جارٍ تحميل الصفحة ${ar(p)}…</div></div></div>`;
@@ -200,22 +216,19 @@ async function mushaf(p){
     +`<button data-r="focus">${ic('focus')}تركيز</button>`
     +`<button data-r="scroll">${ic('loop')}تمرير</button>`;
   document.body.appendChild(rail);
+  const panel=document.createElement('aside');panel.id='mushafPanel';panel.className='mushaf-panel';panel.setAttribute('aria-label','أدوات الآية');document.body.appendChild(panel);
   rail.onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;e.stopPropagation();
-    const r=b.dataset.r;
-    if(r==='qcf'||r==='txt'){LS.set('mtxt',r==='txt');mushaf(p)}
-    else if(r==='tafsir'){const l=LS.get('last');if(l)openTafsir(l.s,l.a);else openTafsir(a0[0],a0[1])}
-    else if(r==='search'){
-      const q=prompt('ابحث عن نص في المصحف');if(!q)return;
-      const i=Q.ayahs.findIndex(x=>(x[4]||'').includes(q));
-      if(i<0){alert('مش موجود في نص الآيات');return}
-      mushaf(Q.ayahs[i][2]);
-    }
-    else if(r==='listen'){play(a0[0])}
-    else if(r==='bookmark'){saveBookmark({type:'page',page:p,s:surah,a:1});alert('تم حفظ الصفحة في العلامات المرجعية')}
-    else if(r==='note'){const last=LS.get('last')||{s:surah,a:1};const old=LS.get('qnotes',{})[last.s+':'+last.a]||'';const v=prompt('ملاحظتك الشخصية على الآية (لا تظهر ضمن النص القرآني)',old);if(v!==null){const n=LS.get('qnotes',{});if(v.trim())n[last.s+':'+last.a]=v.trim();else delete n[last.s+':'+last.a];LS.set('qnotes',n);alert('تم حفظ الملاحظة على هذا الجهاز')}}
+    const r=b.dataset.r,sel=selectedVerseForPage(p)||{s:surah,a:1};
+    if(r==='qcf'||r==='txt'){LS.set('mtxt',r==='txt');reopenSelectedVerse(p,sel.s,sel.a)}
+    else if(r==='tafsir'){if(selectedVerseForPage(p))openTafsir(sel.s,sel.a);else openActionSurface(`<div class="row"><b>التفسير</b><button class="btn l" data-panel-close>إغلاق</button></div><p class="mu">اضغط على آية في صفحة المصحف أولًا لعرض تفسيرها.</p>`)}
+    else if(r==='search')mushafSearchPanel();
+    else if(r==='listen'){const v=selectedVerseForPage(p);if(v){LS.set('lis',{...LS.get('lis',{}),scope:'custom'});LS.set('cus',{s1:v.s,a1:v.a,s2:v.s,a2:v.a})}listenSheet()}
+    else if(r==='bookmark'){const v=selectedVerseForPage(p);saveBookmark(v?{type:'ayah',s:v.s,a:v.a,page:p}:{type:'page',page:p,s:surah,a:1});openActionSurface(`<div class="row"><b>تم الحفظ</b><button class="btn l" data-panel-close>إغلاق</button></div><p class="mu">تم حفظ ${v?'الآية المحددة':'الصفحة الحالية'} في العلامات المرجعية.</p>`)}
+    else if(r==='note'){const v=selectedVerseForPage(p);if(v){selectedMushafAyah=v;verseActions(v.s,v.a,p,'note')}else openActionSurface(`<div class="row"><b>ملاحظة شخصية</b><button class="btn l" data-panel-close>إغلاق</button></div><p class="mu">اضغط على آية أولًا لإضافة ملاحظة خاصة بها.</p>`)}
     else if(r==='focus'){document.body.classList.toggle('qfocus');b.classList.toggle('on',document.body.classList.contains('qfocus'))}
     else if(r==='scroll'){toggleAuto(b)}
   };
+  panel.onclick=e=>{if(e.target.closest('[data-panel-close]'))closeActionSurface()};
   if(tools)tools.dataset.open='0';
   tools.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;e.stopPropagation();
     const a=b.dataset.a;
@@ -233,43 +246,59 @@ async function mushaf(p){
     const k=w.dataset.k,[s,a]=k.split(':').map(Number);
     sheet.querySelectorAll('.mline.sel').forEach(x=>x.classList.remove('sel'));
     w.closest('.mline').classList.add('sel');
-    LS.set('last',{s,a});bump(d=>{if(!d.p.includes(p))d.p.push(p)});
+    selectedMushafAyah={s,a};LS.set('last',{s,a});bump(d=>{if(!d.p.includes(p))d.p.push(p)});
     verseActions(s,a,p);
   };
   if(/tap/.test(location.hash))setTimeout(()=>sheet.click(),900);
   if(/sheet/.test(location.hash))setTimeout(()=>listenSheet(),1200);
-  if(/autoplay/.test(location.hash))setTimeout(()=>startPlay(),1800);
   if(/custom/.test(location.hash))LS.set('lis',{...(LS.get('lis',{})),scope:'custom'});
   if(/picker/.test(location.hash))setTimeout(()=>pickerSheet(),1400);
   if(/advance/.test(location.hash))setTimeout(()=>{au.dispatchEvent(new Event('ended'));setTimeout(()=>{document.title='ADV i='+PL.i+' src='+au.src.slice(-20)+' done='+PL.done},2500)},3000);
+  if(selectedMushafAyah){const v=selectedMushafAyah,ix=Q.surahs[v.s-1]?.first+v.a-1;if(Q.ayahs[ix]?.[2]===p){const target=sheet.querySelector(`[data-k="${v.s}:${v.a}"]`);if(target){target.closest('.mline')?.classList.add('sel');verseActions(v.s,v.a,p)}}}
   if(!ok)$('#st').textContent='نص بديل (الخط محتاج نت)';
 }
 function saveBookmark(item){
  const all=LS.get('bookmarks',[]);const key=item.type==='page'?'p:'+item.page:'a:'+item.s+':'+item.a;
  const next=all.filter(x=>(x.type==='page'?'p:'+x.page:'a:'+x.s+':'+x.a)!==key);next.unshift({...item,created:Date.now()});LS.set('bookmarks',next.slice(0,200));
 }
-function verseActions(s,a,p){
- const sh=$('#sheet');sh.style.display='block';
- sh.innerHTML=`<div class="row"><b>سورة ${sname(Q.surahs[s-1])} • آية ${ar(a)}</b><button class="btn l" id="vclose">إغلاق</button></div><div class="mu" style="margin:8px 0">اختر الأداة المطلوبة للآية. النص القرآني المعروض مصدره بيانات المصحف المرفقة.</div><div class="action-grid"><button class="action-tile" id="vtaf"><span class="ico">${ic('book')}</span><b>التفسير</b><small>عرض التفسير المتاح</small></button><button class="action-tile" id="vmark"><span class="ico">${ic('star')}</span><b>علامة مرجعية</b><small>حفظ موضع الآية</small></button><button class="action-tile" id="vnote"><span class="ico">${ic('pen')}</span><b>ملاحظة شخصية</b><small>تدوين تدبر خاص</small></button><button class="action-tile" id="vplay"><span class="ico">${ic('audio')}</span><b>استماع للآية</b><small>تشغيل التلاوة</small></button></div>`;
- $('#vclose').onclick=()=>sh.style.display='none';$('#vtaf').onclick=()=>openTafsir(s,a);
- $('#vmark').onclick=()=>{saveBookmark({type:'ayah',s,a,page:p});alert('تم حفظ الآية');sh.style.display='none'};
- $('#vnote').onclick=()=>{const n=LS.get('qnotes',{}),k=s+':'+a,v=prompt('ملاحظتك الشخصية (لا تعدّل النص القرآني)',n[k]||'');if(v!==null){if(v.trim())n[k]=v.trim();else delete n[k];LS.set('qnotes',n);alert('تم حفظ الملاحظة محليًا')}sh.style.display='none'};
- $('#vplay').onclick=()=>{sh.style.display='none';playSingleAyah(s,a)};
+function verseActions(s,a,p,focusAction=null){
+ const idx=Q.surahs[s-1].first+a-1,verse=Q.ayahs[idx]?.[4]||'';
+ const sh=openActionSurface(`<div class="row"><div><b>سورة ${sname(Q.surahs[s-1])} • آية ${ar(a)}</b><div class="mu">خيارات الآية المحددة</div></div><button class="btn l" data-panel-close>إغلاق</button></div><div class="selected-verse-text" dir="rtl">${esc(verse)}</div><div class="mushaf-action-list"><button class="action-tile" id="vtxt"><b>النص</b><small>عرض القراءة النصية</small></button><button class="action-tile" id="vtaf"><b>التفسير</b><small>تفسير هذه الآية</small></button><button class="action-tile" id="vmark"><b>علامة مرجعية</b><small>حفظ موضع الآية</small></button><button class="action-tile" id="vnote"><b>ملاحظة شخصية</b><small>ملاحظة على هذه الآية</small></button><button class="action-tile" id="vplay"><b>استماع</b><small>إعداد القارئ والنطاق والتكرار</small></button></div>`);
+ sh.querySelector('#vtxt').onclick=()=>{LS.set('mtxt',true);reopenSelectedVerse(p,s,a)};
+ sh.querySelector('#vtaf').onclick=()=>openTafsir(s,a);
+ sh.querySelector('#vmark').onclick=()=>{saveBookmark({type:'ayah',s,a,page:p});sh.innerHTML=`<div class="row"><b>تم حفظ الآية</b><button class="btn l" data-panel-close>إغلاق</button></div>`};
+ sh.querySelector('#vnote').onclick=()=>{const n=LS.get('qnotes',{}),k=s+':'+a,v=prompt('ملاحظتك الشخصية (لا تعدّل النص القرآني)',n[k]||'');if(v!==null){if(v.trim())n[k]=v.trim();else delete n[k];LS.set('qnotes',n);sh.querySelector('#vnote small').textContent=v.trim()?'تم حفظ الملاحظة':'لا توجد ملاحظة محفوظة'}};
+ sh.querySelector('#vplay').onclick=()=>{LS.set('lis',{...LS.get('lis',{}),scope:'custom'});LS.set('cus',{s1:s,a1:a,s2:s,a2:a});listenSheet()};
+ if(focusAction==='note')sh.querySelector('#vnote')?.click();
 }
+
 function bookmarks(){
  const all=LS.get('bookmarks',[]),notes=LS.get('qnotes',{});
  app.innerHTML=`${pageTitle('علاماتي وملاحظاتي','مواضعك المحفوظة')}<div class="row" style="margin-bottom:10px"><span class="mu">${ar(all.length)} علامة • ${ar(Object.keys(notes).length)} ملاحظة</span><button class="btn l" id="clearMarks">مسح العلامات</button></div><div id="marks">${all.length?all.map((x,i)=>{const label=x.type==='page'?'صفحة '+ar(x.page):sname(Q.surahs[x.s-1])+' • آية '+ar(x.a);return `<div class="card row" style="border-inline-start:6px solid var(--gold)"><div><b>${label}</b><div class="mu">${new Date(x.created).toLocaleDateString('ar-EG')}</div></div><button class="btn" data-mark="${i}">فتح</button></div>`}).join(''):'<div class="card mu">لا توجد علامات محفوظة بعد. احفظ صفحة أو آية من أدوات المصحف.</div>'}</div><h3>ملاحظاتي الشخصية</h3>${Object.entries(notes).map(([k,v])=>{const [ss,aa]=k.split(':').map(Number);return `<div class="card"><b>${sname(Q.surahs[ss-1])} • آية ${ar(aa)}</b><p>${esc(v)}</p><button class="btn l" data-note="${k}">فتح الآية</button></div>`}).join('')}`;
  app.onclick=e=>{if(e.target.id==='clearMarks'){if(confirm('مسح كل العلامات المرجعية؟')){LS.set('bookmarks',[]);bookmarks()}return}const m=e.target.closest('[data-mark]');if(m){const x=all[+m.dataset.mark];mushaf(x.page||Q.ayahs[Q.surahs[x.s-1].first+x.a-1][2]);return}const n=e.target.closest('[data-note]');if(n){const [ss,aa]=n.dataset.note.split(':').map(Number);mushaf(Q.ayahs[Q.surahs[ss-1].first+aa-1][2]);LS.set('last',{s:ss,a:aa});return}}
 }
 async function openTafsir(s,a){
-  const sh=$('#sheet');sh.style.display='block';
-  const bars=[...document.querySelectorAll('.mrail,.mtools')];bars.forEach(b=>b.style.display='none');
-  const restore=()=>bars.forEach(b=>b.style.display='flex');
-  sh.innerHTML=`<div class="row"><b>تفسير ${sname(Q.surahs[s-1])} — آية ${ar(a)}</b><button class="btn l" id="tfclose">إغلاق</button></div><p id="tf" class="mu">جارٍ التحميل…</p>`;
-  $('#tfclose').onclick=()=>{sh.style.display='none';restore()};
-  try{T=T||await j('data/tafsir_map.json');$('#tf').style.cssText='color:var(--tx);font-size:16px';$('#tf').textContent=T[s+':'+a]||'لا يوجد تفسير لهذه الآية.'}
-  catch{$('#tf').textContent='التفسير يحتاج نت أول مرة، وبعدها يشتغل أوفلاين.'}
+  const inMushaf=document.body.classList.contains('mv'),bars=[...document.querySelectorAll('.mrail,.mtools')];
+  if(!inMushaf)bars.forEach(b=>b.style.display='none');
+  const sh=openActionSurface(`<div class="row"><b>تفسير ${sname(Q.surahs[s-1])} — آية ${ar(a)}</b><button class="btn l" id="tfclose">إغلاق</button></div><p id="tf" class="mu">جارٍ التحميل…</p>`);
+  sh.querySelector('#tfclose').onclick=()=>{closeActionSurface();if(!inMushaf)bars.forEach(b=>b.style.display='flex')};
+  try{T=T||await j('data/tafsir_map.json');const tf=sh.querySelector('#tf');tf.style.cssText='color:var(--tx);font-size:16px;line-height:2.1';tf.textContent=T[s+':'+a]||'لا يوجد تفسير لهذه الآية.'}
+  catch{const tf=sh.querySelector('#tf');if(tf)tf.textContent='التفسير يحتاج اتصالًا بالإنترنت في أول مرة، وبعدها يمكن أن يعمل دون اتصال إذا تم تخزينه.'}
 }
+
+async function mushafSearchPanel(){
+  try{await rubStarts()}catch{}
+  const panel=openActionSurface(`<div class="row"><div><b>بحث في المصحف</b><div class="mu">ابحث بحرف أو جزء من كلمة أو آية في القرآن كاملًا</div></div><button class="btn l" data-panel-close>إغلاق</button></div><div class="searchbox" style="margin:10px 0"><span>${ic('search')}</span><input id="mushafSearchInput" autocomplete="off" placeholder="اكتب حرفًا أو كلمة أو عبارة…"></div><div id="mushafSearchResults" class="mushaf-search-results"><div class="mu">ابدأ الكتابة لعرض مواضع الكلمة في جميع صفحات المصحف.</div></div>`);
+  const input=panel.querySelector('#mushafSearchInput'),results=panel.querySelector('#mushafSearchResults');
+  const run=()=>{const term=input.value.trim(),needle=normSearch(term);if(!needle){results.innerHTML='<div class="mu">ابدأ بكتابة حرف أو كلمة.</div>';return}
+    const found=[];Q.ayahs.forEach((x,i)=>{if(normSearch(x[4]).includes(needle)){const rub=rubAt(i),hizb=Math.ceil(rub/4);found.push({x,i,rub,hizb})}});
+    results.innerHTML=found.length?`<div class="mu" style="margin:6px 0">${ar(found.length)} موضع مطابق في القرآن</div>`+found.slice(0,100).map(({x,i,rub,hizb})=>`<button class="mushaf-result" data-result="${x[0]}:${x[1]}"><b>${sname(Q.surahs[x[0]-1])} • آية ${ar(x[1])}</b><span>${esc(x[4])}</span><small>صفحة ${ar(x[2])} • جزء ${ar(x[3])} • حزب ${ar(hizb)} • ربع ${ar(rub)}</small></button>`).join(''):'<div class="mu">لا توجد نتائج مطابقة.</div>';
+  };
+  input.addEventListener('input',run);results.onclick=async e=>{const b=e.target.closest('[data-result]');if(!b)return;const [s,a]=b.dataset.result.split(':').map(Number),page=Q.ayahs[Q.surahs[s-1].first+a-1][2];selectedMushafAyah={s,a};closeActionSurface();await mushaf(page)};
+  input.focus();
+}
+
+
 async function dlFonts(btn){
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
   const c=await caches.open(FC),q=[...Array(604)].map((_,i)=>i+1);let n=0,bad=0;
@@ -305,20 +334,22 @@ function rubRange(n){
   return [i0??0,i1];
 }
 function scopeRange(kind,page){
-  const p=page||view||LS.get('mp',1), a0=Q.pageStart[p], end=(Q.pageStart[p+1]??Q.ayahs.length)-1;
-  if(kind==='rub')return rubRange(rubAt(a0));
-  if(kind==='surah'){const su=Q.ayahs[a0][0],s2=Q.surahs[su-1];return [s2.first,s2.first+s2.count-1]}
-  if(kind==='juz'){const jz=Q.ayahs[a0][3];return [Q.juzStart[jz],(Q.juzStart[jz+1]??Q.ayahs.length)-1]}
+  const st=LS.get('lis',{}),p=kind==='page'?(Number(st.scopeNumber)||page||view||LS.get('mp',1)):(page||view||LS.get('mp',1)),a0=Q.pageStart[p],end=(Q.pageStart[p+1]??Q.ayahs.length)-1;
+  if(kind==='rub')return rubRange(Number(st.scopeNumber)||rubAt(a0));
+  if(kind==='hizb'){const h=Number(st.scopeNumber)||Math.ceil(rubAt(a0)/4),firstRub=(h-1)*4+1;const [i0]=rubRange(firstRub);const i1=rubRange(Math.min(240,firstRub+3))[1];return [i0,i1]}
+  if(kind==='surah'){const sn=Number(st.scopeNumber)||Q.ayahs[a0][0],s2=Q.surahs[sn-1];return [s2.first,s2.first+s2.count-1]}
+  if(kind==='juz'){const jz=Number(st.scopeNumber)||Q.ayahs[a0][3];return [Q.juzStart[jz],(Q.juzStart[jz+1]??Q.ayahs.length)-1]}
   if(kind==='all')return [a0,Q.ayahs.length-1];
   if(kind==='custom'){const c=customRange();const vi=verseIndex();const i0=vi.get(c.s1+':'+c.a1),i1=vi.get(c.s2+':'+c.a2);if(i0==null||i1==null||i1<i0)throw new Error('نطاق التلاوة غير صحيح. اجعل موضع البداية قبل موضع النهاية.');return [i0,i1]}
   return [a0,end];
 }
 function scopeLabel(kind,page){
-  const p=page||view||LS.get('mp',1),a0=Q.pageStart[p],A0=Q.ayahs[a0];
+  const st=LS.get('lis',{}),p=kind==='page'?(Number(st.scopeNumber)||page||view||LS.get('mp',1)):(page||view||LS.get('mp',1)),a0=Q.pageStart[p],A0=Q.ayahs[a0];
   if(kind==='page')return 'صفحة '+ar(p);
-  if(kind==='surah')return sname(Q.surahs[A0[0]-1]);
-  if(kind==='juz')return 'الجزء '+ar(A0[3]);
-  if(kind==='rub')return 'الربع '+ar(rubAt(a0));
+  if(kind==='surah'){const sn=Number(st.scopeNumber)||A0[0];return sname(Q.surahs[sn-1])}
+  if(kind==='juz')return 'الجزء '+ar(Number(st.scopeNumber)||A0[3]);
+  if(kind==='hizb')return 'الحزب '+ar(Number(st.scopeNumber)||Math.ceil(rubAt(a0)/4));
+  if(kind==='rub')return 'الربع '+ar(Number(st.scopeNumber)||rubAt(a0));
   if(kind==='all')return 'من هنا لآخر المصحف';
   if(kind==='custom'){const c=customRange();return sname(Q.surahs[c.s1-1])+' '+ar(c.a1)+' → '+sname(Q.surahs[c.s2-1])+' '+ar(c.a2)}
   return 'صفحة '+ar(p);
@@ -361,8 +392,8 @@ async function downloadAyahScope(button){
       try{if(!(await cache.match(url))){const response=await fetch(url);if(!response.ok)throw new Error('download failed');await cache.put(url,response.clone())}}catch{failed++}
       done++;button.textContent=`جارٍ التنزيل ${ar(done)} / ${ar(list.length)}`;
     }
-    if(failed){$('#lisDlStatus').textContent=`اكتمل التنزيل مع تعذّر ${ar(failed)} ملفًا. يمكنك تشغيل الملفات التي اكتمل تنزيلها.`;}else{$('#lisDlStatus').textContent='اكتمل التنزيل؛ بدأ تشغيل النطاق المحدد.';await startPlay();}
-  }finally{button.disabled=false;button.textContent='⬇ تنزيل وتشغيل الآيات المحددة'}
+    if(failed){$('#lisDlStatus').textContent=`اكتمل التنزيل مع تعذّر ${ar(failed)} ملفًا. يمكنك تشغيل الملفات التي اكتمل تنزيلها.`;}else{$('#lisDlStatus').textContent='اكتمل تنزيل النطاق المحدد. اضغط تشغيل عندما تكون مستعدًا.';}
+  }finally{button.disabled=false;button.textContent='⬇ تنزيل النطاق المحدد'}
 }
 
 function stopPlay(){
@@ -383,7 +414,7 @@ async function startPlay(selectedVerse=null){
   await playAyah(0);
 }
 async function playSingleAyah(s,a){
-  if(!ayahFolder()){pickerSheet(()=>playSingleAyah(s,a));return}
+  if(!ayahFolder()){pickerSheet(()=>playSingleAyah(s,a),true);return}
   stopSurahPlayback();
   const st=LS.get('lis',{});LS.set('lis',{...st,scope:'custom'});LS.set('cus',{s1:s,a1:a,s2:s,a2:a});
   await listenSheet();
@@ -392,16 +423,17 @@ function surahSel(id,sel){
   return `<select id="${id}" style="width:110px;display:inline-block;margin:0">`+Q.surahs.map((x,i)=>`<option value="${x.n}" ${x.n===sel?'selected':''}>${sname(x)}</option>`).join('')+`</select>`;
 }
 async function listenSheet(){
-  const sh=$('#sheet');sh.style.display='block';
   try{await rubStarts()}catch{}
-  const bars=[...document.querySelectorAll('.mrail,.mtools')];bars.forEach(b=>b.style.display='none');
-  const restore=()=>bars.forEach(b=>b.style.display='flex');
+  const inMushaf=document.body.classList.contains('mv'),bars=[...document.querySelectorAll('.mrail,.mtools')];if(!inMushaf)bars.forEach(b=>b.style.display='none');
+  const restore=()=>{if(!inMushaf)bars.forEach(b=>b.style.display='flex')};
+  const sh=openActionSurface('');
   const st=LS.get('lis',{scope:'page',rep:1,verseRep:1,speed:1,interval:0});
-  const scopes=[['page','صفحة'],['surah','سورة'],['juz','جزء'],['rub','ربع'],['all','القرآن من هنا'],['custom','مخصص']];
+  const scopes=[['page','صفحة'],['surah','سورة'],['juz','جزء'],['hizb','حزب'],['rub','ربع'],['all','القرآن من هنا'],['custom','مخصص']];
   const av=ayahFolder();
   sh.style.maxHeight='80%';sh.innerHTML=`<div class="row"><b>الاستماع إلى؟</b><button class="btn l" id="lisx">إغلاق</button></div>`
-   +`<div class="card" style="margin:8px 0"><div class="row"><span>القارئ</span><button class="btn l" id="pkopen">${rec().reciter} ›</button></div><div class="mu">${av?'يمكن تشغيل الآيات المحددة وتكرار الآية أو النطاق وتنزيله ثم تشغيله مباشرة.':'القارئ الحالي متاح للسور كاملة فقط. اختر أحد القراء الخمسة لتفعيل تشغيل الآيات والتكرار والتنزيل.'}</div></div>`
+   +`<div class="card" style="margin:8px 0"><div class="row"><span>القارئ</span><button class="btn l" id="pkopen">${rec().reciter} ›</button></div><div class="mu">${av?'يمكنك تحديد القارئ والنطاق والتكرارات أولًا. التنزيل لا يبدأ التشغيل تلقائيًا.':'القارئ الحالي متاح للسور كاملة فقط. اختر أحد القراء الخمسة لتفعيل تشغيل الآيات والتكرار والتنزيل.'}</div></div>`
    +`<div id="lisrows">`+scopes.map(([k,t])=>`<button class="scrow${(st.scope||'page')===k?' on':''}" data-sc="${k}"><span>${t}</span><span class="mu">${scopeLabel(k)}</span></button>`).join('')+`</div>`
+   +(['page','surah','juz','hizb','rub'].includes(st.scope||'page')?`<div class="card" style="margin:0 0 8px"><label id="scopeNumberLabel">اختر ${({page:'الصفحة',surah:'السورة',juz:'الجزء',hizb:'الحزب',rub:'الربع'})[st.scope||'page']}</label><select id="scopeNumber" style="width:100%">${Array.from({length:({page:604,surah:114,juz:30,hizb:60,rub:240})[st.scope||'page']},(_,i)=>i+1).map(n=>`<option value="${n}" ${n===(Number(st.scopeNumber)||({page:view||LS.get('mp',1),surah:Q.ayahs[Q.pageStart[view||LS.get('mp',1)]][0],juz:Q.ayahs[Q.pageStart[view||LS.get('mp',1)]][3],hizb:Math.ceil(rubAt(Q.pageStart[view||LS.get('mp',1)])/4),rub:rubAt(Q.pageStart[view||LS.get('mp',1)] )})[st.scope||'page'])?'selected':''}>${ar(n)}</option>`).join('')}</select></div>`:'')
    +((st.scope||'page')==='custom'?`<div class="card" id="cused" style="margin:0 0 8px">`
       +`<div class="row"><span>من</span><span>${surahSel('c1s',customRange().s1)} <input id="c1a" inputmode="numeric" value="${ar(customRange().a1)}" style="width:70px;display:inline-block;margin:0"></span></div>`
       +`<div class="row" style="margin-top:8px"><span>إلى</span><span>${surahSel('c2s',customRange().s2)} <input id="c2a" inputmode="numeric" value="${ar(customRange().a2)}" style="width:70px;display:inline-block;margin:0"></span></div><div id="cusStatus" class="mu" style="margin-top:6px">حدد أول آية وآخر آية للتلاوة.</div></div>`:'')
@@ -411,10 +443,11 @@ async function listenSheet(){
    +`<div class="row" style="margin-top:8px"><span>فاصل بين المرات</span><span><button class="stp" data-k="interval" data-d="-1">−</button> <b id="vint">${ar(st.interval??0)}ث</b> <button class="stp" data-k="interval" data-d="1">+</button></span></div></div>`
    +`<button class="btn wide" id="lisgo" ${av?'':'disabled'} ${PL.on?'disabled':''}>${PL.on?'يعمل الآن':'▶ تشغيل'}</button>`
    +`<button class="btn l wide" id="lisstop" ${PL.on?'':'disabled'} style="margin-top:7px">■ إيقاف</button>`
-   +`<button class="btn l wide" id="lisdownload" ${av?'':'disabled'} style="margin-top:7px">⬇ تنزيل وتشغيل الآيات المحددة</button><div id="lisDlStatus" class="mu" style="margin-top:6px"></div>`;
-  $('#lisx').onclick=()=>{sh.style.display='none';restore()};
+   +`<button class="btn l wide" id="lisdownload" ${av?'':'disabled'} style="margin-top:7px">⬇ تنزيل النطاق المحدد</button><div id="lisDlStatus" class="mu" style="margin-top:6px"></div>`;
+  $('#lisx').onclick=()=>{closeActionSurface();restore()};
   $('#pkopen').onclick=()=>pickerSheet(()=>listenSheet());
-  sh.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const s2=LS.get('lis',{});s2.scope=b.dataset.sc;LS.set('lis',s2);listenSheet()});
+  sh.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const s2=LS.get('lis',{});s2.scope=b.dataset.sc;s2.scopeNumber=null;LS.set('lis',s2);listenSheet()});
+  const scopeNumber=sh.querySelector('#scopeNumber');if(scopeNumber)scopeNumber.onchange=()=>{const s2=LS.get('lis',{});s2.scopeNumber=+scopeNumber.value;LS.set('lis',s2);listenSheet()};
   const saveCus=()=>{const c={s1:+$('#c1s').value,a1:num($('#c1a').value)||1,s2:+$('#c2s').value,a2:num($('#c2a').value)||1};
     c.a1=Math.max(1,Math.min(c.a1,Q.surahs[c.s1-1].count));c.a2=Math.max(1,Math.min(c.a2,Q.surahs[c.s2-1].count));
     const vi=verseIndex(),i0=vi.get(c.s1+':'+c.a1),i1=vi.get(c.s2+':'+c.a2),hint=$('#cusStatus');
@@ -445,23 +478,23 @@ function ayahReciters(){
   AYAH_NAMES.forEach(([re,nm])=>{const i=R.findIndex(r=>re.test(r.reciter));if(i>=0)out.push([i,R[i]])});
   return out;
 }
-function pickerSheet(afterPick=null){
-  const sh=$('#sheet');sh.style.display='block';sh.style.maxHeight='85%';
-  const bars=[...document.querySelectorAll('.mrail,.mtools')];bars.forEach(b=>b.style.display='none');
-  const cur=LS.get('rec',0);
-  const five=ayahReciters();
-  const others=R.map((r,i)=>[i,r]).filter(([i])=>!five.some(([j])=>j===i));
-  sh.innerHTML=`<div class="row"><b>القارئ</b><button class="btn l" id="pkx">إغلاق</button></div>`
-   +`<div class="mu" style="margin:6px 0">التشغيل آيةً آيةً متاح حاليًا للقراء الخمسة التاليين؛ بقية القراء متاحون لتشغيل السور كاملة من صفحة الاستماع.</div>`
-   +`<div class="pk5">`+five.map(([i,r])=>`<button class="pkc${i===cur?' on':''}" data-i="${i}"><span class="av">${r.reciter.trim()[0]}</span><span class="nm">${r.reciter}</span></button>`).join('')+`</div>`
-   +`<div class="mu" style="margin:10px 0 4px">بقية القرّاء — صوت السورة فقط، مش بالآية</div>`
-   +`<input id="pkf" placeholder="ابحث عن قارئ…">`
-   +`<div id="pklist">`+others.slice(0,400).map(([i,r])=>`<button class="pkrow${i===cur?' on':''}" data-i="${i}"><span>${r.reciter}</span><span class="mu">${r.style||''}</span></button>`).join('')+`</div>`;
-  $('#pkx').onclick=()=>{sh.style.display='none';bars.forEach(b=>b.style.display='flex')};
-  const pick=i=>{LS.set('rec',i);sh.style.display='none';bars.forEach(b=>b.style.display='flex');if(PL.on)stopPlay();if(typeof afterPick==='function')afterPick()};
-  sh.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>pick(+b.dataset.i));
-  const f=$('#pkf');f.oninput=()=>{const q=f.value.trim();sh.querySelectorAll('#pklist .pkrow').forEach(r=>{r.style.display=!q||r.textContent.includes(q)?'':'none'})};
+function pickerSheet(afterPick=null,ayahOnly=false){
+  const inMushaf=document.body.classList.contains('mv'),bars=[...document.querySelectorAll('.mrail,.mtools')];if(!inMushaf)bars.forEach(b=>b.style.display='none');
+  const cur=LS.get('rec',0),five=ayahReciters(),others=ayahOnly?[]:R.map((r,i)=>[i,r]).filter(([i])=>!five.some(([j])=>j===i));
+  const sh=openActionSurface(`<div class="row"><b>اختيار القارئ</b><button class="btn l" id="pkx">إغلاق</button></div><p class="mu">${ayahOnly?'هذه القراء تدعم تشغيل الآيات منفصلة.':'اختر القارئ للتلاوة، أو اضغط تنزيل بجواره لاختيار سورة وحفظها على جهازك.'}</p><input id="pkf" placeholder="ابحث عن قارئ…"><div id="pklist"></div>`);
+  const chooseRow=([i,r])=>`<div class="pkrow-wrap"><button class="pkrow pkchoose${i===cur?' on':''}" data-i="${i}"><span><b>${esc(r.reciter)}</b><small>${esc(r.style||r.riwaya||'قارئ')}</small></span><span>${i===cur?'✓ محدد':'اختيار'}</span></button><button class="btn l pkdownload" data-dl-rec="${i}">⬇ تنزيل</button></div>`;
+  sh.querySelector('#pklist').innerHTML=five.map(chooseRow).join('')+others.map(chooseRow).join('');
+  sh.querySelector('#pkx').onclick=()=>{closeActionSurface();if(!inMushaf)bars.forEach(b=>b.style.display='flex')};
+  const choose=i=>{LS.set('rec',i);if(PL.on)stopPlay();if(cur)stopSurahPlayback();if(typeof afterPick==='function'){if(!inMushaf){closeActionSurface();bars.forEach(b=>b.style.display='flex')}afterPick()}else{closeActionSurface();if(!inMushaf)bars.forEach(b=>b.style.display='flex')}};
+  sh.querySelector('#pklist').onclick=e=>{const d=e.target.closest('[data-dl-rec]'),b=e.target.closest('[data-i]');if(d){reciterDownloadPanel(+d.dataset.dlRec,()=>pickerSheet(afterPick));return}if(b)choose(+b.dataset.i)};
+  const f=sh.querySelector('#pkf');f.oninput=()=>{const q=f.value.trim();sh.querySelectorAll('.pkrow-wrap').forEach(r=>r.style.display=!q||normSearch(r.textContent).includes(normSearch(q))?'':'none')};
 }
+async function reciterDownloadPanel(index,back){
+  const r=R[index];if(!r)return;const sh=openActionSurface(`<div class="row"><b>تنزيل تلاوة ${esc(r.reciter)}</b><button class="btn l" id="rdb">رجوع</button></div><p class="mu">${esc(r.style||r.riwaya||'تلاوة')} — اختر السورة المراد تنزيلها.</p><label>السورة</label><select id="downloadSurah" style="width:100%">${Q.surahs.map(x=>`<option value="${x.n}">${sname(x)}</option>`).join('')}</select><button class="btn wide" id="downloadChosenSurah" style="margin-top:10px">⬇ تنزيل السورة</button><div id="reciterDlStatus" class="mu" style="margin-top:8px"></div>`);
+  sh.querySelector('#rdb').onclick=back;
+  sh.querySelector('#downloadChosenSurah').onclick=async e=>{const b=e.currentTarget,n=+sh.querySelector('#downloadSurah').value,key=`/audio/${r.id}/${pad(n)}`,url=r.server+pad(n)+'.mp3',status=sh.querySelector('#reciterDlStatus');b.disabled=true;try{const c=await caches.open(AC);if(!(await c.match(key))){const response=await fetch(url);if(!response.ok)throw new Error('تعذّر تنزيل السورة من مصدرها');await c.put(key,response.clone())}status.textContent='تم تنزيل السورة على هذا الجهاز. يمكنك تشغيلها من قائمة الاستماع.';b.textContent='✓ تم التنزيل'}catch(err){status.textContent=err.message||'تعذّر التنزيل. تحقق من الاتصال.'}finally{b.disabled=false}};
+}
+
 
 /* ---------- الاستماع ---------- */
 let cur=null;const AC='wird-audio';
@@ -509,8 +542,8 @@ async function dl(n,btn){
 }
 async function audio(){
   const sel=LS.get('rec',0);
-  app.innerHTML=`<div class="page-top"><h1>الاستماع</h1></div><label>اختر القارئ</label><select id="rs">${R.map((r,i)=>`<option value="${i}" ${i===sel?'selected':''}>${r.reciter} — ${r.style||''}</option>`).join('')}</select><div class="mu">لكل سورة زر تشغيل وزر إيقاف مستقلان. تغيير القارئ يحدّث قائمة التلاوات.</div><div id="ls" class="grow cards"></div>`;
-  $('#rs').onchange=e=>{stopSurahPlayback();LS.set('rec',+e.target.value);audio()};
+  app.innerHTML=`<div class="page-top"><h1>الاستماع</h1></div><label>اختر القارئ</label><select id="rs">${R.map((r,i)=>`<option value="${i}" ${i===sel?'selected':''}>${r.reciter} — ${r.style||r.riwaya||''}</option>`).join('')}</select><button class="btn l wide" id="allReciters" style="margin:8px 0">قائمة القراء والتنزيل حسب السورة</button><div class="mu">لكل سورة زر تشغيل وزر إيقاف مستقلان. من قائمة القراء يمكنك اختيار أي قارئ وتنزيل سورة محددة بجواره.</div><div id="ls" class="grow cards"></div>`;
+  $('#rs').onchange=e=>{stopSurahPlayback();LS.set('rec',+e.target.value);audio()};$('#allReciters').onclick=()=>pickerSheet(()=>audio());
   const done=await Promise.all(Q.surahs.map(s=>isDl(s.n)));
   $('#ls').innerHTML=Q.surahs.map((s,i)=>`<div class="card row audio-row" data-sura="${s.n}"><div class="audio-info"><b>${ar(s.n)}. ${sname(s)}</b><small class="mu audio-state"></small></div><span class="audio-actions"><button class="btn" data-p="${s.n}" aria-label="تشغيل ${sname(s)}">▶ تشغيل</button><button class="btn l" data-stop="${s.n}" aria-label="إيقاف ${sname(s)}" disabled>■ إيقاف</button><button class="btn l" data-d="${s.n}">${done[i]?'✓ محمّلة':'⬇ تحميل'}</button></span></div>`).join('');
   $('#ls').onclick=e=>{const playBtn=e.target.closest('[data-p]'),stopBtn=e.target.closest('[data-stop]'),downloadBtn=e.target.closest('[data-d]');if(playBtn)play(+playBtn.dataset.p);if(stopBtn){if(cur===+stopBtn.dataset.stop)stopSurahPlayback()}if(downloadBtn)dl(+downloadBtn.dataset.d,downloadBtn)};
@@ -682,16 +715,16 @@ function search(){
  <div class="chips"><button class="chip on" data-kind="all">الكل</button><button class="chip" data-kind="quran">القرآن</button><button class="chip" data-kind="tafsir">التفسير</button><button class="chip" data-kind="adhkar">الأذكار</button></div><div id="sres" class="grow"></div>
  <div class="card" style="margin-top:12px"><b>تبحث عن حديث؟</b><p class="mu">بحث الحديث يتم في الموسوعة الحديثية، ولا نعرض نتائج حديثية محلية غير موثقة.</p><button class="btn l" id="goHadith" style="width:100%">فتح بحث الحديث</button></div>
  <div class="note">البحث المحلي يتجاهل التشكيل وبعض اختلافات كتابة الألف والياء. النتائج من الملفات المرفقة فقط، ولا يُنشئ نصوصًا دينية جديدة.</div>`;
- let kind='all';const run=async()=>{const term=$('#sq').value.trim(),needle=normSearch(term);LS.set('searchq',term);const out=[];if(term.length>1&&(kind==='all'||kind==='tafsir')){try{T=T||await j('data/tafsir_map.json')}catch{}}
- if(term.length>1&&(kind==='all'||kind==='quran'))Q.ayahs.forEach(a=>{if(normSearch(a[4]).includes(needle))out.push({type:'آية قرآنية',text:a[4],meta:`${sname(Q.surahs[a[0]-1])} • آية ${ar(a[1])} • صفحة ${ar(a[2])}`,s:a[0],n:a[1]})});
- if(term.length>1&&(kind==='all'||kind==='tafsir')){if(T)Object.entries(T).forEach(([k,v])=>{if(normSearch(v).includes(needle)){const [s,a]=k.split(':').map(Number);out.push({type:'تفسير',text:v,meta:`${sname(Q.surahs[s-1])} • آية ${ar(a)}`,s,n:a})}})}
- if(term.length>1&&(kind==='all'||kind==='adhkar'))A.categories.forEach(c=>c.items.forEach((x,i)=>{if(normSearch(x.t).includes(needle))out.push({type:'ذكر',text:x.t,meta:c.title,cat:c.id,index:i})}));
- $('#sres').innerHTML=term.length<2?'<div class="mu">اكتب حرفين على الأقل لبدء البحث.</div>':out.length?`<div class="mu" style="margin:8px 0">${ar(out.length)} نتيجة محلية</div>`+out.slice(0,60).map(x=>`<div class="result"><span class="tag">${esc(x.type)}</span><b>${esc(x.meta)}</b><p>${esc(x.text)}</p>${x.s?`<button class="btn l" data-open="${x.s}:${x.n}">فتح في المصحف</button>`:''}</div>`).join(''):'<div class="card mu">لا توجد نتائج محلية مطابقة. جرّب كلمة أخرى أو افتح بحث الحديث الخارجي.</div>';
+ let kind='all';const run=async()=>{const term=$('#sq').value.trim(),needle=normSearch(term);LS.set('searchq',term);const out=[];if(term.length>0&&(kind==='all'||kind==='tafsir')){try{T=T||await j('data/tafsir_map.json')}catch{}}
+ if(term.length>0&&(kind==='all'||kind==='quran')){await rubStarts().catch(()=>{});Q.ayahs.forEach((a,i)=>{if(normSearch(a[4]).includes(needle)){const rub=rubAt(i),hizb=Math.ceil(rub/4);out.push({type:'آية قرآنية',text:a[4],meta:`${sname(Q.surahs[a[0]-1])} • آية ${ar(a[1])} • صفحة ${ar(a[2])} • جزء ${ar(a[3])} • حزب ${ar(hizb)} • ربع ${ar(rub)}`,s:a[0],n:a[1]})}})};
+ if(term.length>0&&(kind==='all'||kind==='tafsir')){if(T)Object.entries(T).forEach(([k,v])=>{if(normSearch(v).includes(needle)){const [s,a]=k.split(':').map(Number);out.push({type:'تفسير',text:v,meta:`${sname(Q.surahs[s-1])} • آية ${ar(a)}`,s,n:a})}})}
+ if(term.length>0&&(kind==='all'||kind==='adhkar'))A.categories.forEach(c=>c.items.forEach((x,i)=>{if(normSearch(x.t).includes(needle))out.push({type:'ذكر',text:x.t,meta:c.title,cat:c.id,index:i})}));
+ $('#sres').innerHTML=term.length<1?'<div class="mu">اكتب حرفًا واحدًا على الأقل لبدء البحث.</div>':out.length?`<div class="mu" style="margin:8px 0">${ar(out.length)} نتيجة محلية</div>`+out.slice(0,60).map(x=>`<div class="result"><span class="tag">${esc(x.type)}</span><b>${esc(x.meta)}</b><p>${esc(x.text)}</p>${x.s?`<button class="btn l" data-open="${x.s}:${x.n}">فتح في المصحف</button>`:''}</div>`).join(''):'<div class="card mu">لا توجد نتائج محلية مطابقة. جرّب كلمة أخرى أو افتح بحث الحديث الخارجي.</div>';
  };
  $('#sq').oninput=()=>{if(window._wirdSearchTimer)clearTimeout(window._wirdSearchTimer);window._wirdSearchTimer=setTimeout(run,180)};$('#sq').onkeydown=e=>{if(e.key==='Enter')run()};
  document.querySelector('.chips').onclick=e=>{const b=e.target.closest('[data-kind]');if(b){kind=b.dataset.kind;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));run()}};
  $('#goHadith').onclick=()=>{LS.set('hadithQuery',$('#sq').value.trim());go('hadith')};
- $('#sres').onclick=e=>{const b=e.target.closest('[data-open]');if(b){const [s,a]=b.dataset.open.split(':').map(Number);go('quran');setTimeout(()=>mushaf(Q.ayahs[Q.surahs[s-1].first+a-1][2]),150)}};run();
+ $('#sres').onclick=e=>{const b=e.target.closest('[data-open]');if(b){const [s,a]=b.dataset.open.split(':').map(Number);selectedMushafAyah={s,a};LS.set('last',{s,a});go('quran');setTimeout(()=>mushaf(Q.ayahs[Q.surahs[s-1].first+a-1][2]),150)}};run();
 }
 function esc(x){return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function hadith(){app.innerHTML=`${pageTitle('البحث في الحديث','مصادر خارجية موثوقة')}

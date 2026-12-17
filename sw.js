@@ -1,4 +1,4 @@
-const V='wird-v14',KEEP=['wird-audio','wird-fonts','wird-ayah'];
+const V='wird-v15',KEEP=['wird-audio','wird-fonts','wird-ayah'];
 const SHELL=['./','index.html','manifest.webmanifest','styles.css','icon-192.png','icon-512.png','data/quran.json','data/adhkar.json','data/reciters.json','data/tafsir_map.json','data/rub_starts.json','data/qcf_pages.json','data/mushaf_pages.json','data/tajweed_words.json','fonts/AmiriQuran-Regular.ttf','fonts/IBMPlexSansArabic-Regular.woff2','fonts/IBMPlexSansArabic-Bold.woff2','fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2','fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2','fonts/amiri-arabic-400-normal.woff2','fonts/amiri-arabic-700-normal.woff2'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(V).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==V&&!KEEP.includes(key)).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});

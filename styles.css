@@ -331,3 +331,35 @@ body.mv .mrail{display:flex}
 .audio-actions .btn{min-height:38px}
 #lisgo,#lisstop,#lisdownload{min-height:46px}
 @media(max-width:420px){.vs{font-size:30px;line-height:2.15}.audio-actions .btn{padding:7px 9px;font-size:12px}}
+
+
+/* Mushaf contextual side panel: replaces the old bottom verse sheet */
+.mushaf-panel{position:fixed;top:50%;right:max(58px,calc(50% - 150px));width:min(320px,calc(100vw - 82px));max-height:82vh;overflow:auto;overscroll-behavior:contain;background:var(--card);color:var(--tx);border:1px solid var(--gold);border-radius:24px;padding:14px;box-shadow:0 14px 44px rgba(0,0,0,.28);z-index:39;opacity:0;pointer-events:none;transform:translate(12px,-50%);transition:opacity .18s ease,transform .18s ease}
+.mushaf-panel.open{opacity:1;pointer-events:auto;transform:translate(0,-50%)}
+.mushaf-panel .row{gap:8px;align-items:center}
+.mushaf-panel .selected-verse-text{font:24px/2 AmiriQuran,H,serif;text-align:center;padding:12px 8px;margin:10px 0;background:var(--bg);border-radius:16px;color:var(--head)}
+.mushaf-action-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.mushaf-action-list .action-tile{min-height:74px;border:1px solid var(--line);background:var(--chip);color:var(--tx);border-radius:16px;text-align:center;padding:10px 6px;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.mushaf-action-list .action-tile b{font-size:13px}
+.mushaf-action-list .action-tile small{font-size:10px;color:var(--mu)}
+.mushaf-search-results{display:flex;flex-direction:column;gap:7px}
+.mushaf-result{width:100%;text-align:start;display:flex;flex-direction:column;gap:5px;padding:10px 12px;border:1px solid var(--line);border-radius:15px;background:var(--bg);color:var(--tx)}
+.mushaf-result span{font:19px/1.9 AmiriQuran,H,serif;text-align:right;color:var(--head)}
+.mushaf-result small{color:var(--mu);font-size:11px}
+.pkrow-wrap{display:flex;align-items:stretch;gap:7px;border-bottom:1px solid var(--line);padding:6px 0}
+.pkrow.pkchoose{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;text-align:start;border:0;background:transparent;color:var(--tx);padding:8px 4px}
+.pkrow.pkchoose span:first-child{display:flex;flex-direction:column;gap:3px}
+.pkrow.pkchoose small{color:var(--mu);font-size:11px}
+.pkrow.pkchoose.on{color:var(--gold-ink);font-weight:700}
+.pkdownload{align-self:center;min-width:82px;white-space:nowrap}
+#pklist{display:flex;flex-direction:column;gap:0}
+.mushaf-panel #lisrows{display:flex;flex-direction:column;gap:5px}
+.mushaf-panel .searchbox input{min-width:0}
+body.mv #sheet{display:none!important}
+@media(max-width:420px){
+ .mushaf-panel{right:56px;width:calc(100vw - 76px);max-height:78vh;padding:11px;border-radius:20px}
+ .mushaf-panel .selected-verse-text{font-size:21px}
+ .mushaf-action-list{gap:6px}
+ .mushaf-action-list .action-tile{min-height:68px}
+}
+@media(prefers-reduced-motion:reduce){.mushaf-panel{transition:none}}
