@@ -64,6 +64,9 @@ async function enablePush(){
 function urlB64(value){const pad='='.repeat((4-value.length%4)%4),base=(value+pad).replace(/-/g,'+').replace(/_/g,'/'),raw=atob(base),out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out}
 async function authToken(){if(!SB)return null;const {data}=await SB.auth.getSession();return data?.session?.access_token||null}
 async function authFetch(url,body){const token=await authToken();return fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)})}
+function authEnglishDigits(value){return String(value||'').replace(/[٠-٩۰-۹]/g,ch=>{const a='٠١٢٣٤٥٦٧٨٩',f='۰۱۲۳۴۵۶۷۸۹',i=a.indexOf(ch);return String(i>=0?i:f.indexOf(ch))})}
+function normalizeAuthPhone(value){let ph=authEnglishDigits(value).trim().replace(/[\s().-]/g,'');if(ph.startsWith('00'))ph='+'+ph.slice(2);if(/^01\d{9}$/.test(ph))ph='+20'+ph.slice(1);else if(/^20\d{10}$/.test(ph))ph='+'+ph;return /^\+[1-9]\d{7,14}$/.test(ph)?ph:null}
+function phoneLoginEmail(value){const ph=normalizeAuthPhone(value);return ph?'wird-'+ph.replace(/\D/g,'')+'@phone.wird.invalid':null}
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const pad=n=>String(n).padStart(3,'0');
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -103,11 +106,12 @@ function qidx(){
   draw('');$('#f').oninput=e=>draw(e.target.value.trim());
   app.onclick=e=>{const c=e.target.closest('[data-p]');if(c)mushaf(+c.dataset.p)};
 }
-let autoT=null;
+let autoT=null, mushafSwipeStart=null, mushafDirection='next', ignoreMushafClick=false;
+function turnMushaf(nextPage){const current=Number(view||LS.get('mp',1));const target=Math.max(1,Math.min(604,Number(nextPage)||current));if(target===current)return;mushafDirection=target>current?'next':'prev';mushaf(target)}
 function toggleAuto(btn){
   if(autoT){clearInterval(autoT);autoT=null;document.querySelectorAll('.mrail [data-r=scroll]').forEach(b=>b.classList.remove('on'));return}
   btn.classList.add('on');
-  autoT=setInterval(()=>{const cur=view;if(!cur){clearInterval(autoT);autoT=null;return}mushaf(cur+1)},20000);
+  autoT=setInterval(()=>{const cur=view;if(!cur){clearInterval(autoT);autoT=null;return}turnMushaf(cur+1)},20000);
 }
 const LEGEND=[['#b3261e','مدّ ٦ حركات لزوماً'],['#c96a00','مدّ ٢ أو ٤ أو ٦ جوازاً'],['#1f7a1f','إخفاء ومواقع الغنّة'],['#b3261e','مدّ واجب ٤ أو ٥'],['#c96a00','مدّ حركتان'],['#7a7a7a','إدغام وما لا يُلفظ'],['#1d5fb0','قلقة']];
 const pageEm={};
@@ -174,6 +178,13 @@ async function mushaf(p){
     +`<div class="mlegend">${(ok?LEGEND:TL.map((t,i)=>[(dk?TN:TJ)[i],t])).map(([c,t])=>`<b><i style="background:${c}"></i>${t}</b>`).join('')}</div>`
     +`<div class="mfoot"><span>سورة ${sname(Q.surahs[surah-1])}</span><span>الجزء ${ar(juz)}</span><span class="pn">${ar(p)}</span></div></div>`;
   fitPage();
+  const motionClass=mushafDirection==='next'?'mushaf-enter-next':'mushaf-enter-prev';
+  sheet.classList.remove('mushaf-enter-next','mushaf-enter-prev');
+  requestAnimationFrame(()=>{sheet.classList.add(motionClass);setTimeout(()=>sheet.classList.remove(motionClass),240)});
+  sheet.style.touchAction='pan-y';
+  sheet.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(e.target.closest('button,input,select,textarea,a'))return;mushafSwipeStart={x:e.clientX,y:e.clientY,pointerId:e.pointerId};try{sheet.setPointerCapture(e.pointerId)}catch{}};
+  sheet.onpointerup=e=>{if(!mushafSwipeStart)return;const dx=e.clientX-mushafSwipeStart.x,dy=e.clientY-mushafSwipeStart.y;mushafSwipeStart=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25){ignoreMushafClick=true;setTimeout(()=>{ignoreMushafClick=false},350);if(dx>0)turnMushaf(p-1);else {bump(d=>{if(!d.p.includes(p))d.p.push(p)});turnMushaf(p+1)}}};
+  sheet.onpointercancel=()=>{mushafSwipeStart=null};
   window.onresize=fitPage;
   const tools=document.createElement('div');tools.className='mtools';tools.id='mtools';
   tools.innerHTML=`<button data-a="prev">${ic('prev')}السابق</button><button data-a="idx">${ic('list')}الفهرس</button><button data-a="bookmark">${ic('star')}حفظ الصفحة</button><button data-a="listen">${ic('play')}الاستماع</button><button data-a="next">${ic('next')}التالي</button>`;
@@ -208,14 +219,15 @@ async function mushaf(p){
   if(tools)tools.dataset.open='0';
   tools.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;e.stopPropagation();
     const a=b.dataset.a;
-    if(a==='prev')mushaf(p-1);
+    if(a==='prev')turnMushaf(p-1);
     else if(a==='bookmark'){saveBookmark({type:'page',page:p,s:surah,a:1});alert('تم حفظ الصفحة في العلامات المرجعية')}
-    else if(a==='next'){bump(d=>{if(!d.p.includes(p))d.p.push(p)});mushaf(p+1)}
+    else if(a==='next'){bump(d=>{if(!d.p.includes(p))d.p.push(p)});turnMushaf(p+1)}
     else if(a==='idx'){view='idx';quran()}
     else if(a==='listen'){if(typeof listenSheet==='function')listenSheet();else if(typeof audio==='function')audio()}
     else if(a==='tafsir'){const last=LS.get('last');if(last)openTafsir(last.s,last.a)}
   };
   sheet.onclick=async e=>{
+    if(ignoreMushafClick){ignoreMushafClick=false;return}
     const w=e.target.closest('[data-k]');
     if(!w){const on=tools.style.display==='flex';tools.style.display=on?'none':'flex';rail.style.display=on?'none':'flex';return}
     const k=w.dataset.k,[s,a]=k.split(':').map(Number);
@@ -242,7 +254,7 @@ function verseActions(s,a,p){
  $('#vclose').onclick=()=>sh.style.display='none';$('#vtaf').onclick=()=>openTafsir(s,a);
  $('#vmark').onclick=()=>{saveBookmark({type:'ayah',s,a,page:p});alert('تم حفظ الآية');sh.style.display='none'};
  $('#vnote').onclick=()=>{const n=LS.get('qnotes',{}),k=s+':'+a,v=prompt('ملاحظتك الشخصية (لا تعدّل النص القرآني)',n[k]||'');if(v!==null){if(v.trim())n[k]=v.trim();else delete n[k];LS.set('qnotes',n);alert('تم حفظ الملاحظة محليًا')}sh.style.display='none'};
- $('#vplay').onclick=()=>{sh.style.display='none';play(s)};
+ $('#vplay').onclick=()=>{sh.style.display='none';playSingleAyah(s,a)};
 }
 function bookmarks(){
  const all=LS.get('bookmarks',[]),notes=LS.get('qnotes',{});
@@ -274,7 +286,7 @@ const ayahUrl=(s,a)=>`https://everyayah.com/data/${ayahFolder()}/${p3(s)}${p3(a)
 let RS=null,vIdx=null;
 async function rubStarts(){ if(RS)return RS; RS=await j('data/rub_starts.json'); return RS }
 function verseIndex(){ if(vIdx)return vIdx; vIdx=new Map(); Q.ayahs.forEach((x,i)=>vIdx.set(x[0]+':'+x[1],i)); return vIdx }
-const PL={list:[],i:0,on:false,rep:1,speed:1,interval:0,done:0};
+const PL={list:[],i:0,on:false,rep:1,verseRep:1,verseDone:0,speed:1,interval:0,done:0};
 function customRange(){
   const c=LS.get('cus',null);
   if(c&&c.s1&&c.a1&&c.s2&&c.a2)return c;
@@ -298,7 +310,7 @@ function scopeRange(kind,page){
   if(kind==='surah'){const su=Q.ayahs[a0][0],s2=Q.surahs[su-1];return [s2.first,s2.first+s2.count-1]}
   if(kind==='juz'){const jz=Q.ayahs[a0][3];return [Q.juzStart[jz],(Q.juzStart[jz+1]??Q.ayahs.length)-1]}
   if(kind==='all')return [a0,Q.ayahs.length-1];
-  if(kind==='custom'){const c=customRange();const vi=verseIndex();const i0=vi.get(c.s1+':'+c.a1),i1=vi.get(c.s2+':'+c.a2);return [i0??a0,i1??end]}
+  if(kind==='custom'){const c=customRange();const vi=verseIndex();const i0=vi.get(c.s1+':'+c.a1),i1=vi.get(c.s2+':'+c.a2);if(i0==null||i1==null||i1<i0)throw new Error('نطاق التلاوة غير صحيح. اجعل موضع البداية قبل موضع النهاية.');return [i0,i1]}
   return [a0,end];
 }
 function scopeLabel(kind,page){
@@ -320,29 +332,61 @@ async function playAyah(i){
   if(!PL.list.length)return;
   const v=PL.list[i];if(!v){stopPlay();return}
   const url=ayahUrl(v[0],v[1]);
-  // play straight from the source, then swap in the cached copy when there is one
-  au.src=url;au.playbackRate=PL.speed;
-  try{await au.play()}catch{$('#st').textContent='تعذّر التشغيل'}
+  let source=url, objectUrl=null;
+  try{
+    const cache=await caches.open('wird-ayah');
+    const cached=await cache.match(url);
+    if(cached){objectUrl=URL.createObjectURL(await cached.blob());source=objectUrl;}
+    else {
+      fetch(url).then(async r=>{if(r.ok)await cache.put(url,r.clone())}).catch(()=>{});
+    }
+  }catch{}
+  au.src=source;au.playbackRate=PL.speed;
+  try{await au.play()}catch{PL.on=false;$('#st').textContent='تعذّر التشغيل. تحقق من الاتصال أو نزّل الآيات أولًا.';const go=document.getElementById('lisgo');if(go){go.textContent='▶ تشغيل';go.disabled=false;}const stop=document.getElementById('lisstop');if(stop)stop.disabled=true;return}
   $('#st').textContent='▶ '+sname(Q.surahs[v[0]-1])+' '+ar(v[1]);
   if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:sname(Q.surahs[v[0]-1])+' — آية '+ar(v[1]),artist:rec().reciter});
-  caches.open('wird-ayah').then(async c=>{
-    const h=await c.match(url);
-    if(h){const b=URL.createObjectURL(await h.blob());if(PL.list[i]===v&&au.src!==b){au.src=b;au.playbackRate=PL.speed;au.play().catch(()=>{})}}
-    else fetch(url).then(r=>{if(r.ok)c.put(url,r)}).catch(()=>{});
-  }).catch(()=>{});
 }
+async function downloadAyahScope(button){
+  if(!ayahFolder()){alert('التنزيل والتشغيل آيةً آيةً متاح حاليًا للقراء الخمسة الموضحين في قائمة الاختيار.');return}
+  const state=LS.get('lis',{scope:'page'});let list=[];
+  try{list=await buildList(state.scope||'page',view)}catch(error){$('#lisDlStatus').textContent=error.message||'راجع نطاق التلاوة المحدد.';return}
+  if(!list.length){alert('لم نعثر على آيات في النطاق المحدد.');return}
+  if(list.length>200){alert('النطاق يحتوي '+ar(list.length)+' آية. لتجنب استهلاك مساحة كبيرة، نزّل حتى ٢٠٠ آية في المرة، وحدّد نطاقًا أصغر.');return}
+  if(!confirm('تنزيل '+ar(list.length)+' آية للقارئ '+rec().reciter+' على هذا الجهاز؟'))return;
+  button.disabled=true;let done=0,failed=0;
+  try{
+    const cache=await caches.open('wird-ayah');
+    for(const [surah,ayah] of list){
+      const url=ayahUrl(surah,ayah);
+      try{if(!(await cache.match(url))){const response=await fetch(url);if(!response.ok)throw new Error('download failed');await cache.put(url,response.clone())}}catch{failed++}
+      done++;button.textContent=`جارٍ التنزيل ${ar(done)} / ${ar(list.length)}`;
+    }
+    if(failed){$('#lisDlStatus').textContent=`اكتمل التنزيل مع تعذّر ${ar(failed)} ملفًا. يمكنك تشغيل الملفات التي اكتمل تنزيلها.`;}else{$('#lisDlStatus').textContent='اكتمل التنزيل؛ بدأ تشغيل النطاق المحدد.';await startPlay();}
+  }finally{button.disabled=false;button.textContent='⬇ تنزيل وتشغيل الآيات المحددة'}
+}
+
 function stopPlay(){
-  PL.on=false;try{au.pause()}catch{}
-  const b=document.getElementById('lisgo');if(b){b.textContent='▶ شغّل';b.classList.remove('on')}
+  PL.on=false;PL.i=0;PL.verseDone=0;try{au.pause();au.currentTime=0}catch{}
+  const b=document.getElementById('lisgo');if(b){b.textContent='▶ تشغيل';b.disabled=false;b.classList.remove('on')}
+  const stop=document.getElementById('lisstop');if(stop)stop.disabled=true;
   $('#st').textContent='';
 }
-async function startPlay(){
+async function startPlay(selectedVerse=null){
   const st=LS.get('lis',{}),kind=st.scope||'page';
-  if(!ayahFolder()){alert('القارئ ده مالوش صوت بالآية. اختار واحد من الخمسة.');return}
-  PL.list=await buildList(kind,view);PL.i=0;PL.on=true;PL.rep=st.rep??1;PL.speed=st.speed??1;PL.interval=st.interval??0;PL.done=0;
-  const b=document.getElementById('lisgo');if(b){b.textContent='■ إيقاف';b.classList.add('on')}
-  playAyah(0);
-  setTimeout(()=>{document.title='AUD ['+au.src.slice(-40)+'] t='+au.currentTime.toFixed(2)+' on='+PL.on+' list='+PL.list.length+' folder='+ayahFolder()+' err='+au.error},6000);
+  if(!ayahFolder()){alert('القارئ الحالي لا يدعم التلاوة آيةً آيةً. اختر قارئًا من القراء الخمسة المدعومين.');return}
+  try{PL.list=selectedVerse?[selectedVerse]:await buildList(kind,view);}
+  catch(error){alert(error.message||'تعذّر تحديد نطاق التلاوة.');return}
+  if(!PL.list.length){alert('لا توجد آيات في النطاق المحدد.');return}
+  PL.i=0;PL.on=true;PL.rep=st.rep??1;PL.verseRep=st.verseRep??1;PL.verseDone=0;PL.speed=st.speed??1;PL.interval=st.interval??0;PL.done=0;
+  const b=document.getElementById('lisgo');if(b){b.textContent='يعمل الآن';b.disabled=true;b.classList.add('on')}
+  const stop=document.getElementById('lisstop');if(stop)stop.disabled=false;
+  await playAyah(0);
+}
+async function playSingleAyah(s,a){
+  if(!ayahFolder()){pickerSheet(()=>playSingleAyah(s,a));return}
+  stopSurahPlayback();
+  const st=LS.get('lis',{});LS.set('lis',{...st,scope:'custom'});LS.set('cus',{s1:s,a1:a,s2:s,a2:a});
+  await listenSheet();
 }
 function surahSel(id,sel){
   return `<select id="${id}" style="width:110px;display:inline-block;margin:0">`+Q.surahs.map((x,i)=>`<option value="${x.n}" ${x.n===sel?'selected':''}>${sname(x)}</option>`).join('')+`</select>`;
@@ -352,36 +396,45 @@ async function listenSheet(){
   try{await rubStarts()}catch{}
   const bars=[...document.querySelectorAll('.mrail,.mtools')];bars.forEach(b=>b.style.display='none');
   const restore=()=>bars.forEach(b=>b.style.display='flex');
-  const st=LS.get('lis',{scope:'page',rep:1,speed:1,interval:0});
+  const st=LS.get('lis',{scope:'page',rep:1,verseRep:1,speed:1,interval:0});
   const scopes=[['page','صفحة'],['surah','سورة'],['juz','جزء'],['rub','ربع'],['all','القرآن من هنا'],['custom','مخصص']];
   const av=ayahFolder();
   sh.style.maxHeight='80%';sh.innerHTML=`<div class="row"><b>الاستماع إلى؟</b><button class="btn l" id="lisx">إغلاق</button></div>`
-   +`<div class="card" style="margin:8px 0"><div class="row"><span>القارئ</span><button class="btn l" id="pkopen">${rec().reciter} ›</button></div><div class="mu">${av?'تشغيل بالآية':'مالوش صوت بالآية — التشغيل متاح للخمسة اللي في القائمة'}</div></div>`
+   +`<div class="card" style="margin:8px 0"><div class="row"><span>القارئ</span><button class="btn l" id="pkopen">${rec().reciter} ›</button></div><div class="mu">${av?'يمكن تشغيل الآيات المحددة وتكرار الآية أو النطاق وتنزيله ثم تشغيله مباشرة.':'القارئ الحالي متاح للسور كاملة فقط. اختر أحد القراء الخمسة لتفعيل تشغيل الآيات والتكرار والتنزيل.'}</div></div>`
    +`<div id="lisrows">`+scopes.map(([k,t])=>`<button class="scrow${(st.scope||'page')===k?' on':''}" data-sc="${k}"><span>${t}</span><span class="mu">${scopeLabel(k)}</span></button>`).join('')+`</div>`
    +((st.scope||'page')==='custom'?`<div class="card" id="cused" style="margin:0 0 8px">`
       +`<div class="row"><span>من</span><span>${surahSel('c1s',customRange().s1)} <input id="c1a" inputmode="numeric" value="${ar(customRange().a1)}" style="width:70px;display:inline-block;margin:0"></span></div>`
-      +`<div class="row" style="margin-top:8px"><span>إلى</span><span>${surahSel('c2s',customRange().s2)} <input id="c2a" inputmode="numeric" value="${ar(customRange().a2)}" style="width:70px;display:inline-block;margin:0"></span></div></div>`:'')
-   +`<div class="card" style="margin-top:8px"><div class="row"><span>تكرار</span><span><button class="stp" data-k="rep" data-d="-1">−</button> <b id="vrep">${(st.rep??1)===0?'∞':ar(st.rep??1)}</b> <button class="stp" data-k="rep" data-d="1">+</button></span></div>`
+      +`<div class="row" style="margin-top:8px"><span>إلى</span><span>${surahSel('c2s',customRange().s2)} <input id="c2a" inputmode="numeric" value="${ar(customRange().a2)}" style="width:70px;display:inline-block;margin:0"></span></div><div id="cusStatus" class="mu" style="margin-top:6px">حدد أول آية وآخر آية للتلاوة.</div></div>`:'')
+   +`<div class="card" style="margin-top:8px"><div class="row"><span>تكرار كل آية</span><span><button class="stp" data-k="verseRep" data-d="-1">−</button> <b id="vverseRep">${(st.verseRep??1)===0?'∞':ar(st.verseRep??1)}</b> <button class="stp" data-k="verseRep" data-d="1">+</button></span></div>`
+   +`<div class="row" style="margin-top:8px"><span>تكرار النطاق كاملًا</span><span><button class="stp" data-k="rep" data-d="-1">−</button> <b id="vrep">${(st.rep??1)===0?'∞':ar(st.rep??1)}</b> <button class="stp" data-k="rep" data-d="1">+</button></span></div>`
    +`<div class="row" style="margin-top:8px"><span>سرعة</span><span><button class="stp" data-k="speed" data-d="-1">−</button> <b id="vspd">${ar(st.speed??1)}×</b> <button class="stp" data-k="speed" data-d="1">+</button></span></div>`
-   +`<div class="row" style="margin-top:8px"><span>فاصل بين المرات</span><span><button class="stp" data-k="interval" data-d="-1">−</button> <b id="vint">${ar(st.interval)}ث</b> <button class="stp" data-k="interval" data-d="1">+</button></span></div></div>`
-   +`<button class="btn wide" id="lisgo" ${av?'':'disabled'}>${PL.on?'■ إيقاف':'▶ شغّل'}</button>`;
+   +`<div class="row" style="margin-top:8px"><span>فاصل بين المرات</span><span><button class="stp" data-k="interval" data-d="-1">−</button> <b id="vint">${ar(st.interval??0)}ث</b> <button class="stp" data-k="interval" data-d="1">+</button></span></div></div>`
+   +`<button class="btn wide" id="lisgo" ${av?'':'disabled'} ${PL.on?'disabled':''}>${PL.on?'يعمل الآن':'▶ تشغيل'}</button>`
+   +`<button class="btn l wide" id="lisstop" ${PL.on?'':'disabled'} style="margin-top:7px">■ إيقاف</button>`
+   +`<button class="btn l wide" id="lisdownload" ${av?'':'disabled'} style="margin-top:7px">⬇ تنزيل وتشغيل الآيات المحددة</button><div id="lisDlStatus" class="mu" style="margin-top:6px"></div>`;
   $('#lisx').onclick=()=>{sh.style.display='none';restore()};
-  $('#pkopen').onclick=()=>pickerSheet();
+  $('#pkopen').onclick=()=>pickerSheet(()=>listenSheet());
   sh.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const s2=LS.get('lis',{});s2.scope=b.dataset.sc;LS.set('lis',s2);listenSheet()});
   const saveCus=()=>{const c={s1:+$('#c1s').value,a1:num($('#c1a').value)||1,s2:+$('#c2s').value,a2:num($('#c2a').value)||1};
-    const cap=v=>Math.max(1,Math.min(v,Q.surahs[v===c.s1?c.s1-1:c.s2-1].count));
     c.a1=Math.max(1,Math.min(c.a1,Q.surahs[c.s1-1].count));c.a2=Math.max(1,Math.min(c.a2,Q.surahs[c.s2-1].count));
-    LS.set('cus',c);const row=sh.querySelector('[data-sc="custom"] .mu');if(row)row.textContent=scopeLabel('custom')};
+    const vi=verseIndex(),i0=vi.get(c.s1+':'+c.a1),i1=vi.get(c.s2+':'+c.a2),hint=$('#cusStatus');
+    LS.set('cus',c);
+    if(i0==null||i1==null||i1<i0){if(hint)hint.textContent='موضع النهاية لازم يكون بعد موضع البداية.';return false;}
+    if(hint)hint.textContent='النطاق: '+sname(Q.surahs[c.s1-1])+' '+ar(c.a1)+' إلى '+sname(Q.surahs[c.s2-1])+' '+ar(c.a2);const row=sh.querySelector('[data-sc="custom"] .mu');if(row)row.textContent=scopeLabel('custom');return true};
   ['c1s','c1a','c2s','c2a'].forEach(id=>{const el=document.getElementById(id);if(el)el.onchange=saveCus});
-  const REPS=[1,2,3,5,10,0],SPD=[0.75,1,1.25,1.5,2],INT=[0,2,5,10,30];
+  const REPS=[1,2,3,5,10,0],VREPS=[1,2,3,5,10,0],SPD=[0.75,1,1.25,1.5,2],INT=[0,2,5,10,30];
   sh.querySelectorAll('.stp').forEach(b=>b.onclick=()=>{
     const s2=LS.get('lis',{scope:'page',rep:1,speed:1,interval:0}),k=b.dataset.k,d=+b.dataset.d;
     if(k==='rep'){const i=REPS.indexOf(s2.rep??1);s2.rep=REPS[Math.max(0,Math.min(REPS.length-1,i+d))];$('#vrep').textContent=s2.rep===0?'∞':ar(s2.rep)}
+    if(k==='verseRep'){const i=VREPS.indexOf(s2.verseRep??1);s2.verseRep=VREPS[Math.max(0,Math.min(VREPS.length-1,i+d))];$('#vverseRep').textContent=s2.verseRep===0?'∞':ar(s2.verseRep)}
     if(k==='speed'){const i=SPD.indexOf(s2.speed??1);s2.speed=SPD[Math.max(0,Math.min(SPD.length-1,i+d))];$('#vspd').textContent=ar(s2.speed)+'×'}
     if(k==='interval'){const i=INT.indexOf(s2.interval??0);s2.interval=INT[Math.max(0,Math.min(INT.length-1,i+d))];$('#vint').textContent=ar(s2.interval)+'ث'}
     LS.set('lis',s2);
   });
-  $('#lisgo').onclick=()=>{PL.on?stopPlay():startPlay()};
+  $('#lisgo').onclick=()=>{if(!PL.on)startPlay()};
+  $('#lisstop').onclick=()=>{stopPlay();$('#lisgo').textContent='▶ تشغيل';$('#lisstop').disabled=true};
+  $('#lisdownload').onclick=()=>downloadAyahScope($('#lisdownload'));
+  au.onplay=()=>{const b=$('#lisstop');if(b)b.disabled=false};
 }
 
 
@@ -392,20 +445,20 @@ function ayahReciters(){
   AYAH_NAMES.forEach(([re,nm])=>{const i=R.findIndex(r=>re.test(r.reciter));if(i>=0)out.push([i,R[i]])});
   return out;
 }
-function pickerSheet(){
+function pickerSheet(afterPick=null){
   const sh=$('#sheet');sh.style.display='block';sh.style.maxHeight='85%';
   const bars=[...document.querySelectorAll('.mrail,.mtools')];bars.forEach(b=>b.style.display='none');
   const cur=LS.get('rec',0);
   const five=ayahReciters();
   const others=R.map((r,i)=>[i,r]).filter(([i])=>!five.some(([j])=>j===i));
   sh.innerHTML=`<div class="row"><b>القارئ</b><button class="btn l" id="pkx">إغلاق</button></div>`
-   +`<div class="mu" style="margin:6px 0">الخمسة دول بيتشغّلوا بالآية، فكل نطاق في «الاستماع إلى؟» بيشتغل معاهم بدقة.</div>`
+   +`<div class="mu" style="margin:6px 0">التشغيل آيةً آيةً متاح حاليًا للقراء الخمسة التاليين؛ بقية القراء متاحون لتشغيل السور كاملة من صفحة الاستماع.</div>`
    +`<div class="pk5">`+five.map(([i,r])=>`<button class="pkc${i===cur?' on':''}" data-i="${i}"><span class="av">${r.reciter.trim()[0]}</span><span class="nm">${r.reciter}</span></button>`).join('')+`</div>`
    +`<div class="mu" style="margin:10px 0 4px">بقية القرّاء — صوت السورة فقط، مش بالآية</div>`
    +`<input id="pkf" placeholder="ابحث عن قارئ…">`
    +`<div id="pklist">`+others.slice(0,400).map(([i,r])=>`<button class="pkrow${i===cur?' on':''}" data-i="${i}"><span>${r.reciter}</span><span class="mu">${r.style||''}</span></button>`).join('')+`</div>`;
   $('#pkx').onclick=()=>{sh.style.display='none';bars.forEach(b=>b.style.display='flex')};
-  const pick=i=>{LS.set('rec',i);sh.style.display='none';bars.forEach(b=>b.style.display='flex');if(PL.on)stopPlay()};
+  const pick=i=>{LS.set('rec',i);sh.style.display='none';bars.forEach(b=>b.style.display='flex');if(PL.on)stopPlay();if(typeof afterPick==='function')afterPick()};
   sh.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>pick(+b.dataset.i));
   const f=$('#pkf');f.oninput=()=>{const q=f.value.trim();sh.querySelectorAll('#pklist .pkrow').forEach(r=>{r.style.display=!q||r.textContent.includes(q)?'':'none'})};
 }
@@ -429,7 +482,9 @@ au.onloadedmetadata=()=>{document.title='وِرد'};
 au.onplaying=()=>{document.title='وِرد'};
 au.onended=()=>{
   if(PL.on){
-    PL.i++;
+    PL.verseDone=(PL.verseDone||0)+1;
+    if(PL.verseRep===0||PL.verseDone<PL.verseRep){playAyah(PL.i);return;}
+    PL.verseDone=0;PL.i++;
     if(PL.i<PL.list.length)return playAyah(PL.i);
     PL.done=(PL.done||0)+1;
     if(PL.rep===0||PL.done<PL.rep){PL.i=0;setTimeout(()=>{if(PL.on)playAyah(0)},(PL.interval||0)*1000)}
@@ -444,9 +499,13 @@ function stopSurahPlayback(){
   const status=$('#st');if(status)status.textContent='';
 }
 async function dl(n,btn){
-  btn.textContent='…';
-  try{const r=await fetch(aurl(n));if(!r.ok)throw 0;await (await caches.open(AC)).put(akey(n),r);btn.textContent='✓ محمّلة'}
-  catch{btn.textContent='فشل التحميل'}
+  btn.disabled=true;btn.textContent='جارٍ التحقق…';
+  try{
+    const cache=await caches.open(AC);
+    if(!(await cache.match(akey(n)))){const r=await fetch(aurl(n));if(!r.ok)throw new Error('download failed');await cache.put(akey(n),r.clone())}
+    btn.textContent='✓ تم التنزيل — جارٍ التشغيل';await play(n);btn.textContent='✓ محمّلة';
+  }catch{btn.textContent='فشل التنزيل';}
+  finally{btn.disabled=false}
 }
 async function audio(){
   const sel=LS.get('rec',0);
@@ -555,7 +614,7 @@ function home(){
   const plain=x=>x.normalize('NFD').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g,'').normalize('NFC').replace(/ٱ/g,'ا');
   const name=plain(sname(su));
   let vd='';const VL=[[94,6],[2,152],[13,28],[65,3]];
-  for(let k=0;k<VL.length&&!vd;k++){const [vs,va]=VL[(Math.floor(Date.now()/864e5)+k)%VL.length],sx=S[vs-1],ax=sx&&Q.ayahs[sx.first+va-1];if(ax&&ax[0]===vs&&ax[1]===va)vd=`<div class="verse"><div class="mu">آية اليوم · ${plain(sname(sx))} ${ar(va)}</div><div class="vs">${ax[4]}</div></div>`}
+  for(let k=0;k<VL.length&&!vd;k++){const [vs,va]=VL[(Math.floor(Date.now()/864e5)+k)%VL.length],sx=S[vs-1],ax=sx&&Q.ayahs[sx.first+va-1];if(ax&&ax[0]===vs&&ax[1]===va){const verseText=(vs===94&&va===6)?'إِنَّ مَعَ ٱلْعُسْرِ يُسْرًۭا':ax[4];vd=`<div class="verse"><div class="mu">آية اليوم · ${plain(sname(sx))} ${ar(va)}</div><div class="vs" lang="ar" dir="rtl">${verseText}</div></div>`}}
   const c=A.categories[0],st=LS.get('ad:'+today()+':'+c.id,{}),full=c.items.every((x,i)=>(st[i]||0)>=(x.r||1)),am=new Date().getHours()<12;
   const state=on=>full?'اكتملت':on?'حان وقتها':'لم تبدأ بعد';
   const done=LS.get('duaDone',false);
@@ -680,12 +739,12 @@ function profile(){
   <div id="authForms">
    <div class="row" style="gap:8px;margin-bottom:14px"><button class="btn" id="loginMode" type="button">تسجيل الدخول</button><button class="btn l" id="signupMode" type="button">إنشاء حساب</button></div>
    <div id="signupNameWrap"><label>الاسم</label><input id="authName" value="${esc(name)}" maxlength="100" autocomplete="name" placeholder="اكتب اسمك"></div>
-   <label>رقم الهاتف</label><input id="authPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="مثال: 010xxxxxxxx أو +2010xxxxxxxx">
+   <label>رقم الهاتف</label><input id="authPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01012345678"><small class="mu">اكتب الرقم مرة واحدة؛ نقبَل الرقم المصري المحلي أو الدولي تلقائيًا.</small>
    <label>كلمة المرور</label><input id="authPassword" type="password" autocomplete="current-password" minlength="10" maxlength="64" placeholder="١٠ أحرف على الأقل">
    <div id="confirmPasswordWrap" hidden><label>تأكيد كلمة المرور</label><input id="authPasswordConfirm" type="password" autocomplete="new-password" minlength="10" maxlength="64" placeholder="أعد كتابة كلمة المرور"></div>
    <button class="btn wide" id="authSubmit" type="button">تسجيل الدخول</button>
    <button class="btn l wide" id="forgotToggle" type="button" style="margin-top:8px">نسيت كلمة المرور؟</button>
-   <div id="authStatus" class="mu" style="margin-top:10px">${SB?'سجّل الدخول برقم هاتفك وكلمة المرور.':'خدمة الحساب تحتاج إعداد SUPABASE_ANON_KEY في Vercel.'}</div>
+   <div id="authStatus" class="mu" style="margin-top:10px">${SB?'سجّل الدخول برقم هاتفك وكلمة المرور.':'خدمة الحساب تحتاج SUPABASE_URL وSUPABASE_ANON_KEY في إعدادات Vercel.'}</div>
   </div>
   <div id="forgotPanel" hidden style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
    <b>استعادة كلمة المرور بكود الاسترداد</b><p class="mu">أدخل رقم الهاتف وكود الاسترداد الذي احتفظت به عند إنشاء حسابك.</p>
@@ -719,7 +778,7 @@ function profile(){
 
  let authMode='login',currentRecoveryCode='';
  const status=$('#authStatus');
- const cleanPhone=value=>{let ph=String(value||'').trim().replace(/[\s().-]/g,'');if(ph.startsWith('00'))ph='+'+ph.slice(2);if(/^01\d{9}$/.test(ph))ph='+20'+ph.slice(1);else if(/^20\d{10}$/.test(ph))ph='+'+ph;return /^\+[1-9]\d{7,14}$/.test(ph)?ph:null};
+ const cleanPhone=normalizeAuthPhone;
  const authHeaders=async()=>{const token=await authToken();return token?{Authorization:'Bearer '+token}:{} };
  const recoveryRequest=async(body)=>{const headers={'Content-Type':'application/json',...(await authHeaders())};const response=await fetch('/api/recovery',{method:'POST',headers,body:JSON.stringify(body)});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'تعذّر إكمال الطلب.');return result};
  const showCode=code=>{currentRecoveryCode=code||'';$('#recoveryCodeValue').textContent=code||'';$('#recoveryCodeBox').hidden=!code;$('#recoveryCodeBox').scrollIntoView({behavior:'smooth',block:'nearest'});};
@@ -733,11 +792,11 @@ function profile(){
  };
  const setMode=mode=>{authMode=mode;$('#loginMode').classList.toggle('l',mode!=='login');$('#signupMode').classList.toggle('l',mode!=='signup');$('#signupNameWrap').hidden=mode!=='signup';$('#confirmPasswordWrap').hidden=mode!=='signup';$('#authPassword').autocomplete=mode==='login'?'current-password':'new-password';$('#authSubmit').textContent=mode==='login'?'تسجيل الدخول':'إنشاء الحساب';$('#authStatus').textContent=mode==='login'?'أدخل رقم الهاتف وكلمة المرور.':'أدخل اسمك ورقم الهاتف وأنشئ كلمة مرور قوية.';};
  $('#loginMode').onclick=()=>setMode('login');$('#signupMode').onclick=()=>setMode('signup');setMode('login');
- if(!SB){status.textContent='لم يتم تهيئة الحسابات. أضف SUPABASE_ANON_KEY في Vercel وفعّل Phone Provider مع إيقاف تأكيد الهاتف.';$('#authSubmit').disabled=true;}
+ if(!SB){status.textContent='لم يتم تهيئة الحسابات. أضف SUPABASE_URL وSUPABASE_ANON_KEY في Vercel، وفعّل Email Provider مع إيقاف Confirm Email في Supabase.';$('#authSubmit').disabled=true;}
  else loadLoggedIn().catch(e=>{status.textContent=e.message});
  $('#authSubmit').onclick=async()=>{
   const phone=cleanPhone($('#authPhone').value),password=$('#authPassword').value;
-  if(!phone){status.textContent='اكتب رقم هاتف صحيحًا. يمكن كتابة الرقم المصري 010xxxxxxxx أو +2010xxxxxxxx.';return;}
+  if(!phone){status.textContent='اكتب رقم هاتف صحيحًا مثل 01012345678 أو +201012345678.';return;}
   if(password.length<10||password.length>64){status.textContent='كلمة المرور يجب أن تكون من ١٠ إلى ٦٤ حرفًا.';return;}
   const button=$('#authSubmit');button.disabled=true;
   try{
@@ -745,10 +804,10 @@ function profile(){
     const fullName=$('#authName').value.trim(),confirm=$('#authPasswordConfirm').value;
     if(fullName.length<2)throw new Error('اكتب اسمك (حرفان على الأقل).');
     if(password!==confirm)throw new Error('كلمتا المرور غير متطابقتين.');
-    const {data,error}=await SB.auth.signUp({phone,password,options:{data:{full_name:fullName}}});
-    if(error)throw error;
-    if(!data?.session)throw new Error('لم يتم إنشاء جلسة دخول. تأكد من إيقاف Confirm phone في إعدادات Supabase لأننا لا نستخدم SMS.');
-    const token=data.session.access_token;
+    const response=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fullName,phone,password})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'تعذّر إنشاء الحساب.');
+    if(!result?.session)throw new Error('تم إنشاء الحساب لكن لم تصل جلسة الدخول. سجّل الدخول باستخدام رقم الهاتف وكلمة المرور.');
+    const {error:setSessionError}=await SB.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(setSessionError)throw setSessionError;
+    const token=result.session.access_token;
     const save=await fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({fullName})});const saved=await save.json();if(!save.ok)throw new Error(saved.error||'تم إنشاء الحساب لكن تعذّر حفظ الاسم. سجّل الدخول مرة أخرى.');
     LS.set('profileName',fullName);await syncAllActivity().catch(()=>{});await syncDevice().catch(()=>{});try{await fetch('/api/groups',{headers:{Authorization:'Bearer '+token}})}catch{}
     const code=await recoveryRequest({action:'issue'});await loadLoggedIn();showCode(code.recoveryCode);status.textContent='تم إنشاء حسابك بنجاح. احتفظ بكود الاسترداد الآن.';
@@ -758,7 +817,7 @@ function profile(){
     const {error}=await SB.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw error;
     await loadLoggedIn();await syncAllActivity().catch(()=>{});await syncDevice().catch(()=>{});status.textContent='تم تسجيل الدخول بنجاح.';if(new URLSearchParams(location.search).get('join'))setTimeout(()=>go('groups'),350);
    }
-  }catch(e){status.textContent=/already registered|phone_exists|already been registered/i.test(e.message)?'رقم الهاتف مسجل بالفعل. سجّل الدخول بدل إنشاء حساب جديد.':e.message||'تعذّر إكمال العملية.';}
+  }catch(e){status.textContent=/already registered|phone_exists|already been registered/i.test(e.message)?'رقم الهاتف مستخدم بالفعل. سجّل الدخول بدل إنشاء حساب جديد.':e.message||'تعذّر إكمال العملية.';}
   finally{button.disabled=false;}
  };
  $('#forgotToggle').onclick=()=>{$('#forgotPanel').hidden=!$('#forgotPanel').hidden;$('#supportPanel').hidden=true;if(!$('#forgotPanel').hidden){$('#resetPhone').value=$('#authPhone').value;$('#resetPhone').focus()}};
@@ -769,7 +828,7 @@ function profile(){
   if(pw.length<10||pw.length>64){status.textContent='كلمة المرور الجديدة يجب أن تكون من ١٠ إلى ٦٤ حرفًا.';return;}
   if(pw!==confirm){status.textContent='كلمتا المرور الجديدتان غير متطابقتين.';return;}
   const button=$('#resetPasswordBtn');button.disabled=true;status.textContent='جارٍ التحقق من كود الاسترداد…';
-  try{const result=await recoveryRequest({action:'reset',phone,recoveryCode:code,newPassword:pw});showCode(result.recoveryCode);$('#forgotPanel').hidden=true;const {error}=await SB.auth.signInWithPassword({phone,password:pw});if(error){status.textContent='تم تغيير كلمة المرور. احتفظ بكود الاسترداد الجديد الظاهر، ثم سجّل الدخول يدويًا.';throw error;}await loadLoggedIn();showCode(result.recoveryCode);status.textContent=result.message||'تم تغيير كلمة المرور. احتفظ بكود الاسترداد الجديد.';}
+  try{const result=await recoveryRequest({action:'reset',phone,recoveryCode:code,newPassword:pw});showCode(result.recoveryCode);$('#forgotPanel').hidden=true;const {error}=await SB.auth.signInWithPassword({email:phoneLoginEmail(phone),password:pw});if(error){status.textContent='تم تغيير كلمة المرور. احتفظ بكود الاسترداد الجديد الظاهر، ثم سجّل الدخول يدويًا.';throw error;}await loadLoggedIn();showCode(result.recoveryCode);status.textContent=result.message||'تم تغيير كلمة المرور. احتفظ بكود الاسترداد الجديد.';}
   catch(e){status.textContent=e.message||'تعذّرت استعادة الحساب.';}
   finally{button.disabled=false;}
  };
@@ -938,3 +997,10 @@ const R_={home,quran,audio,adhkar,tasbeeh,qibla,prayer,stats,more,settings,group
 </script>
 </body>
 </html>
+
+/* Comfortable page-turn and recitation controls */
+.msheet{touch-action:pan-y;overscroll-behavior:contain}
+.audio-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.audio-actions .btn{min-height:38px}
+#lisgo,#lisstop,#lisdownload{min-height:46px}
+@media(max-width:420px){.vs{font-size:30px;line-height:2.15}.audio-actions .btn{padding:7px 9px;font-size:12px}}

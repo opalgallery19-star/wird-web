@@ -1,13 +1,7 @@
 const crypto = require('node:crypto');
 const { getAdminClient, getUserFromRequest, send } = require('../lib/supabase.cjs');
+const { normalizePhone } = require('../lib/auth.cjs');
 
-function normalizePhone(value) {
-  let phone = String(value || '').trim().replace(/[\s().-]/g, '');
-  if (phone.startsWith('00')) phone = '+' + phone.slice(2);
-  if (/^01\d{9}$/.test(phone)) phone = '+20' + phone.slice(1);
-  else if (/^20\d{10}$/.test(phone)) phone = '+' + phone;
-  return /^\+[1-9]\d{7,14}$/.test(phone) ? phone : null;
-}
 const sha = value => crypto.createHash('sha256').update(value).digest('hex');
 function newRecoveryCode() {
   const raw = crypto.randomBytes(16).toString('hex').toUpperCase();

@@ -1,4 +1,5 @@
 -- وِرد: أكواد استرداد الحساب، طلبات مساعدة الإدارة، وقفل محاولات الدخول/الاسترداد.
+-- الحسابات الجديدة تستخدم Email Auth بمعرّف داخلي مشتق من الهاتف؛ المستخدم يتعامل مع الهاتف فقط.
 -- شغّل هذا الملف مرة واحدة في Supabase > SQL Editor بعد نشر كود الموقع.
 
 -- لا نريد تكرار حسابات الهاتف داخل ملفات المستخدمين.
@@ -118,3 +119,6 @@ comment on table public.wird_password_recovery_codes is 'Only SHA-256 hashes of 
 comment on table public.wird_password_recovery_requests is 'Private account recovery requests for manual admin review; contains phone numbers.';
 
 comment on table public.dua_events is 'Internal private record for the app owner only. No public count, history, or read endpoint is exposed in the application.';
+
+-- Enforce one profile per normalized phone number for the phone-first Email Auth flow.
+create unique index if not exists profiles_phone_unique on public.profiles(phone) where phone is not null;

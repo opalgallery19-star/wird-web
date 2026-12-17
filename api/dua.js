@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const { getAdminClient, getUserFromRequest, send } = require('../lib/supabase.cjs');
+const { getUserPhone } = require('../lib/auth.cjs');
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
@@ -16,12 +17,13 @@ module.exports = async (req, res) => {
       if (profileError) throw profileError;
       const name = String(profile?.full_name || user.user_metadata?.full_name || '').trim();
       if (!name) return send(res, 400, { error: 'أكمل اسمك من صفحة الملف الشخصي أولًا.' });
-      if (!user.phone) return send(res, 400, { error: 'أكمل رقم الهاتف في حسابك أولًا.' });
+      const phone = getUserPhone(user);
+      if (!phone) return send(res, 400, { error: 'أكمل رقم الهاتف في حسابك أولًا.' });
       row = {
         actor_type: 'registered',
         actor_user_id: user.id,
         actor_name: name,
-        actor_phone: user.phone || null,
+        actor_phone: phone,
         anonymous_id: null
       };
     } else {

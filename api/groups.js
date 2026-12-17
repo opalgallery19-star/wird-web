@@ -1,4 +1,5 @@
 const { getAdminClient, getUserFromRequest, send } = require('../lib/supabase.cjs');
+const { getUserPhone } = require('../lib/auth.cjs');
 const validUuid = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || ''));
 const jsonError = (res, status, message) => send(res, status, { error: message });
 
@@ -8,7 +9,7 @@ async function getSignedIn(req, admin, res) {
   const { data: profile, error } = await admin.from('profiles')
     .select('full_name,phone,share_phone_private,allow_group_reminders').eq('id', user.id).maybeSingle();
   if (error) throw error;
-  if (!profile?.full_name || !user.phone) { jsonError(res, 403, 'أكمل اسمك ورقم هاتفك من صفحة «ملفي الشخصي».'); return null; }
+  if (!profile?.full_name || !getUserPhone(user) || !profile?.phone) { jsonError(res, 403, 'أكمل اسمك ورقم هاتفك من صفحة «ملفي الشخصي».'); return null; }
   return { ...user, profile };
 }
 

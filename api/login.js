@@ -1,14 +1,7 @@
 const crypto = require('node:crypto');
 const { createClient } = require('@supabase/supabase-js');
 const { getAdminClient, send } = require('../lib/supabase.cjs');
-
-function normalizePhone(value) {
-  let phone = String(value || '').trim().replace(/[\s().-]/g, '');
-  if (phone.startsWith('00')) phone = '+' + phone.slice(2);
-  if (/^01\d{9}$/.test(phone)) phone = '+20' + phone.slice(1);
-  else if (/^20\d{10}$/.test(phone)) phone = '+' + phone;
-  return /^\+[1-9]\d{7,14}$/.test(phone) ? phone : null;
-}
+const { normalizePhone, phoneLoginEmail } = require('../lib/auth.cjs');
 const hash = value => crypto.createHash('sha256').update(value).digest('hex');
 
 module.exports = async (req, res) => {
@@ -29,7 +22,22 @@ module.exports = async (req, res) => {
     const anonKey = process.env.SUPABASE_ANON_KEY;
     if (!url || !anonKey) return send(res, 500, { error: 'إعداد تسجيل الدخول غير مكتمل على الخادم.' });
     const client = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
-    const { data, error } = await client.auth.signInWithPassword({ phone, password });
+
+    let { data, error } = await client.auth.signInWithPassword({ email: phoneLoginEmail(phone), password });
+
+    // One-time compatibility path for accounts created by the older Phone Auth version.
+    // The user's existing password is preserved; the auth email is changed to the private alias.
+    if (error) {
+      const { data: legacyProfile, error: profileError } = await admin.from('profiles').select('id').eq('phone', phone).maybeSingle();
+      if (profileError) throw profileError;
+      if (legacyProfile?.id) {
+        const { error: migrateError } = await admin.auth.admin.updateUserById(legacyProfile.id, {
+          email: phoneLoginEmail(phone), email_confirm: true
+        });
+        if (!migrateError) ({ data, error } = await client.auth.signInWithPassword({ email: phoneLoginEmail(phone), password }));
+      }
+    }
+
     if (error || !data?.session) {
       const { data: count, error: bumpError } = await admin.rpc('wird_auth_attempt_failed', { p_key_hash: keyHash });
       if (bumpError) throw bumpError;
