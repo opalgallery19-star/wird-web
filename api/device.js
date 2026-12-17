@@ -1,5 +1,5 @@
 const crypto = require('node:crypto');
-const { getAdminClient, send } = require('../lib/supabase.cjs');
+const { getAdminClient, getUserFromRequest, send } = require('../lib/supabase.cjs');
 
 const hash = value => crypto.createHash('sha256').update(String(value)).digest('hex');
 const uuidOk = value => /^[0-9a-f-]{36}$/i.test(String(value || ''));
@@ -15,6 +15,8 @@ module.exports = async (req, res) => {
     }
 
     const admin = getAdminClient();
+    const user = await getUserFromRequest(req, admin);
+    if (req.headers.authorization && !user) return send(res, 401, { error: 'انتهت جلسة الدخول.' });
     const { data: existing, error: readError } = await admin.from('wird_devices')
       .select('device_id,device_token_hash').eq('device_id', deviceId).maybeSingle();
     if (readError) throw readError;
@@ -31,6 +33,7 @@ module.exports = async (req, res) => {
     }
     const payload = {
       device_id: deviceId,
+      user_id: user?.id || null,
       device_token_hash: tokenHash,
       subscription,
       latitude,

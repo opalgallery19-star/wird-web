@@ -47,7 +47,8 @@ async function syncDevice(){
   const sub=await currentPushSubscription();
   const coords=LS.get('wirdCoords',null);
   const body={...id,subscription:sub?sub.toJSON():null,coordinates:coords,city:LS.get('prayerCity',''),country:LS.get('prayerCountry','Egypt'),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'Africa/Cairo',method:LS.get('prayerMethod',5),school:LS.get('prayerSchool',0),reminderTime:LS.get('reminderTime','20:00'),reminderEnabled:LS.get('reminderEnabled',true),goal,completedOn:complete};
-  const r=await fetch('/api/device',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const token=await authToken();
+  const r=await fetch('/api/device',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)});
   if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||'تعذّر مزامنة الجهاز')}
 }
 async function enablePush(){
@@ -67,13 +68,15 @@ const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const pad=n=>String(n).padStart(3,'0');
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const buzz=p=>{if(LS.get('vib',true)&&navigator.vibrate)navigator.vibrate(p)};
-function bump(f){const l=LS.get('log',{}),d=l[today()]||(l[today()]={p:[],t:0,a:0}),before=(d.p||[]).length;f(d);LS.set('log',l);if((d.p||[]).length!==before)syncDevice().catch(()=>{})}
+async function syncActivityDate(date){if(!SB)return;const token=await authToken();if(!token)return;const d=LS.get('log',{})[date]||{p:[]};const response=await fetch('/api/activity',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({date,pages:(d.p||[]).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=604)})});if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.error||'تعذّرت مزامنة القراءة')}}
+async function syncAllActivity(){const log=LS.get('log',{}),cutoff=new Date();cutoff.setDate(cutoff.getDate()-30);const min=cutoff.toISOString().slice(0,10);for(const date of Object.keys(log).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&k>=min&&k<=today()).sort())await syncActivityDate(date)}
+function bump(f){const l=LS.get('log',{}),d=l[today()]||(l[today()]={p:[],t:0,a:0}),before=(d.p||[]).length;f(d);LS.set('log',l);if((d.p||[]).length!==before){syncDevice().catch(()=>{});syncActivityDate(today()).catch(()=>{})}}
 let Q,A,R,T,tab='quran',view=null;
 const IC={home:'<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',book:'<path d="M12 6.5C10 5 7 4.500 3 5v13c4-.5 7 0 9 1.500 2-1.500 5-2 9-1.500V5c-4-.5-7 0-9 1.500zM12 6.500v13"/>',adhkar:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',stats:'<path d="M5 20V10M12 20V4M19 20v-7"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',tasbeeh:'<circle cx="12" cy="5" r="2"/><circle cx="5.5" cy="10" r="2"/><circle cx="18.5" cy="10" r="2"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="18" r="2"/>',qibla:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',audio:'<path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 0 1-1z"/>',
 sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',tsb:'<circle cx="12" cy="6" r="2.6"/><path d="M7 10a2.6 2.6 0 1 0 0 5M17 10a2.6 2.6 0 1 1 0 5M9.5 17a2.6 2.6 0 0 0 5 0"/>',library:'<path d="M5 4h4v16H5zM9 4h4v16H9zM14.5 5l3.8-1 3 15.5-3.8 1z"/>',mosque:'<path d="M4 20v-7h16v7M6 13c0-4 3-5 6-8 3 3 6 4 6 8M10 20v-3a2 2 0 0 1 4 0v3M3 20h18"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>',download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',star:'<path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.8 5.4-.7z"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',flame:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 1 1 2 2 2 3 2-2 2-5 2-8z"/>',pen:'<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',page:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',focus:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',loop:'<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2M19 4v5h-5M5 20v-5h5"/>',play:'<path d="M8 5l11 7-11 7z"/>',prev:'<path d="M9 6l6 6-6 6"/>',next:'<path d="M15 6l-6 6 6 6"/>',list:'<path d="M9 7h11M9 12h11M9 17h11M4 7h1M4 12h1M4 17h1"/>',moon:'<path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const num=v=>+String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-const tabs=[['home',ic('home'),'الرئيسية'],['quran',ic('book'),'المصحف'],['adhkar',ic('adhkar'),'الأذكار'],['prayer',ic('bell'),'الصلاة'],['more',ic('menu'),'المزيد']];const NAVOF={library:'more',audio:'more',tasbeeh:'more',qibla:'more',settings:'more',stats:'more',search:'more',plan:'more',hadith:'more',sources:'more',downloads:'more',bookmarks:'more',notifications:'more',profile:'more',ramadan:'more',tajweed:'more',tafsirlib:'more'};
+const tabs=[['home',ic('home'),'الرئيسية'],['quran',ic('book'),'المصحف'],['adhkar',ic('adhkar'),'الأذكار'],['prayer',ic('bell'),'الصلاة'],['more',ic('menu'),'المزيد']];const NAVOF={library:'more',audio:'more',tasbeeh:'more',qibla:'more',settings:'more',stats:'more',search:'more',plan:'more',hadith:'more',sources:'more',downloads:'more',bookmarks:'more',notifications:'more',profile:'more',groups:'more',ramadan:'more',tajweed:'more',tafsirlib:'more'};
 $('#nav').innerHTML=tabs.map(t=>`<button data-t="${t[0]}"><i>${t[1]}</i>${t[2]}</button>`).join('');
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 function go(t){tab=t;view=null;document.body.classList.remove('qfocus');app.onclick=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');document.body.classList.toggle('night',t==='tasbeeh'||t==='audio');document.querySelectorAll('.mtools').forEach(x=>x.remove());document.querySelectorAll('.mrail').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}$('#sheet').style.display='none';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===(NAVOF[t]||t)));R_[t]();app.scrollTop=0}
@@ -567,9 +570,8 @@ function home(){
   <div class="wird" data-g="${left?'quran':'stats'}"><div><b>وِرد اليوم</b><span class="mu">${ar(n)} من ${ar(g)} صفحات · ${left===0?'اكتمل':left===1?'بقيت صفحة':left===2?'بقيت صفحتان':'بقيت '+ar(left)+' صفحات'}</span></div><i style="--p:${Math.round(n/g*100)}"></i></div>
   ${vd}
   <div class="times2"><button class="am" data-g="adhkar">${ic('sun')}<b>أذكار الصباح</b><span>${state(am)}</span></button><button class="pm" data-g="adhkar">${ic('moon')}<b>أذكار المساء</b><span>${state(!am)}</span></button></div>
-  <div class="dua"><h3>دعوة بظهر الغيب</h3><p>صمّم هذا التطبيق زياد اكرامي، ولا يرجو منك إلا دعوة صالحة له ولوالديه.</p><button class="gb" data-dua="1" ${done?'disabled':''}>${done?'تم تسجيل دعائك، جزاك الله خيرًا':'دعوتُ له'}</button><div class="mu" id="duacount" style="margin-top:9px">اللهم تقبل دعاءكم</div></div>`;
-  app.onclick=async e=>{const d=e.target.closest('[data-dua]');if(d){if(d.disabled)return;d.disabled=true;d.textContent='جارٍ تسجيل الدعوة…';try{let anon=LS.get('duaAnonymousId','');if(!anon){anon=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2);LS.set('duaAnonymousId',anon)}const response=await authFetch('/api/dua',{anonymousId:anon});const result=await response.json();if(!response.ok)throw new Error(result.error||'تعذّر تسجيل الدعوة');LS.set('duaDone',true);d.textContent='تم تسجيل دعائك، جزاك الله خيرًا';const count=$('#duacount');if(count)count.textContent='تم تسجيل '+ar(result.count||0)+' دعوة بظهر الغيب';}catch(err){d.disabled=false;d.textContent='دعوتُ له';alert(err.message||'تعذّر تسجيل الدعوة. حاول مجددًا.')}return}const b=e.target.closest('[data-g]');if(b){if(b.dataset.g==='adhkar'){ac=0;ai=0}go(b.dataset.g)}};
-  fetch('/api/dua').then(r=>r.json()).then(x=>{const el=$('#duacount');if(el&&Number.isFinite(x.count))el.textContent='سُجّلت '+ar(x.count)+' دعوة بظهر الغيب'}).catch(()=>{});
+  <div class="dua"><h3>دعوة بظهر الغيب</h3><p>صمّم هذا التطبيق زياد اكرامي، ولا يرجو منك إلا دعوة صالحة له ولوالديه.</p><button class="gb" data-dua="1" ${done?'disabled':''}>${done?'جزاك الله خيرًا':'دعوتُ له'}</button></div>`;
+  app.onclick=async e=>{const d=e.target.closest('[data-dua]');if(d){if(d.disabled)return;d.disabled=true;d.textContent='جارٍ تسجيل الدعوة…';try{let anon=LS.get('duaAnonymousId','');if(!anon){anon=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2);LS.set('duaAnonymousId',anon)}const response=await authFetch('/api/dua',{anonymousId:anon});const result=await response.json();if(!response.ok)throw new Error(result.error||'تعذّر تسجيل الدعوة');LS.set('duaDone',true);d.textContent='جزاك الله خيرًا';}catch(err){d.disabled=false;d.textContent='دعوتُ له';alert(err.message||'تعذّر تسجيل الدعوة. حاول مجددًا.')}return}const b=e.target.closest('[data-g]');if(b){if(b.dataset.g==='adhkar'){ac=0;ai=0}go(b.dataset.g)}};
   homePrayer();
 }
 
@@ -581,11 +583,11 @@ function stats(){
   app.innerHTML=`<div class="hd"><h1>إحصائياتي</h1><p>آخر ٧ أيام</p></div>
   <div class="card chart grow"><b>الصفحات المقروءة آخر ٧ أيام</b><div class="bars">${days.map(x=>`<div class="col"><i style="height:${x[2]/mx*85}%"></i>${x[1]}</div>`).join('')}</div></div>
   <div class="list">${[[sum(x=>x.p.length),'صفحة مقروءة'],[sum(x=>x.t),'تسبيحة'],[sum(x=>x.a),'ذكر مكتمل'],[streak(),'يوم متتالي']].map(x=>`<div class="item"><b>${x[1]}</b><span class="val">${ar(x[0])}</span></div>`).join('')}</div>
-  <div class="mu" style="text-align:center">الأرقام محفوظة على جهازك فقط.</div>`;
+  <div class="mu" style="text-align:center">إحصائياتك الشخصية محفوظة على جهازك. بعد تسجيل الدخول تُزامَن الصفحات المقروءة لعرضها في مجموعاتك الخاصة فقط.</div>`;
 }
 
 /* ---------- المزيد والإعدادات ---------- */
-function more(){app.innerHTML=`${pageTitle('المزيد','أدواتك وإعداداتك')}<div class="list grow">${[['library','library','المكتبة','القرآن والتفسير والحديث'],['audio','audio','الاستماع','التلاوات والقراء'],['tasbeeh','tasbeeh','السبحة','عداد التسبيح'],['qibla','qibla','القبلة','اتجاه القبلة'],['stats','stats','إحصائياتي','سجل التقدم'],['plan','target','خطة الختم','هدف القراءة'],['search','search','البحث الشامل','الآيات والتفسير والأذكار'],['downloads','download','التنزيلات','إدارة المحتوى'],['bookmarks','star','علاماتي','العلامات والملاحظات'],['notifications','bell','التذكيرات','إذن الإشعارات'],['profile','user','ملفي الشخصي','تفضيلات محلية'],['settings','gear','الإعدادات','المظهر والنسخ الاحتياطي'],['sources','shield','المصادر','توثيق المحتوى']].map(x=>`<button class="item" data-g="${x[0]}">${ic(x[1])}<span class="t"><b>${x[2]}</b><small>${x[3]}</small></span>${ic('next')}</button>`).join('')}</div>`;app.onclick=e=>{const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)}}
+function more(){app.innerHTML=`${pageTitle('المزيد','أدواتك وإعداداتك')}<div class="list grow">${[['library','library','المكتبة','القرآن والتفسير والحديث'],['audio','audio','الاستماع','التلاوات والقراء'],['tasbeeh','tasbeeh','السبحة','عداد التسبيح'],['qibla','qibla','القبلة','اتجاه القبلة'],['stats','stats','إحصائياتي','سجل التقدم'],['plan','target','خطة الختم','هدف القراءة'],['search','search','البحث الشامل','الآيات والتفسير والأذكار'],['downloads','download','التنزيلات','إدارة المحتوى'],['bookmarks','star','علاماتي','العلامات والملاحظات'],['notifications','bell','التذكيرات','إذن الإشعارات'],['profile','user','تسجيل الدخول وحسابي','الاسم ورقم الهاتف والخصوصية'],['groups','stats','المجموعات والتحديات','مجموعات الأهل والأصدقاء وترتيب القراءة والحفظ'],['settings','gear','الإعدادات','المظهر والنسخ الاحتياطي'],['sources','shield','المصادر','توثيق المحتوى']].map(x=>`<button class="item" data-g="${x[0]}">${ic(x[1])}<span class="t"><b>${x[2]}</b><small>${x[3]}</small></span>${ic('next')}</button>`).join('')}</div>`;app.onclick=e=>{const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)}}
 function theme(){const t=LS.get('th','auto');t==='auto'?delete document.documentElement.dataset.theme:document.documentElement.dataset.theme=t}
 function settings(){
   const th=LS.get('th','auto'),g=LS.get('goal',2);
@@ -673,43 +675,165 @@ function notifications(){
 }
 function profile(){
  const name=LS.get('profileName',''),goal=LS.get('goal',2);
- app.innerHTML=`${pageTitle('ملفي الشخصي','حسابك وبيانات الورد')}
- <div class="card"><b>حسابك برقم الهاتف</b><p class="mu">سجّل برقم هاتفك مع رمز تحقق SMS. عند دعائك لصاحب التطبيق سيظهر اسمك ورقمك الموثّق في سجل الدعوات.</p><label>اسمك</label><input id="authName" value="${esc(name)}" placeholder="الاسم الذي سيظهر في سجل الدعوات"><label>رقم الهاتف بالصيغة الدولية</label><input id="authPhone" type="tel" inputmode="tel" placeholder="مثال: +2010xxxxxxxx"><button class="btn wide" id="sendOtp">إرسال رمز التحقق</button><div id="otpPanel" hidden><label>رمز التحقق المرسل برسالة SMS</label><input id="authCode" inputmode="numeric" autocomplete="one-time-code" placeholder="رمز التحقق"><button class="btn wide" id="verifyOtp">تأكيد الرقم وتسجيل الدخول</button></div><div id="authStatus" class="mu" style="margin-top:10px">${SB?'لم تسجل الدخول بعد.':'خدمة الحساب تحتاج إعداد SUPABASE_ANON_KEY في Vercel.'}</div><button class="btn l wide" id="logout" hidden style="margin-top:10px">تسجيل الخروج</button></div>
- <div class="card grow"><label>الورد اليومي بالصفحات</label><select id="pgoal">${[1,2,3,5,10,15,20].map(n=>`<option value="${n}" ${n===goal?'selected':''}>${ar(n)}</option>`).join('')}</select><button class="btn wide" id="psave">حفظ التفضيلات</button></div>
- <div class="note">رقم الهاتف لا يُقبل كهوية إلا بعد تأكيده برسالة SMS. سجل الدعوات لا يتيح بيانات الأشخاص للزوار؛ يظهر لصاحب المشروع من Supabase فقط.</div>`;
- const status=$('#authStatus'),phone=$('#authPhone'),otpPanel=$('#otpPanel'),send=$('#sendOtp'),verify=$('#verifyOtp'),logout=$('#logout');
- const updateAuth=async()=>{
-   if(!SB){status.textContent='لم يتم تهيئة تسجيل الدخول. أضف SUPABASE_ANON_KEY في إعدادات Vercel، وفعّل Phone Auth ومزود SMS في Supabase.';send.disabled=true;return}
-   const {data}=await SB.auth.getSession();const session=data?.session;
-   if(!session){status.textContent='لم تسجل الدخول بعد.';return}
-   const r=await fetch('/api/profile',{headers:{Authorization:'Bearer '+session.access_token}}),body=await r.json();
-   if(r.ok){$('#authName').value=body.fullName||$('#authName').value;phone.value=body.phone||phone.value;phone.disabled=true;send.hidden=true;otpPanel.hidden=true;logout.hidden=false;status.textContent='تم تسجيل الدخول برقم '+(body.phone||'موثّق')+'. احفظ اسمك ليظهر مع الدعوة.'}
+ app.innerHTML=`${pageTitle('ملفي الشخصي','حسابك وبياناتك في وِرد')}
+ <div class="card" id="accountCard">
+  <div id="authForms">
+   <div class="row" style="gap:8px;margin-bottom:14px"><button class="btn" id="loginMode" type="button">تسجيل الدخول</button><button class="btn l" id="signupMode" type="button">إنشاء حساب</button></div>
+   <div id="signupNameWrap"><label>الاسم</label><input id="authName" value="${esc(name)}" maxlength="100" autocomplete="name" placeholder="اكتب اسمك"></div>
+   <label>رقم الهاتف</label><input id="authPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="مثال: 010xxxxxxxx أو +2010xxxxxxxx">
+   <label>كلمة المرور</label><input id="authPassword" type="password" autocomplete="current-password" minlength="10" maxlength="64" placeholder="١٠ أحرف على الأقل">
+   <div id="confirmPasswordWrap" hidden><label>تأكيد كلمة المرور</label><input id="authPasswordConfirm" type="password" autocomplete="new-password" minlength="10" maxlength="64" placeholder="أعد كتابة كلمة المرور"></div>
+   <button class="btn wide" id="authSubmit" type="button">تسجيل الدخول</button>
+   <button class="btn l wide" id="forgotToggle" type="button" style="margin-top:8px">نسيت كلمة المرور؟</button>
+   <div id="authStatus" class="mu" style="margin-top:10px">${SB?'سجّل الدخول برقم هاتفك وكلمة المرور.':'خدمة الحساب تحتاج إعداد SUPABASE_ANON_KEY في Vercel.'}</div>
+  </div>
+  <div id="forgotPanel" hidden style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
+   <b>استعادة كلمة المرور بكود الاسترداد</b><p class="mu">أدخل رقم الهاتف وكود الاسترداد الذي احتفظت به عند إنشاء حسابك.</p>
+   <label>رقم الهاتف</label><input id="resetPhone" type="tel" inputmode="tel" placeholder="رقم الهاتف المسجل">
+   <label>كود الاسترداد</label><input id="resetRecoveryCode" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX">
+   <label>كلمة المرور الجديدة</label><input id="resetPassword" type="password" minlength="10" maxlength="64" autocomplete="new-password" placeholder="١٠ أحرف على الأقل">
+   <label>تأكيد كلمة المرور الجديدة</label><input id="resetPasswordConfirm" type="password" minlength="10" maxlength="64" autocomplete="new-password" placeholder="أعد كتابة كلمة المرور">
+   <button class="btn wide" id="resetPasswordBtn" type="button">تغيير كلمة المرور</button>
+   <button class="btn l wide" id="supportToggle" type="button" style="margin-top:8px">فقدت كود الاسترداد أيضًا؟ اطلب مساعدة الإدارة</button>
+  </div>
+  <div id="supportPanel" hidden style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
+   <b>طلب مساعدة إدارة وِرد</b><p class="mu">اكتب بيانات التواصل. سيظهر الطلب في لوحة قاعدة البيانات الخاصة بالإدارة لمراجعته يدويًا. لن يُطلب منك إرسال كلمة المرور.</p>
+   <label>الاسم</label><input id="supportName" maxlength="100" placeholder="اسمك">
+   <label>رقم الهاتف</label><input id="supportPhone" type="tel" inputmode="tel" placeholder="رقم الهاتف المستخدم في الحساب">
+   <label>ملاحظة اختيارية</label><textarea id="supportReason" maxlength="500" rows="3" placeholder="أي تفاصيل تساعد الإدارة على مراجعة الطلب"></textarea>
+   <button class="btn wide" id="sendSupportRequest" type="button">إرسال طلب المساعدة</button>
+  </div>
+  <div id="loggedPanel" hidden>
+   <div class="row" style="justify-content:space-between"><b>بيانات حسابك</b><button class="btn l" id="logout" type="button">تسجيل الخروج</button></div>
+   <label>الاسم</label><input id="profileFullName" value="${esc(name)}" maxlength="100" autocomplete="name">
+   <label>رقم الهاتف</label><input id="profilePhone" type="tel" disabled>
+   <div class="privacy-options"><label><input id="sharePhonePrivate" type="checkbox"> السماح لأعضاء مجموعاتي الخاصة برؤية رقم الهاتف الذي أدخلته للاتصال بي</label><label><input id="allowGroupReminders" type="checkbox" checked> السماح لأعضاء مجموعاتي الخاصة بإرسال تذكير لي</label></div>
+   <button class="btn wide" id="saveProfile" type="button" style="margin-top:12px">حفظ بياناتي</button>
+   <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><b>تغيير كلمة المرور</b><label>كلمة المرور الجديدة</label><input id="changePassword" type="password" minlength="10" maxlength="64" autocomplete="new-password" placeholder="١٠ أحرف على الأقل"><label>تأكيد كلمة المرور</label><input id="changePasswordConfirm" type="password" minlength="10" maxlength="64" autocomplete="new-password" placeholder="أعد كتابة كلمة المرور"><button class="btn l wide" id="savePassword" type="button">تحديث كلمة المرور</button></div>
+   <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><b>كود استرداد الحساب</b><p class="mu">احتفظ بالكود في مكان آمن. يمكنك استخدامه لتغيير كلمة المرور إذا نسيتها. لن نعرضه مرة أخرى بعد إغلاق الرسالة.</p><div id="recoveryStatus" class="mu">جارٍ التحقق من وجود كود استرداد…</div><button class="btn l wide" id="issueRecoveryCode" type="button">إنشاء / استبدال كود الاسترداد</button></div>
+  </div>
+  <div id="recoveryCodeBox" hidden style="margin-top:14px;border:1px solid var(--gold);border-radius:14px;padding:14px;background:var(--paper)"><b>كود الاسترداد الجديد — يظهر الآن فقط</b><p class="mu">انسخه واكتبه في مكان آمن. لا تشاركه مع أي شخص.</p><div id="recoveryCodeValue" dir="ltr" style="font:700 18px/1.8 monospace;letter-spacing:1px;text-align:center;overflow-wrap:anywhere"></div><button class="btn wide" id="copyRecoveryCode" type="button">نسخ كود الاسترداد</button><button class="btn l wide" id="hideRecoveryCode" type="button" style="margin-top:7px">حفظته، إخفاء الكود</button></div>
+ </div>
+ <div class="card grow"><label>الورد اليومي بالصفحات</label><select id="pgoal">${[1,2,3,5,10,15,20].map(n=>`<option value="${n}" ${n===goal?'selected':''}>${ar(n)}</option>`).join('')}</select><button class="btn wide" id="psave">حفظ هدف الورد</button></div>
+ <div class="note">تسجيل الدخول مجاني برقم الهاتف وكلمة المرور، ولا يتم إرسال رسائل SMS. رقم الهاتف لا يكون موثّقًا من شركة اتصالات؛ لا تشارك رقمك في المجموعات إلا إذا كنت موافقًا على ذلك.</div>`;
+
+ let authMode='login',currentRecoveryCode='';
+ const status=$('#authStatus');
+ const cleanPhone=value=>{let ph=String(value||'').trim().replace(/[\s().-]/g,'');if(ph.startsWith('00'))ph='+'+ph.slice(2);if(/^01\d{9}$/.test(ph))ph='+20'+ph.slice(1);else if(/^20\d{10}$/.test(ph))ph='+'+ph;return /^\+[1-9]\d{7,14}$/.test(ph)?ph:null};
+ const authHeaders=async()=>{const token=await authToken();return token?{Authorization:'Bearer '+token}:{} };
+ const recoveryRequest=async(body)=>{const headers={'Content-Type':'application/json',...(await authHeaders())};const response=await fetch('/api/recovery',{method:'POST',headers,body:JSON.stringify(body)});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'تعذّر إكمال الطلب.');return result};
+ const showCode=code=>{currentRecoveryCode=code||'';$('#recoveryCodeValue').textContent=code||'';$('#recoveryCodeBox').hidden=!code;$('#recoveryCodeBox').scrollIntoView({behavior:'smooth',block:'nearest'});};
+ const updateRecoveryStatus=async()=>{const token=await authToken();if(!token)return;const response=await fetch('/api/recovery',{headers:{Authorization:'Bearer '+token}});const data=await response.json();if(!response.ok)throw new Error(data.error||'تعذّر التحقق من كود الاسترداد.');$('#recoveryStatus').textContent=data.hasRecoveryCode?'يوجد كود استرداد محفوظ لحسابك. احتفظ بالنسخة التي ظهرت لك عند إنشائه.':'لم تنشئ كود استرداد بعد. أنشئ واحدًا واحتفظ به الآن.';$('#issueRecoveryCode').textContent=data.hasRecoveryCode?'استبدال كود الاسترداد بكود جديد':'إنشاء كود استرداد';};
+ const loadLoggedIn=async()=>{
+  const {data}=await SB.auth.getSession();const session=data?.session;
+  if(!session){$('#authForms').hidden=false;$('#loggedPanel').hidden=true;return false;}
+  const response=await fetch('/api/profile',{headers:{Authorization:'Bearer '+session.access_token}});const profileData=await response.json();if(!response.ok)throw new Error(profileData.error||'تعذّر تحميل بيانات الحساب.');
+  $('#authForms').hidden=true;$('#forgotPanel').hidden=true;$('#loggedPanel').hidden=false;$('#profileFullName').value=profileData.fullName||'';$('#profilePhone').value=profileData.phone||'';$('#sharePhonePrivate').checked=profileData.sharePhonePrivate===true;$('#allowGroupReminders').checked=profileData.allowGroupReminders!==false;LS.set('profileName',profileData.fullName||'');
+  status.textContent='';await updateRecoveryStatus();return true;
  };
- updateAuth().catch(()=>{});
- send.onclick=async()=>{
-  const n=$('#authName').value.trim(),ph=phone.value.trim();
-  if(n.length<2){status.textContent='اكتب اسمك أولًا.';return}
-  if(!/^\+[1-9]\d{7,14}$/.test(ph)){status.textContent='اكتب رقم الهاتف بالصيغة الدولية، مثل +2010xxxxxxxx.';return}
-  if(!SB){status.textContent='إعداد تسجيل الدخول غير مكتمل في Vercel.';return}
-  send.disabled=true;status.textContent='جارٍ إرسال رمز SMS…';
-  try{const {error}=await SB.auth.signInWithOtp({phone:ph});if(error)throw error;otpPanel.hidden=false;status.textContent='تم إرسال الرمز. افحص رسائل هاتفك.'}
-  catch(e){status.textContent=e.message||'تعذّر إرسال الرمز. تحقق من إعدادات SMS في Supabase.'}
-  finally{send.disabled=false}
- };
- verify.onclick=async()=>{
-  const ph=phone.value.trim(),token=$('#authCode').value.trim(),fullName=$('#authName').value.trim();
-  if(!token){status.textContent='أدخل رمز التحقق.';return}
-  verify.disabled=true;status.textContent='جارٍ التحقق…';
+ const setMode=mode=>{authMode=mode;$('#loginMode').classList.toggle('l',mode!=='login');$('#signupMode').classList.toggle('l',mode!=='signup');$('#signupNameWrap').hidden=mode!=='signup';$('#confirmPasswordWrap').hidden=mode!=='signup';$('#authPassword').autocomplete=mode==='login'?'current-password':'new-password';$('#authSubmit').textContent=mode==='login'?'تسجيل الدخول':'إنشاء الحساب';$('#authStatus').textContent=mode==='login'?'أدخل رقم الهاتف وكلمة المرور.':'أدخل اسمك ورقم الهاتف وأنشئ كلمة مرور قوية.';};
+ $('#loginMode').onclick=()=>setMode('login');$('#signupMode').onclick=()=>setMode('signup');setMode('login');
+ if(!SB){status.textContent='لم يتم تهيئة الحسابات. أضف SUPABASE_ANON_KEY في Vercel وفعّل Phone Provider مع إيقاف تأكيد الهاتف.';$('#authSubmit').disabled=true;}
+ else loadLoggedIn().catch(e=>{status.textContent=e.message});
+ $('#authSubmit').onclick=async()=>{
+  const phone=cleanPhone($('#authPhone').value),password=$('#authPassword').value;
+  if(!phone){status.textContent='اكتب رقم هاتف صحيحًا. يمكن كتابة الرقم المصري 010xxxxxxxx أو +2010xxxxxxxx.';return;}
+  if(password.length<10||password.length>64){status.textContent='كلمة المرور يجب أن تكون من ١٠ إلى ٦٤ حرفًا.';return;}
+  const button=$('#authSubmit');button.disabled=true;
   try{
-   const {data,error}=await SB.auth.verifyOtp({phone:ph,token,type:'sms'});if(error)throw error;
-   const response=await fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({fullName})});const result=await response.json();if(!response.ok)throw new Error(result.error||'تعذّر حفظ الاسم');
-   LS.set('profileName',fullName);LS.set('duaDone',false);phone.disabled=true;send.hidden=true;otpPanel.hidden=true;logout.hidden=false;status.textContent='تم تسجيل الدخول وتأكيد رقم الهاتف. يمكنك الآن الدعاء باسمك.';
-  }catch(e){status.textContent=e.message||'رمز التحقق غير صحيح.'}
-  finally{verify.disabled=false}
+   if(authMode==='signup'){
+    const fullName=$('#authName').value.trim(),confirm=$('#authPasswordConfirm').value;
+    if(fullName.length<2)throw new Error('اكتب اسمك (حرفان على الأقل).');
+    if(password!==confirm)throw new Error('كلمتا المرور غير متطابقتين.');
+    const {data,error}=await SB.auth.signUp({phone,password,options:{data:{full_name:fullName}}});
+    if(error)throw error;
+    if(!data?.session)throw new Error('لم يتم إنشاء جلسة دخول. تأكد من إيقاف Confirm phone في إعدادات Supabase لأننا لا نستخدم SMS.');
+    const token=data.session.access_token;
+    const save=await fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({fullName})});const saved=await save.json();if(!save.ok)throw new Error(saved.error||'تم إنشاء الحساب لكن تعذّر حفظ الاسم. سجّل الدخول مرة أخرى.');
+    LS.set('profileName',fullName);await syncAllActivity().catch(()=>{});await syncDevice().catch(()=>{});try{await fetch('/api/groups',{headers:{Authorization:'Bearer '+token}})}catch{}
+    const code=await recoveryRequest({action:'issue'});await loadLoggedIn();showCode(code.recoveryCode);status.textContent='تم إنشاء حسابك بنجاح. احتفظ بكود الاسترداد الآن.';
+   }else{
+    const response=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,password})});const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error((result.error||'تعذّر تسجيل الدخول.')+(Number.isInteger(result.remainingAttempts)?' · المحاولات المتبقية: '+ar(result.remainingAttempts):''));
+    const {error}=await SB.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw error;
+    await loadLoggedIn();await syncAllActivity().catch(()=>{});await syncDevice().catch(()=>{});status.textContent='تم تسجيل الدخول بنجاح.';if(new URLSearchParams(location.search).get('join'))setTimeout(()=>go('groups'),350);
+   }
+  }catch(e){status.textContent=/already registered|phone_exists|already been registered/i.test(e.message)?'رقم الهاتف مسجل بالفعل. سجّل الدخول بدل إنشاء حساب جديد.':e.message||'تعذّر إكمال العملية.';}
+  finally{button.disabled=false;}
  };
- logout.onclick=async()=>{await SB?.auth.signOut();phone.disabled=false;send.hidden=false;otpPanel.hidden=true;logout.hidden=true;status.textContent='تم تسجيل الخروج.'};
- $('#psave').onclick=async()=>{const fullName=$('#authName').value.trim();LS.set('profileName',fullName);LS.set('goal',+$('#pgoal').value);try{const token=await authToken();if(token&&fullName.length>=2){const response=await fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({fullName})});const result=await response.json();if(!response.ok)throw new Error(result.error||'تعذّر تحديث الاسم')}await syncDevice();alert('تم حفظ تفضيلاتك.')}catch(e){alert('تم الحفظ محليًا، لكن تعذرت مزامنة الحساب: '+e.message)}};
+ $('#forgotToggle').onclick=()=>{$('#forgotPanel').hidden=!$('#forgotPanel').hidden;$('#supportPanel').hidden=true;if(!$('#forgotPanel').hidden){$('#resetPhone').value=$('#authPhone').value;$('#resetPhone').focus()}};
+ $('#supportToggle').onclick=()=>{$('#supportPanel').hidden=!$('#supportPanel').hidden;$('#supportName').value=$('#authName').value||LS.get('profileName','');$('#supportPhone').value=$('#resetPhone').value||$('#authPhone').value};
+ $('#resetPasswordBtn').onclick=async()=>{
+  const phone=cleanPhone($('#resetPhone').value),code=$('#resetRecoveryCode').value.trim(),pw=$('#resetPassword').value,confirm=$('#resetPasswordConfirm').value;
+  if(!phone) {status.textContent='اكتب رقم الهاتف بصورة صحيحة.';return;}
+  if(pw.length<10||pw.length>64){status.textContent='كلمة المرور الجديدة يجب أن تكون من ١٠ إلى ٦٤ حرفًا.';return;}
+  if(pw!==confirm){status.textContent='كلمتا المرور الجديدتان غير متطابقتين.';return;}
+  const button=$('#resetPasswordBtn');button.disabled=true;status.textContent='جارٍ التحقق من كود الاسترداد…';
+  try{const result=await recoveryRequest({action:'reset',phone,recoveryCode:code,newPassword:pw});showCode(result.recoveryCode);$('#forgotPanel').hidden=true;const {error}=await SB.auth.signInWithPassword({phone,password:pw});if(error){status.textContent='تم تغيير كلمة المرور. احتفظ بكود الاسترداد الجديد الظاهر، ثم سجّل الدخول يدويًا.';throw error;}await loadLoggedIn();showCode(result.recoveryCode);status.textContent=result.message||'تم تغيير كلمة المرور. احتفظ بكود الاسترداد الجديد.';}
+  catch(e){status.textContent=e.message||'تعذّرت استعادة الحساب.';}
+  finally{button.disabled=false;}
+ };
+ $('#sendSupportRequest').onclick=async()=>{const button=$('#sendSupportRequest');button.disabled=true;try{const result=await recoveryRequest({action:'support',fullName:$('#supportName').value.trim(),phone:cleanPhone($('#supportPhone').value),reason:$('#supportReason').value.trim()});status.textContent=result.message||'تم إرسال الطلب إلى الإدارة.';$('#supportPanel').hidden=true;}catch(e){status.textContent=e.message;}finally{button.disabled=false;}};
+ $('#issueRecoveryCode').onclick=async()=>{const button=$('#issueRecoveryCode');if(!confirm('إنشاء كود جديد سيُبطل الكود القديم. هل تريد المتابعة؟'))return;button.disabled=true;try{const result=await recoveryRequest({action:'issue',rotate:true});showCode(result.recoveryCode);$('#recoveryStatus').textContent='تم إنشاء كود جديد. احتفظ به الآن.';}catch(e){status.textContent=e.message;}finally{button.disabled=false;}};
+ $('#copyRecoveryCode').onclick=async()=>{try{await navigator.clipboard.writeText(currentRecoveryCode);$('#copyRecoveryCode').textContent='تم النسخ';}catch{prompt('انسخ كود الاسترداد واحفظه في مكان آمن:',currentRecoveryCode)}};
+ $('#hideRecoveryCode').onclick=()=>{currentRecoveryCode='';$('#recoveryCodeValue').textContent='';$('#recoveryCodeBox').hidden=true;};
+ $('#logout').onclick=async()=>{await SB.auth.signOut();$('#loggedPanel').hidden=true;$('#authForms').hidden=false;$('#recoveryCodeBox').hidden=true;status.textContent='تم تسجيل الخروج.';setMode('login');};
+ $('#saveProfile').onclick=async()=>{const fullName=$('#profileFullName').value.trim();if(fullName.length<2){alert('اكتب اسمًا صحيحًا.');return;}try{const token=await authToken();const response=await fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({fullName,sharePhonePrivate:$('#sharePhonePrivate').checked,allowGroupReminders:$('#allowGroupReminders').checked})});const result=await response.json();if(!response.ok)throw new Error(result.error||'تعذّر حفظ البيانات.');LS.set('profileName',fullName);alert('تم حفظ بياناتك.');}catch(e){alert(e.message);}};
+ $('#savePassword').onclick=async()=>{const password=$('#changePassword').value,confirmPassword=$('#changePasswordConfirm').value;if(password.length<10||password.length>64){alert('كلمة المرور يجب أن تكون من ١٠ إلى ٦٤ حرفًا.');return;}if(password!==confirmPassword){alert('كلمتا المرور غير متطابقتين.');return;}const button=$('#savePassword');button.disabled=true;try{const {error}=await SB.auth.updateUser({password});if(error)throw error;$('#changePassword').value='';$('#changePasswordConfirm').value='';alert('تم تحديث كلمة المرور. احتفظ بكود الاسترداد في مكان آمن.');}catch(e){alert(e.message||'تعذّر تحديث كلمة المرور.');}finally{button.disabled=false;}};
+ $('#psave').onclick=()=>{LS.set('goal',+$('#pgoal').value);syncDevice().catch(()=>{});alert('تم حفظ هدف الورد اليومي.');};
 }
+
+/* ---------- المجموعات الخاصة والمجتمع العام ---------- */
+let selectedGroupId=null,groupMetric='pages';
+async function groupApi(method='GET',body=null,groupId=''){
+ const token=await authToken();if(!token)throw new Error('سجّل الدخول أولًا.');
+ const url='/api/groups'+(groupId?'?groupId='+encodeURIComponent(groupId):'');
+ const response=await fetch(url,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},...(body?{body:JSON.stringify(body)}:{})});
+ const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'تعذّر الاتصال بالمجموعات.');return result;
+}
+function groups(){
+ selectedGroupId=null;
+ app.innerHTML=`${pageTitle('المجموعات والتحديات','اقرأ واحفظ مع أهلك وأصدقائك')}<div class="card mu">جارٍ تحميل مجموعاتك…</div>`;
+ (async()=>{
+  if(!SB){app.innerHTML=`${pageTitle('المجموعات والتحديات','ابدأ بحسابك')}<div class="card"><p>المجموعات تحتاج حسابًا في وِرد.</p><button class="btn wide" id="groupsLogin">تسجيل الدخول</button></div>`;$('#groupsLogin').onclick=()=>go('profile');return}
+  const {data}=await SB.auth.getSession();if(!data?.session){app.innerHTML=`${pageTitle('المجموعات والتحديات','مساحة تجمعك بأهلك وأصدقائك')}<div class="card"><b>سجّل الدخول للانضمام</b><p class="mu">أنشئ مجموعة خاصة وشارك رابط الدعوة، أو انضم إلى مجموعة تعرف كودها.</p><button class="btn wide" id="groupsLogin">تسجيل الدخول بالاسم ورقم الهاتف</button></div>`;$('#groupsLogin').onclick=()=>go('profile');return}
+  const result=await groupApi('GET');renderGroupsList(result);
+ })().catch(e=>{app.innerHTML=`${pageTitle('المجموعات','')}<div class="card"><p>${esc(e.message)}</p><button class="btn" id="groupsRetry">إعادة المحاولة</button></div>`;$('#groupsRetry').onclick=groups});
+}
+function renderGroupsList(data){
+ const pending=new URLSearchParams(location.search).get('join')||LS.get('pendingGroupJoin','');
+ const pub=data.publicGroup;
+ app.innerHTML=`${pageTitle('المجموعات والتحديات','نافس نفسك وشجّع أصحابك')}<div class="card public-group"><div class="row"><div><span class="tag">المجتمع العام</span><h3>${esc(pub?.name||'مجتمع وِرد')}</h3></div><span class="group-mark">وِرد</span></div><p class="mu">${esc(pub?.description||'مجتمع لجميع مستخدمي وِرد.')}</p><div class="public-privacy">المجتمع العام بلا ترتيب أفراد أو أرقام قراءة وحفظ؛ لا يدخل في إحصائيات المجموعات الخاصة.</div><button class="btn l wide" id="openPublicGroup" ${pub?.id?'':'disabled'}>فتح المجتمع العام</button></div>
+ <div class="card"><h3>مجموعاتي الخاصة</h3><p class="mu">أنشئ مجموعة لعائلتك أو أصدقائك، وشاركهم رابط الدعوة. الأرقام تظهر لأعضاء المجموعة فقط.</p><div id="privateGroups">${data.groups?.length?data.groups.map(g=>`<button class="group-list-row" data-open-group="${g.id}"><span><b>${esc(g.name)}</b><small>${ar(g.memberCount)} أعضاء · ${g.myRole==='owner'?'أنت المنشئ':'عضو'}</small></span><span>${ic('next')}</span></button>`).join(''):'<div class="mu">لم تنضم إلى مجموعة خاصة بعد.</div>'}</div></div>
+ <div class="card"><h3>إنشاء مجموعة</h3><label>اسم المجموعة</label><input id="newGroupName" maxlength="60" placeholder="مثال: عائلة أحمد"><label>وصف اختياري</label><input id="newGroupDesc" maxlength="240" placeholder="ورد العائلة اليومي"><button class="btn wide" id="createGroup">إنشاء المجموعة ورابط الدعوة</button></div>
+ <div class="card"><h3>الانضمام إلى مجموعة</h3><p class="mu">الصق كود الدعوة أو افتح الرابط الذي أرسله لك منشئ المجموعة.</p><input id="joinGroupCode" value="${esc(pending)}" placeholder="كود الدعوة"><button class="btn l wide" id="joinGroup">انضمام للمجموعة</button></div>`;
+ const openPublic=$('#openPublicGroup');if(openPublic&&pub?.id)openPublic.onclick=()=>openGroup(pub.id);
+ $('#createGroup').onclick=async()=>{const b=$('#createGroup');b.disabled=true;try{const r=await groupApi('POST',{action:'create',name:$('#newGroupName').value,description:$('#newGroupDesc').value});selectedGroupId=r.group.id;await openGroup(r.group.id)}catch(e){alert(e.message)}finally{b.disabled=false}};
+ $('#joinGroup').onclick=async()=>{const b=$('#joinGroup');b.disabled=true;try{const r=await groupApi('POST',{action:'join',inviteCode:$('#joinGroupCode').value});LS.set('pendingGroupJoin','');const u=new URL(location.href);u.searchParams.delete('join');history.replaceState({},'',u);selectedGroupId=r.group.id;await openGroup(r.group.id)}catch(e){alert(e.message)}finally{b.disabled=false}};
+ $('#privateGroups').onclick=e=>{const b=e.target.closest('[data-open-group]');if(b)openGroup(b.dataset.openGroup)};
+}
+async function openGroup(groupId){
+ selectedGroupId=groupId;app.innerHTML=`${pageTitle('المجموعة','')}<div class="card mu">جارٍ تحميل الأعضاء والإحصائيات…</div>`;
+ try{const result=await groupApi('GET',null,groupId);renderGroupDetail(result)}catch(e){app.innerHTML=`${pageTitle('المجموعة','')}<div class="card"><p>${esc(e.message)}</p><button class="btn" id="backGroups">العودة إلى مجموعاتي</button></div>`;$('#backGroups').onclick=groups}
+}
+function renderGroupDetail(data){
+ const g=data.group;
+ if(g.isPublic){app.innerHTML=`${pageTitle(g.name,'المجتمع العام لمستخدمي وِرد')}<button class="btn l" id="backGroups">رجوع للمجموعات</button><div class="card public-group"><span class="tag">مجتمع عام</span><h2>${esc(g.name)}</h2><p>${esc(g.description||'مساحة عامة لكل مستخدمي وِرد.')}</p><div class="public-privacy">خصوصية المجتمع العام: لا نعرض أرقام الصفحات أو الآيات المحفوظة، ولا ترتيب الأشخاص، ولا أرقام الهواتف. كل فرد يحتفظ بإحصائياته الخاصة في «إحصائياتي».</div></div>`;$('#backGroups').onclick=groups;return}
+ const members=data.members||[],sortKey=groupMetric==='pages'?'pagesRead':'memorizedVerses',metricLabel=groupMetric==='pages'?'صفحة مقروءة':'آية محفوظة';
+ const sorted=[...members].sort((a,b)=>(b[sortKey]||0)-(a[sortKey]||0));
+ app.innerHTML=`${pageTitle(g.name,g.description||'مجموعة خاصة')}<div class="group-toolbar"><button class="btn l" id="backGroups">رجوع</button><span class="tag">${ar(g.memberCount)} أعضاء</span></div>
+ <div class="card"><div class="row"><b>رابط دعوة المجموعة</b><button class="btn l" id="copyInvite">نسخ الرابط</button></div><div class="invite-code" id="inviteText">${esc(g.inviteCode||'')}</div><div class="mu">أرسل الرابط لأهلك وأصدقائك ليتمكنوا من الانضمام بعد تسجيل الدخول.</div></div>
+ <div class="card"><div class="row"><b>إحصائيات المجموعة</b><span class="mu">آخر ٣٠ يومًا</span></div><div class="rank-switch"><button class="${groupMetric==='pages'?'on':''}" data-rank="pages">الأكثر قراءة</button><button class="${groupMetric==='memorized'?'on':''}" data-rank="memorized">الأكثر حفظًا</button></div><div class="mu">الترتيب حسب ${metricLabel} المسجلة لكل عضو. القراءة تُحسب من صفحات المصحف التي فتحها التطبيق وسجّلها؛ والحفظ يُسجّل يدويًا.</div><div class="leaderboard">${sorted.map((m,i)=>`<div class="member-row"><div class="rank-no">${ar(i+1)}</div><div class="member-name"><b>${esc(m.fullName)} ${m.isMe?'<span class="tag">أنت</span>':''}</b><small>${ar(m[sortKey]||0)} ${metricLabel}</small></div><div class="member-actions">${m.phone?`<a class="btn l" href="tel:${esc(m.phone)}">اتصال</a>`:''}${!m.isMe&&m.allowGroupReminders?`<button class="btn l" data-remind="${m.userId}">تذكير</button>`:''}</div></div>`).join('')||'<div class="mu">لا يوجد أعضاء بعد.</div>'}</div></div>
+ <div class="card"><b>سجّل حفظك اليوم</b><p class="mu">اكتب إجمالي الآيات التي أتممت حفظها اليوم. يمكنك تعديل الرقم؛ لن يتضاعف بمجرد الضغط مرة أخرى. هذا تسجيل ذاتي يظهر في ترتيب مجموعاتك الخاصة.</p><div class="row"><input id="memorizedVerses" type="number" inputmode="numeric" min="0" max="1000" value="${Number(data.myTodayMemorized||0)}" placeholder="إجمالي آيات اليوم"><button class="btn" id="saveMemorized">حفظ إجمالي اليوم</button></div></div>
+ <div class="card"><b>خصوصية الاتصال والتذكير</b><p class="mu">لن يظهر رقم هاتف العضو إلا إذا سمح بذلك من ملفه الشخصي. والتذكير يصل كإشعار فقط لمن فعّل إشعارات وِرد.</p>${g.myRole==='owner'?'أنت منشئ المجموعة.':'<button class="btn l" id="leaveGroup">مغادرة المجموعة</button>'}</div>`;
+ $('#backGroups').onclick=groups;
+ $('#copyInvite').onclick=async()=>{const link=location.origin+'/?join='+encodeURIComponent(g.inviteCode);try{await navigator.clipboard.writeText(link);alert('تم نسخ رابط الدعوة.')}catch{prompt('انسخ رابط الدعوة:',link)}};
+ document.querySelectorAll('[data-rank]').forEach(b=>b.onclick=()=>{groupMetric=b.dataset.rank;renderGroupDetail(data)});
+ $('#saveMemorized').onclick=async()=>{const amount=Number($('#memorizedVerses').value);const b=$('#saveMemorized');b.disabled=true;try{const r=await groupApi('POST',{action:'memorize',groupId:g.id,verses:amount});alert('تم حفظ إجمالي اليوم: '+ar(r.totalToday)+' آية.');await openGroup(g.id)}catch(e){alert(e.message)}finally{b.disabled=false}};
+ document.querySelectorAll('[data-remind]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const token=await authToken();const response=await fetch('/api/group-reminder',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({groupId:g.id,recipientId:b.dataset.remind})});const result=await response.json();if(!response.ok)throw new Error(result.error||'تعذّر إرسال التذكير');alert('تم إرسال التذكير.')}catch(e){alert(e.message)}finally{b.disabled=false}});
+ const leave=$('#leaveGroup');if(leave)leave.onclick=async()=>{if(!confirm('هل تريد مغادرة المجموعة؟'))return;leave.disabled=true;try{await groupApi('POST',{action:'leave',groupId:g.id});selectedGroupId=null;groups()}catch(e){alert(e.message);leave.disabled=false}};
+}
+
 const WMAPS={};
 function createLocationMap(id, initial, onChange){
  const el=document.getElementById(id);if(!el)return null;
@@ -796,18 +920,18 @@ function sources(){app.innerHTML=`${pageTitle('المصادر والمراجع',
  <div class="source-row"><div class="source-mark">${ic('mosque')}</div><div><b>مواقيت الصلاة</b><div class="mu">تُجلب عند الطلب من خدمة AlAdhan وفق المدينة وطريقة الحساب التي يحددها المستخدم؛ وقد تختلف عن توقيت المسجد المحلي.</div><a href="https://aladhan.com/prayer-times-api" target="_blank" rel="noopener">توثيق واجهة المواقيت</a></div></div>
  <div class="source-row"><div class="source-mark">${ic('library')}</div><div><b>الحديث</b><div class="mu">لا توجد قاعدة أحاديث محلية موثقة ضمن الملفات الحالية. البحث يحيل إلى الموسوعة الحديثية للدرر السنية.</div><a href="https://dorar.net/hadith" target="_blank" rel="noopener">الموسوعة الحديثية</a></div></div>`}
 
-const R_={home,quran,audio,adhkar,tasbeeh,qibla,prayer,stats,more,settings,library,search,hadith,tafsirlib,tajweed,plan,ramadan,downloads,bookmarks,notifications,profile,sources};
+const R_={home,quran,audio,adhkar,tasbeeh,qibla,prayer,stats,more,settings,groups,library,search,hadith,tafsirlib,tajweed,plan,ramadan,downloads,bookmarks,notifications,profile,sources};
 (async()=>{
   await initRemote();
   try{[Q,A,R]=await Promise.all([j('data/quran.json'),j('data/adhkar.json'),j('data/reciters.json')]);R=R.rows.filter(r=>r.surahs===114);
     const f=R.findIndex(r=>/العفاسي/.test(r.reciter));if(LS.get('rec',null)===null&&f>=0)LS.set('rec',f);
     if(/light/.test(location.hash))LS.set('th','light');
     if(/dark/.test(location.hash))LS.set('th','dark');
-    theme();go('home');const mm=(location.hash||'').match(/p=(\d+)/);if(mm)setTimeout(()=>mushaf(+mm[1]),250)}
+    theme();const params=new URLSearchParams(location.search);go(params.has('join')||params.has('groups')?'groups':'home');const mm=(location.hash||'').match(/p=(\d+)/);if(mm)setTimeout(()=>mushaf(+mm[1]),250)}
   catch{app.textContent='محتاج نت أول مرة لتحميل البيانات.'}
   addEventListener('hashchange',()=>{const m=(location.hash||'').match(/p=(\d+)/);if(m)mushaf(+m[1])});
   if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('/sw.js');}catch(e){console.warn('Service worker registration failed',e)}}
-  if(LS.get('wirdCoords',null))syncDevice().catch(()=>{});
+  if(SB){const {data:sessionData}=await SB.auth.getSession();if(sessionData?.session){syncDevice().catch(()=>{});syncAllActivity().catch(()=>{});fetch('/api/groups',{headers:{Authorization:'Bearer '+sessionData.session.access_token}}).catch(()=>{})}else if(LS.get('wirdCoords',null))syncDevice().catch(()=>{})}else if(LS.get('wirdCoords',null))syncDevice().catch(()=>{});
   setTimeout(showWelcomeWizard,650);
   const u=()=>$('#st').textContent=navigator.onLine?'':'أوفلاين';addEventListener('online',u);addEventListener('offline',u);u();
 })();

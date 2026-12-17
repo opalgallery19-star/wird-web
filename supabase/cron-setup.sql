@@ -1,31 +1,33 @@
--- وِرد: جدولة فحص أوقات الصلاة وتذكير الورد كل دقيقة.
+-- وِرد: جدولة فحص مواقيت الصلاة وتذكير الورد كل دقيقة.
 -- قبل التشغيل: فعّل pg_cron و pg_net و Supabase Vault من Database > Extensions.
--- استبدل النصّين أدناه بالقيم الحقيقية قبل التنفيذ.
+-- استبدل YOUR_CRON_SECRET بالقيمة نفسها الموجودة في Vercel Environment Variables.
 
--- احذف الأسرار السابقة بالاسم نفسه حتى يمكن إعادة تشغيل هذا الملف بأمان.
-select vault.delete_secret(id)
-from vault.secrets
+-- حذف الجدولة القديمة بالاسم نفسه حتى لا تتكرر.
+select cron.unschedule(jobid)
+from cron.job
+where jobname = 'wird-push-every-minute';
+
+-- حذف أسرار Vault السابقة بالطريقة المدعومة.
+delete from vault.secrets
 where name in ('wird_cron_url', 'wird_cron_secret');
 
+-- حفظ رابط API.
 select vault.create_secret(
   'https://wird-web-six.vercel.app/api/cron',
   'wird_cron_url'
 );
 
+-- حفظ السر المشترك بين Vercel وSupabase Vault.
 select vault.create_secret(
   'YOUR_CRON_SECRET',
   'wird_cron_secret'
 );
 
--- حذف الجدولة القديمة بالاسم نفسه لتجنب التكرار.
-select cron.unschedule(jobid)
-from cron.job
-where jobname = 'wird-push-every-minute';
-
+-- تشغيل المهمة كل دقيقة.
 select cron.schedule(
   'wird-push-every-minute',
   '* * * * *',
-  $$
+  $job$
     select net.http_get(
       url := (
         select decrypted_secret
@@ -41,5 +43,5 @@ select cron.schedule(
         )
       )
     );
-  $$
+  $job$
 );
