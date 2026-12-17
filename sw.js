@@ -1,5 +1,5 @@
-const V='wird-v3',KEEP=['wird-audio','wird-fonts'];
-const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','data/quran.json','data/adhkar.json','data/reciters.json','data/qcf_pages.json','data/mushaf_pages.json','data/tajweed_words.json','fonts/AmiriQuran-Regular.ttf','fonts/Almarai-Regular.ttf','fonts/Almarai-Bold.ttf'];
+const V='wird-v5',KEEP=['wird-audio','wird-fonts'];
+const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icons/reciters/alafasy.jpg','icons/reciters/husary.jpg','icons/reciters/minshawi.jpg','icons/reciters/abdulbasit.jpg','icons/reciters/shatri.jpg','data/quran.json','data/adhkar.json','data/reciters.json','data/rub_starts.json','data/tafsir_map.json','data/qcf_pages.json','data/mushaf_pages.json','data/tajweed_words.json','fonts/AmiriQuran-Regular.ttf','fonts/Almarai-Regular.ttf','fonts/Almarai-Bold.ttf'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&!KEEP.includes(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

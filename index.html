@@ -53,12 +53,12 @@ input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--b
 /* mushaf: الصفحة تملأ الشاشة من الشريط إلى التذييل */
 body.mv header{display:none}
 #app.mv{padding:0;overflow:hidden}
-.mwrap{height:100%;display:flex;padding:4px;box-sizing:border-box}
-.msheet{flex:1;min-width:0;background:var(--page);border:2px solid var(--gd);outline:1px solid rgba(138,109,47,.75);outline-offset:-5px;border-radius:4px;display:flex;flex-direction:column;padding:5px 7px;box-sizing:border-box;box-shadow:0 1px 6px rgba(90,70,30,.12)}
+.mwrap{height:100%;display:flex;justify-content:center;padding:4px;box-sizing:border-box;overflow:hidden;width:100%}
+.msheet{flex:1;min-width:0;width:100%;overflow:hidden;background:var(--page);border:2px solid var(--gd);outline:1px solid rgba(138,109,47,.75);outline-offset:-5px;border-radius:4px;display:flex;flex-direction:column;padding:5px 7px;box-sizing:border-box;box-shadow:0 1px 6px rgba(90,70,30,.12)}
 .mblock{flex:1;display:flex;flex-direction:column;min-height:0}
 .mband{flex:0 0 auto;background:var(--gd);color:#fff;text-align:center;font-weight:700;border-radius:4px;font-size:13px}
 .mpage{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;font-kerning:none;text-rendering:optimizeLegibility;color:var(--page-ink)}
-.mline{flex:1;display:flex;direction:rtl;justify-content:space-between;align-items:center;white-space:nowrap;min-height:0;cursor:pointer}
+.mline{flex:0 0 auto;display:flex;direction:rtl;justify-content:space-between;align-items:center;white-space:nowrap;min-height:0;cursor:pointer}
 .mline span{display:inline-block}
 .mline.sel{background:rgba(201,162,39,.30);border-radius:5px}
 .mline.c{justify-content:center;gap:.3em}
@@ -79,15 +79,28 @@ body.mv header{display:none}
 .mrail .sep{height:1px;background:var(--bd);margin:2px 6px}
 .scrow{display:flex;justify-content:space-between;align-items:center;width:100%;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;margin-bottom:6px}
 .scrow.on{background:var(--g);color:#fff;border-color:var(--g)}.scrow.on .mu{color:rgba(255,255,255,.8)}
-.pk5{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
-.pkc{flex:0 0 74px;border:0;background:none;color:var(--tx);font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:5px}
-.pkc .av{width:58px;height:58px;border-radius:50%;background:var(--g);color:#f5e6b8;display:flex;align-items:center;justify-content:center;font-size:24px;border:3px solid transparent}
+[data-x].pk5,.pk5{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
+.pkc{flex:1 1 0;min-width:0;border:0;background:none;color:var(--tx);font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.pkc .av{width:52px;height:52px;border-radius:50%;background:var(--g);color:#f5e6b8;display:flex;align-items:center;justify-content:center;font-size:22px;border:3px solid transparent;overflow:hidden;box-sizing:content-box}
+.pkc .av img{width:100%;height:100%;object-fit:cover;display:block}
 .pkc.on .av{border-color:var(--gd);box-shadow:0 0 0 2px var(--card) inset}
 .pkc .nm{text-align:center;line-height:1.25}
 .pkrow{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid var(--bd);background:none;color:var(--tx);font:inherit;font-size:14px;padding:9px 2px}
 .pkrow.on{color:var(--g);font-weight:700}
 .stp{width:30px;height:30px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-size:16px}
 #lisgo.on{background:#8a2b2b}
+#mdock{position:fixed;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom,0px));height:34vh;display:none;flex-direction:column;background:var(--card);border-top:2px solid var(--gd);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.22);z-index:19;padding:8px 14px 12px;box-sizing:border-box}
+#mdock .dhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding-bottom:6px;border-bottom:1px solid var(--bd)}
+#mdock .dhead b{font-size:13px;color:var(--g)}
+#mdock .dbody{flex:1;overflow:auto;font-size:15px;line-height:1.85;color:var(--tx);padding-top:8px}
+#mdock .dclose{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;width:34px;height:30px;font:inherit}
+.mline span.ink{background:var(--gold-soft);border-radius:5px}
+.mline.rsel{background:rgba(201,162,39,.26);border-radius:5px;box-shadow:inset 0 0 0 1px rgba(201,162,39,.45)}
+#selchip{position:fixed;top:calc(4px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--g);color:var(--on-green);border-radius:14px;padding:4px 6px 4px 12px;font-size:11.5px;white-space:nowrap;display:none;align-items:center;gap:8px;z-index:25;box-shadow:0 3px 12px rgba(0,0,0,.25)}
+#selchip button{border:0;background:rgba(255,255,255,.18);color:inherit;border-radius:10px;width:22px;height:22px;font:inherit;font-size:12px;line-height:1}
+@media(min-width:900px){
+  #mdock{left:50%;transform:translateX(-50%);width:660px;bottom:calc(70px + env(safe-area-inset-bottom,0px));height:32vh;border:1px solid var(--gd);border-radius:18px}
+}
 body.mv .mrail{display:flex}
 
 
@@ -180,20 +193,35 @@ function fitPage(){
   const navH=navEl?navEl.getBoundingClientRect().height:56;
   const hd=document.querySelector('header');
   const hdH=hd&&getComputedStyle(hd).display!=='none'?hd.getBoundingClientRect().height:0;
-  const outerH=Math.max(320,window.innerHeight-navH-hdH);
+  const dock=document.getElementById('mdock');
+  const dockH=dock&&dock.style.display!=='none'&&getComputedStyle(dock).display!=='none'?dock.getBoundingClientRect().height:0;
+  const outerH=Math.max(320,window.innerHeight-navH-hdH-dockH);
   if(wrap)wrap.style.height=outerH+'px';
-  const W=Math.max(120,(sheet.clientWidth||window.innerWidth)-padX-8);
+  const wrapEl=document.querySelector('.mwrap');
+  const wrapW=wrapEl?wrapEl.clientWidth:window.innerWidth;
+  const W=Math.max(120,Math.min(wrapW,window.innerWidth)-padX-16);
   const H=Math.max(160,outerH-8-padY);
   const bandH=24,legendH=26,footH=20,roomH=Math.max(80,H-bandH-legendH-footH-10);
-  const em=measurePage(box.dataset.page||0),LINES=15;
-  const size=W/em,pitch=roomH/LINES;
-  box.style.fontSize=size+'px';box.style.height=roomH+'px';
+  const em=measurePage(box.dataset.page||0),LINES=15,NAT=1.547;
+  // fill the width when 15 lines at the page's own pitch fit the height; otherwise shrink
+  // the page (width follows the height) so the whole page stays visible, as in the reference
+  let size=W/em,pitch=roomH/LINES,scroll=false;
+  if(pitch<size*NAT*0.98){size=roomH/(LINES*NAT);pitch=size*NAT}
+  const pageW=Math.min(W,size*em);
+  box.style.fontSize=size+'px';
+  box.style.width=pageW+'px';box.style.margin='0 auto';
+  // the paper frame hugs the page when the page is smaller than the sheet
+  if(pageW<W-1){sheet.style.flex='0 0 auto';sheet.style.width=(pageW+padX+4)+'px'}else{sheet.style.flex='1';sheet.style.width=''}
+  if(dock&&dock.style.display!=='none'&&window.innerWidth>=900){dock.style.width=(pageW+padX+8)+'px';dock.style.right='auto';dock.style.left='50%'}
+  box.style.height=Math.min(roomH,pitch*LINES)+'px';
+  box.style.overflowY='hidden';box.style.justifyContent='space-between';
   box.querySelectorAll('.mline').forEach(r=>{r.style.height=pitch+'px';r.style.lineHeight=pitch+'px'});
+  if(0)document.title='IW='+window.innerWidth+' CW='+(sheet.clientWidth||0)+' FIT W='+W.toFixed(0)+' em='+em.toFixed(2)+' size='+size.toFixed(1)+' roomH='+roomH.toFixed(0)+' pitch='+pitch.toFixed(1)+' scroll='+scroll+' dock='+dockH.toFixed(0);
   const band=document.getElementById('mband');
-  if(band){band.style.height=bandH+'px';band.style.lineHeight=bandH+'px';band.style.margin='0 0 4px'}
+  if(band){band.style.height=bandH+'px';band.style.lineHeight=bandH+'px';band.style.width=pageW+'px';band.style.margin='0 auto 4px'}
   const lg=document.querySelector('.mlegend');
-  if(lg){lg.style.height=legendH+'px';lg.style.margin='4px 0'}
-  const ft=document.querySelector('.mfoot');if(ft)ft.style.height=footH+'px';
+  if(lg){lg.style.height=legendH+'px';lg.style.width=pageW+'px';lg.style.margin='4px auto'}
+  const ft=document.querySelector('.mfoot');if(ft){ft.style.height=footH+'px';ft.style.width=pageW+'px';ft.style.margin='0 auto'}
 }
 async function mushaf(p){
   p=Math.min(604,Math.max(1,p|0||1));view=p;LS.set('mp',p);app.onclick=null;$('#sheet').style.display='none';
@@ -225,6 +253,7 @@ async function mushaf(p){
     +`<div class="mfoot"><span>سورة ${sname(Q.surahs[surah-1])}</span><span>الجزء ${ar(juz)}</span><span class="pn">${ar(p)}</span></div></div>`;
   fitPage();
   window.onresize=fitPage;
+  applyInk();
   const tools=document.createElement('div');tools.className='mtools';tools.id='mtools';
   tools.innerHTML=`<button data-a="prev"><i>‹</i>السابق</button><button data-a="idx"><i>☰</i>الفهرس</button><button data-a="listen"><i>▶</i>الاستماع</button><button data-a="tafsir"><i>✎</i>تفسير</button><button data-a="next"><i>›</i>التالي</button>`;
   document.body.appendChild(tools);
@@ -258,7 +287,32 @@ async function mushaf(p){
     else if(a==='listen'){if(typeof listenSheet==='function')listenSheet();else if(typeof audio==='function')audio()}
     else if(a==='tafsir'){const last=LS.get('last');if(last)openTafsir(last.s,last.a)}
   };
+  // long press starts a range: every ayah between the two, counted as drawn
+  let lp=null,selOn=false,selA=null,selB=null,justSel=false;
+  const keyAt=(x,y)=>{const el=document.elementFromPoint(x,y);const w=el&&el.closest('[data-k]');return w?w.dataset.k:null};
+  const paintSel=()=>{
+    sheet.querySelectorAll('.mline.rsel').forEach(x=>x.classList.remove('rsel'));
+    if(!selA||!selB)return;
+    const vi=verseIndex(),i0=vi.get(selA),i1=vi.get(selB);if(i0==null||i1==null)return;
+    const lo=Math.min(i0,i1),hi=Math.max(i0,i1),keys=new Set();
+    for(let i=lo;i<=hi;i++){const x=Q.ayahs[i];if(x)keys.add(x[0]+':'+x[1])}
+    sheet.querySelectorAll('.mline').forEach(l=>{if([...l.children].some(c=>keys.has(c.dataset.k)))l.classList.add('rsel')});
+    const chip=document.getElementById('selchip')||(()=>{const c=document.createElement('div');c.id='selchip';document.body.appendChild(c);return c})();
+    chip.style.display='flex';chip.innerHTML='<span>'+ar(hi-lo+1)+' آية · من '+sname(Q.surahs[Q.ayahs[lo][0]-1])+' '+ar(Q.ayahs[lo][1])+' إلى '+sname(Q.surahs[Q.ayahs[hi][0]-1])+' '+ar(Q.ayahs[hi][1])+'</span><button id="selx" aria-label="إلغاء">✕</button>';
+    document.getElementById('selx').onpointerdown=e=>{e.stopPropagation();e.preventDefault();clearSel()};
+    LS.set('sel',{from:[Q.ayahs[lo][0],Q.ayahs[lo][1]],to:[Q.ayahs[hi][0],Q.ayahs[hi][1]],n:hi-lo+1});
+  };
+  sheet.addEventListener('pointerdown',e=>{
+    const k=keyAt(e.clientX,e.clientY);if(!k)return;
+    lp=setTimeout(()=>{selOn=true;selA=k;selB=k;navigator.vibrate&&navigator.vibrate(15);paintSel()},420);
+  });
+  sheet.addEventListener('pointermove',e=>{if(!selOn)return;const k=keyAt(e.clientX,e.clientY);if(k&&k!==selB){selB=k;paintSel()}});
+  const clearSel=()=>{selA=selB=null;sheet.querySelectorAll('.mline.rsel').forEach(x=>x.classList.remove('rsel'));const c=document.getElementById('selchip');if(c)c.style.display='none';LS.set('sel',null)};
+  window.__clearSel=clearSel;
+  const endSel=()=>{clearTimeout(lp);if(selOn){selOn=false;justSel=true;setTimeout(()=>{justSel=false},450)}};
+  sheet.addEventListener('pointerup',endSel);sheet.addEventListener('pointercancel',endSel);
   sheet.onclick=async e=>{
+    if(justSel){justSel=false;return}
     const w=e.target.closest('[data-k]');
     if(!w){const on=tools.style.display==='flex';tools.style.display=on?'none':'flex';rail.style.display=on?'none':'flex';return}
     const k=w.dataset.k,[s,a]=k.split(':').map(Number);
@@ -269,6 +323,17 @@ async function mushaf(p){
   };
   if(/tap/.test(location.hash))setTimeout(()=>sheet.click(),900);
   if(/sheet/.test(location.hash))setTimeout(()=>listenSheet(),1200);
+  if(/dock/.test(location.hash))setTimeout(()=>openTafsir(2,231),1300);
+  if(/inktest/.test(location.hash))setTimeout(()=>{PL.on=true;PL.list=[[2,231]];PL.i=0;applyInk()},1600);
+  if(/sel/.test(location.hash))setTimeout(()=>{
+    const ws=[...sheet.querySelectorAll('[data-k]')];if(ws.length<4)return;
+    const a=ws[1],b=ws[Math.min(ws.length-1,34)];
+    const c1=a.getBoundingClientRect(),c2=b.getBoundingClientRect();
+    const r1={x:c1.x+c1.width/2,y:c1.y+c1.height/2},r2={x:c2.x+c2.width/2,y:c2.y+c2.height/2};
+    sheet.dispatchEvent(new PointerEvent('pointerdown',{clientX:r1.x+2,clientY:r1.y+2,bubbles:true}));
+    setTimeout(()=>{sheet.dispatchEvent(new PointerEvent('pointermove',{clientX:r2.x+2,clientY:r2.y+2,bubbles:true}));
+      sheet.dispatchEvent(new PointerEvent('pointerup',{clientX:r2.x+2,clientY:r2.y+2,bubbles:true}))},900);
+  },1400);
   if(/autoplay/.test(location.hash))setTimeout(()=>startPlay(),1800);
   if(/custom/.test(location.hash))LS.set('lis',{...(LS.get('lis',{})),scope:'custom'});
   if(/picker/.test(location.hash))setTimeout(()=>pickerSheet(),1400);
@@ -276,21 +341,15 @@ async function mushaf(p){
   if(!ok)$('#st').textContent='نص بديل (الخط محتاج نت)';
 }
 async function openTafsir(s,a){
-  const sh=$('#sheet');sh.style.display='block';
-  const bars=[...document.querySelectorAll('.mrail,.mtools')];bars.forEach(b=>b.style.display='none');
-  const restore=()=>bars.forEach(b=>b.style.display='flex');
-  sh.innerHTML=`<div class="row"><b>تفسير ${sname(Q.surahs[s-1])} — آية ${ar(a)}</b><button class="btn l" onclick="this.closest('#sheet').style.display='none'">إغلاق</button></div><p id="tf" class="mu">جارٍ التحميل…</p>`;
-  try{T=T||await j('data/tafsir_map.json');$('#tf').style.cssText='color:var(--tx);font-size:16px';$('#tf').textContent=T[s+':'+a]||'لا يوجد تفسير لهذه الآية.'}
-  catch{$('#tf').textContent='التفسير يحتاج نت أول مرة، وبعدها يشتغل أوفلاين.'}
+  const d=document.getElementById('mdock')||(()=>{const x=document.createElement('div');x.id='mdock';document.body.appendChild(x);return x})();
+  d.style.display='flex';
+  d.innerHTML=`<div class="dhead"><b>تفسير ${sname(Q.surahs[s-1])} — آية ${ar(a)}</b><button class="dclose" id="dclose">⌄</button></div><div class="dbody" id="dbody">جارٍ التحميل…</div>`;
+  document.getElementById('dclose').onclick=()=>{d.style.display='none';fitPage()};
+  fitPage();
+  try{T=T||await j('data/tafsir_map.json');document.getElementById('dbody').textContent=T[s+':'+a]||'لا يوجد تفسير لهذه الآية.'}
+  catch{document.getElementById('dbody').textContent='التفسير يحتاج نت أول مرة، وبعدها يشتغل أوفلاين.'}
 }
-async function dlFonts(btn){
-  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
-  const c=await caches.open(FC),q=[...Array(604)].map((_,i)=>i+1);let n=0,bad=0;
-  const w=async()=>{while(q.length){const p=q.shift(),u=FU+p+'.ttf';try{if(!(await c.match(u))){const r=await fetch(u);if(!r.ok)throw 0;await c.put(u,r)}}catch{bad++}btn.textContent=`جارٍ التحميل… ${ar(++n)} / ٦٠٤`}};
-  await Promise.all([w(),w(),w(),w()]);btn.textContent=bad?`اكتمل مع ${ar(bad)} صفحة فاشلة. اضغط للمحاولة تاني`:'✓ تم تحميل المصحف كاملًا';
-}
-
-
+function closeDock(){const d=document.getElementById('mdock');if(d)d.style.display='none';fitPage()}
 /* ---------- الاستماع إلى؟ : تشغيل بالآية من everyayah ---------- */
 const AYAH_SRC=[[/العفاسي/,'Alafasy_128kbps'],[/الحصري/,'Husary_128kbps'],[/المنشاوي/,'Minshawy_Murattal_128kbps'],[/عبد\s*الباسط/,'Abdul_Basit_Murattal_192kbps'],[/الشاطري/,'Abu_Bakr_Ash-Shaatree_128kbps']];
 const p3=n=>String(n).padStart(3,'0');
@@ -349,12 +408,21 @@ async function playAyah(i){
   au.src=url;au.playbackRate=PL.speed;
   try{await au.play()}catch{$('#st').textContent='تعذّر التشغيل'}
   $('#st').textContent='▶ '+sname(Q.surahs[v[0]-1])+' '+ar(v[1]);
+  const pgNo=Q.ayahs[verseIndex().get(v[0]+':'+v[1])]?.[2];
+  if(pgNo&&pgNo!==view&&document.getElementById('msheet')){mushaf(pgNo)}
+  applyInk();
   if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:sname(Q.surahs[v[0]-1])+' — آية '+ar(v[1]),artist:rec().reciter});
   caches.open('wird-ayah').then(async c=>{
     const h=await c.match(url);
     if(h){const b=URL.createObjectURL(await h.blob());if(PL.list[i]===v&&au.src!==b){au.src=b;au.playbackRate=PL.speed;au.play().catch(()=>{})}}
     else fetch(url).then(r=>{if(r.ok)c.put(url,r)}).catch(()=>{});
   }).catch(()=>{});
+}
+function applyInk(){
+  document.querySelectorAll('.mline span.ink').forEach(x=>x.classList.remove('ink'));
+  if(!PL.on||!PL.list[PL.i])return;
+  const v=PL.list[PL.i],k=v[0]+':'+v[1];
+  document.querySelectorAll(`[data-k="${k}"]`).forEach(x=>x.classList.add('ink'));
 }
 function stopPlay(){
   PL.on=false;try{au.pause()}catch{}
@@ -411,10 +479,10 @@ async function listenSheet(){
 
 
 /* ---------- اختيار القارئ ---------- */
-const AYAH_NAMES=[[/العفاسي/,'مشاري العفاسي'],[/الحصري/,'محمود خليل الحصري'],[/المنشاوي/,'محمد المنشاوي'],[/عبد\s*الباسط/,'عبد الباسط عبد الصمد'],[/الشاطري/,'أبو بكر الشاطري']];
+const AYAH_NAMES=[[/العفاسي/,'مشاري العفاسي','alafasy','العفاسي'],[/الحصري/,'محمود خليل الحصري','husary','الحصري'],[/المنشاوي/,'محمد المنشاوي','minshawi','المنشاوي'],[/عبد\s*الباسط/,'عبد الباسط عبد الصمد','abdulbasit','عبد الباسط'],[/الشاطري/,'أبو بكر الشاطري','shatri','الشاطري']];
 function ayahReciters(){
   const out=[];
-  AYAH_NAMES.forEach(([re,nm])=>{const i=R.findIndex(r=>re.test(r.reciter));if(i>=0)out.push([i,R[i]])});
+  AYAH_NAMES.forEach(([re,nm,sl,sh])=>{const i=R.findIndex(r=>re.test(r.reciter));if(i>=0)out.push([i,R[i],sl,sh,nm])});
   return out;
 }
 function pickerSheet(){
@@ -425,7 +493,7 @@ function pickerSheet(){
   const others=R.map((r,i)=>[i,r]).filter(([i])=>!five.some(([j])=>j===i));
   sh.innerHTML=`<div class="row"><b>القارئ</b><button class="btn l" id="pkx">إغلاق</button></div>`
    +`<div class="mu" style="margin:6px 0">الخمسة دول بيتشغّلوا بالآية، فكل نطاق في «الاستماع إلى؟» بيشتغل معاهم بدقة.</div>`
-   +`<div class="pk5">`+five.map(([i,r])=>`<button class="pkc${i===cur?' on':''}" data-i="${i}"><span class="av">${r.reciter.trim()[0]}</span><span class="nm">${r.reciter}</span></button>`).join('')+`</div>`
+   +`<div class="pk5">`+five.map(([i,r,sl,sh,nm])=>`<button class="pkc${i===cur?' on':''}" data-i="${i}" title="${r.reciter}"><span class="av"><img src="icons/reciters/${sl}.jpg" alt="${r.reciter}" loading="lazy" onerror="this.parentNode.textContent='${nm.trim()[0]}'"></span><span class="nm">${sh}</span></button>`).join('')+`</div>`
    +`<div class="mu" style="margin:10px 0 4px">بقية القرّاء — صوت السورة فقط، مش بالآية</div>`
    +`<input id="pkf" placeholder="ابحث عن قارئ…">`
    +`<div id="pklist">`+others.slice(0,400).map(([i,r])=>`<button class="pkrow${i===cur?' on':''}" data-i="${i}"><span>${r.reciter}</span><span class="mu">${r.style||''}</span></button>`).join('')+`</div>`;
