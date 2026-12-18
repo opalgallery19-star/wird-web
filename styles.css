@@ -226,14 +226,17 @@ body.qfocus .mtools{bottom:12px!important}
 .mblock{flex:1;display:flex;flex-direction:column;min-height:0}
 .mband{flex:0 0 auto;background:var(--banner);border:1.5px solid var(--gold);color:var(--ink);text-align:center;font:700 14px/1 H,serif;border-radius:999px}
 .mpage{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;font-kerning:none;text-rendering:optimizeLegibility;color:var(--ink)}
+/* نص المصحف الاحتياطي/الوضع الداكن: لون صريح عالي التباين */
+.mpage.text-page{font-family:Q,serif!important;color:var(--ink)!important}
+.mpage.text-page .mline span{color:var(--ink)}
 .mline{flex:1;display:flex;direction:rtl;justify-content:space-between;align-items:center;white-space:nowrap;min-height:0;cursor:pointer}
 .mline span{display:inline-block}
 .mline i{font-style:normal}
 .mline.c{justify-content:center;gap:.3em}
 .mline.fb{gap:.28em}
 .mline.sel{background:rgba(198,161,91,.28);border-radius:8px}
-:root[data-theme=dark] .mpage{font-palette:dark}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .mpage{font-palette:dark}}
+:root[data-theme=dark] .mpage{font-palette:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .mpage{font-palette:light}}
 .mlegend{flex:0 0 auto;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:0 8px;font-size:9.5px;line-height:1.3;color:var(--mu);border-top:1px solid rgba(198,161,91,.40);overflow:hidden}
 .mlegend b{font-weight:400;display:flex;align-items:center;gap:3px}
 .mlegend i{width:6px;height:6px;border-radius:50%;display:inline-block}

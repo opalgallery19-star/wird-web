@@ -162,3 +162,7 @@ grant all privileges on public.wird_groups, public.wird_group_members, public.wi
 grant usage, select on all sequences in schema public to service_role;
 comment on table public.wird_groups is 'مجموعات وِرد؛ المجتمع العام لا يعرض ترتيبًا أو أرقامًا فردية.';
 comment on table public.wird_user_daily_stats is 'إحصائيات القراءة والحفظ اليومية، وتُعرض فقط في المجموعات الخاصة لأعضائها.';
+
+
+-- تحديث مخطط PostgREST فور انتهاء الترقية حتى تختفي أخطاء schema cache.
+notify pgrst, 'reload schema';

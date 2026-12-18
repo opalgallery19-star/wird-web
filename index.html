@@ -173,7 +173,10 @@ async function mushaf(p){
   app.innerHTML=`<div class="mwrap"><div class="msheet" id="msheet"><div class="mu" style="text-align:center;padding:30px 0">جارٍ تحميل الصفحة ${ar(p)}…</div></div></div>`;
   let ok=false;
   try{
-    if(!txt){QP=QP||await j('data/qcf_pages.json');ok=await loadFont(p);loadFont(p+1)}
+    // خط QCF الملوّن قد يرسم طبقة النص الأساسية بالأسود في الوضع الداكن.
+    // لذلك نستخدم نص المصحف العثماني الواضح بخط Amiri Quran في الوضع الداكن،
+    // ونُبقي صفحات QCF الملوّنة للوضع الفاتح فقط.
+    if(!txt&&!dk){QP=QP||await j('data/qcf_pages.json');ok=await loadFont(p);loadFont(p+1)}
   }catch{ok=false}
   if(!ok){ // نص بديل بنفس الألوان
     try{FB=FB||await j('data/mushaf_pages.json');}catch{}
@@ -190,7 +193,7 @@ async function mushaf(p){
     html=L.map((l,i)=>`<div class="mline fb" data-l="${i}" style="justify-content:center">`+l.map(w=>`<span data-k="${w[1]}">${w[0]}</span>`).join(' ')+`</div>`).join('');
   }
   sheet.innerHTML=`<div class="mblock" id="mblock"><div class="mband" id="mband">سورة ${sname(Q.surahs[surah-1])}</div>`
-    +`<div class="mpage" id="mpage" data-page="${p}" style="font-family:QP${p}">${html}</div>`
+    +`<div class="mpage ${ok?'qcf-page':'text-page'}" id="mpage" data-page="${p}" style="font-family:${ok?'QP'+p:'Q'},serif">${html}</div>`
     +`<div class="mlegend">${(ok?LEGEND:TL.map((t,i)=>[(dk?TN:TJ)[i],t])).map(([c,t])=>`<b><i style="background:${c}"></i>${t}</b>`).join('')}</div>`
     +`<div class="mfoot"><span>سورة ${sname(Q.surahs[surah-1])}</span><span>الجزء ${ar(juz)}</span><span class="pn">${ar(p)}</span></div></div>`;
   fitPage();

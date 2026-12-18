@@ -20,7 +20,7 @@
 ## 2) قاعدة بيانات Supabase
 
 1. افتح SQL Editor.
-2. إذا كنت قد شغّلت نسخة `schema.sql` السابقة بالفعل، شغّل `supabase/groups-migration.sql` مرة واحدة لإضافة جداول المجموعات والإحصائيات وإعدادات الخصوصية. في مشروع جديد، شغّل `supabase/schema.sql` كاملًا.
+2. إذا كنت قد شغّلت نسخة `schema.sql` السابقة بالفعل، شغّل `supabase/groups-migration.sql` مرة واحدة لإضافة جداول المجموعات والإحصائيات وإعدادات الخصوصية. هذه الخطوة مطلوبة أيضًا لإضافة `profiles.share_phone_private` و`profiles.allow_group_reminders` و`wird_devices.user_id` وإنشاء `wird_user_daily_pages`؛ بدونها ستظهر أخطاء في واجهات الحساب والجهاز والنشاط. ينفّذ الملف في نهايته إعادة تحميل لمخطط PostgREST. في مشروع جديد، شغّل `supabase/schema.sql` كاملًا.
 3. من Database → Extensions فعّل `pg_cron` و`pg_net` و`supabase_vault` (قد تظهر Vault باسم `supabase_vault`).
 4. إذا لم تكن قد أنشأت مهمة Cron بالفعل، افتح `supabase/cron-setup.sql` واستبدل `YOUR_CRON_SECRET` بنفس قيمة `CRON_SECRET` في Vercel ثم شغّل الملف مرة واحدة.
 5. شغّل `supabase/account-security-migration.sql` مرة واحدة لإضافة أكواد الاسترداد وطلبات المساعدة وحد محاولات الدخول.
