@@ -176,7 +176,7 @@ async function mushaf(p){
     if(!txt){QP=QP||await j('data/qcf_pages.json');ok=await loadFont(p);loadFont(p+1)}
   }catch{ok=false}
   if(!ok){ // نص بديل بنفس الألوان
-    try{FB=FB||await j('data/mushaf_pages.json');TW=TW||await j('data/tajweed_words.json');}catch{}
+    try{FB=FB||await j('data/mushaf_pages.json');}catch{}
     if(!FB){app.innerHTML=`<div class="card"><b>الصفحة محتاجة نت أول مرة</b><div class="mu">بعد ما تفتحها مرة تفضل شغالة أوفلاين.</div><button class="btn" onclick="mushaf(${p})">حاول تاني</button></div>`;app.classList.remove('mv');document.body.classList.remove('mv');return}
   }
   const a0=Q.ayahs[Q.pageStart[p]]||[1,1,1,1],surah=a0[0],juz=a0[3];
@@ -187,7 +187,7 @@ async function mushaf(p){
     html=body.map((l,i)=>`<div class="mline${p<3?' c':''}" data-l="${i}">${l.map(w=>`<span data-k="${w[1]}">${w[0]}</span>`).join('')}</div>`).join('');
   }else{
     const L=FB[p],T=TW[p]||{},P=dk?TN:TJ;
-    html=L.map((l,i)=>`<div class="mline fb" data-l="${i}" style="justify-content:center">`+l.map((w,k)=>`<span data-k="${w[1]}">${col(w[0],(T[i]||{})[k],P)}</span>`).join(' ')+`</div>`).join('');
+    html=L.map((l,i)=>`<div class="mline fb" data-l="${i}" style="justify-content:center">`+l.map(w=>`<span data-k="${w[1]}">${w[0]}</span>`).join(' ')+`</div>`).join('');
   }
   sheet.innerHTML=`<div class="mblock" id="mblock"><div class="mband" id="mband">سورة ${sname(Q.surahs[surah-1])}</div>`
     +`<div class="mpage" id="mpage" data-page="${p}" style="font-family:QP${p}">${html}</div>`
@@ -647,7 +647,7 @@ function home(){
   const plain=x=>x.normalize('NFD').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g,'').normalize('NFC').replace(/ٱ/g,'ا');
   const name=plain(sname(su));
   let vd='';const VL=[[94,6],[2,152],[13,28],[65,3]];
-  for(let k=0;k<VL.length&&!vd;k++){const [vs,va]=VL[(Math.floor(Date.now()/864e5)+k)%VL.length],sx=S[vs-1],ax=sx&&Q.ayahs[sx.first+va-1];if(ax&&ax[0]===vs&&ax[1]===va){const verseText=(vs===94&&va===6)?'إِنَّ مَعَ ٱلْعُسْرِ يُسْرًۭا':ax[4];vd=`<div class="verse"><div class="mu">آية اليوم · ${plain(sname(sx))} ${ar(va)}</div><div class="vs" lang="ar" dir="rtl">${verseText}</div></div>`}}
+  for(let k=0;k<VL.length&&!vd;k++){const [vs,va]=VL[(Math.floor(Date.now()/864e5)+k)%VL.length],sx=S[vs-1],ax=sx&&Q.ayahs[sx.first+va-1];if(ax&&ax[0]===vs&&ax[1]===va){const verseText=ax[4];vd=`<div class="verse"><div class="mu">آية اليوم · ${plain(sname(sx))} ${ar(va)}</div><div class="vs" lang="ar" dir="rtl">${verseText}</div></div>`}}
   const c=A.categories[0],st=LS.get('ad:'+today()+':'+c.id,{}),full=c.items.every((x,i)=>(st[i]||0)>=(x.r||1)),am=new Date().getHours()<12;
   const state=on=>full?'اكتملت':on?'حان وقتها':'لم تبدأ بعد';
   const done=LS.get('duaDone',false);
@@ -738,7 +738,7 @@ function tafsirlib(){app.innerHTML=`${pageTitle('التفسير','المحتوى
  $('#tfgo').onclick=()=>{const s=+$('#tfs').value,a=num($('#tfa').value)||1;openTafsir(s,a)};
 }
 function tajweed(){app.innerHTML=`${pageTitle('دليل التجويد','تعلم القراءة')}
- <div class="note">يعرض هذا القسم ألوان التجويد والتمييز الموجودين في بيانات المصحف المرفقة. تفاصيل الأحكام التعليمية والأمثلة الصوتية ستُراجع علميًا قبل اعتمادها.</div>
+ <div class="note">التشكيل وعلامات الضبط جزء من الرسم القرآني ويجب عرضها بخط يدعم Unicode القرآني. بعض العلامات الصغيرة مثل ۭ ليست حرف ميم زائدًا يُنطق، بل علامة ضبط في النص العثماني؛ لا نحذفها من النص المصدر. بيانات ألوان التجويد الحالية تحتاج مطابقة علمية قبل اعتمادها كمرجع نهائي.</div>
  <div class="action-grid grow">${[[0,'المدود','أحكام المد ومقاديره'],[6,'الغنة','مواضع الغنة'],[2,'الإخفاء','الإخفاء وأمثلته'],[4,'القلقلة','حروف القلقلة'],[3,'الإدغام','أنواع الإدغام'],[null,'تطبيق عملي','الانتقال إلى المصحف']].map((x,i)=>`<div class="action-tile"><span class="ico">${x[0]===null?ic('book'):`<i class="dot" style="background:${TJ[x[0]]}"></i>`}</span><b>${x[1]}</b><small>${x[2]}</small></div>`).join('')}</div><button class="btn wide" id="tajgo">تطبيق على صفحات المصحف</button>`;$('#tajgo').onclick=()=>go('quran')}
 function plan(){const goal=LS.get('goal',2),days=LS.get('planDays',30),pages=604,per=Math.ceil(pages/days),done=Object.values(LS.get('log',{})).reduce((n,x)=>n+(x.p||[]).length,0);app.innerHTML=`${pageTitle('خطة ختم القرآن','خطتك الشخصية')}
  <div class="card"><div class="row"><b>هدفك اليومي</b><b>${ar(goal)} صفحة</b></div><input id="pggoal" type="range" min="1" max="30" value="${goal}"><div class="mu">عدّل عدد الصفحات بما يناسب وقتك.</div></div>
@@ -1003,14 +1003,16 @@ function prayer(){
  $('#prfetch').onclick=load;
  if(coords||city)load();
 }
-function sources(){app.innerHTML=`${pageTitle('المصادر والمراجع','شفافية المحتوى')}
- <div class="note">هذه صفحة جرد للمصادر الموجودة أو المقترحة. لا نعرض مادة على أنها موثقة بالكامل قبل التحقق من مصدرها وإصدارها وترخيصها.</div>
- <div class="source-row"><div class="source-mark">${ic('book')}</div><div><b>بيانات القرآن</b><div class="mu">ملفات quran.json وqcf_pages.json وmushaf_pages.json مرفقة بالمشروع. يلزم تثبيت اسم المصدر والإصدار والرواية والترخيص من ملف التوريد قبل النشر.</div><span class="tag">التحقق مطلوب</span><div class="mu" style="margin-top:6px">مراجع خارجية للمقارنة والتحقق:</div><a href="https://tanzil.net/" target="_blank" rel="noopener">Tanzil – تنزيل</a> · <a href="https://quran.com/" target="_blank" rel="noopener">Quran.com</a></div></div>
- <div class="source-row"><div class="source-mark">${ic('adhkar')}</div><div><b>الأذكار</b><div class="mu">بيانات الملف تشير إلى حصن المسلم (hisnmuslim.com). ينبغي مطابقة النصوص والطبعة وبيانات التخريج.</div><span class="tag">مصدر مذكور بالبيانات</span></div></div>
- <div class="source-row"><div class="source-mark">${ic('page')}</div><div><b>التفسير</b><div class="mu">ملف tafsir_map.json موجود، لكن بيانات المؤلف والطبعة والترخيص غير مرفقة في المشروع الحالي.</div><span class="tag">التحقق مطلوب</span></div></div>
- <div class="source-row"><div class="source-mark">${ic('audio')}</div><div><b>التلاوات</b><div class="mu">توجد روابط تشغيل وتنزيل من EveryAyah وبعض بيانات القراء. يجب مراجعة شروط الاستخدام لكل قارئ ومصدر قبل إعادة التوزيع.</div><span class="tag">شروط الاستخدام مطلوبة</span></div></div>
- <div class="source-row"><div class="source-mark">${ic('mosque')}</div><div><b>مواقيت الصلاة</b><div class="mu">تُجلب عند الطلب من خدمة AlAdhan وفق المدينة وطريقة الحساب التي يحددها المستخدم؛ وقد تختلف عن توقيت المسجد المحلي.</div><a href="https://aladhan.com/prayer-times-api" target="_blank" rel="noopener">توثيق واجهة المواقيت</a></div></div>
- <div class="source-row"><div class="source-mark">${ic('library')}</div><div><b>الحديث</b><div class="mu">لا توجد قاعدة أحاديث محلية موثقة ضمن الملفات الحالية. البحث يحيل إلى الموسوعة الحديثية للدرر السنية.</div><a href="https://dorar.net/hadith" target="_blank" rel="noopener">الموسوعة الحديثية</a></div></div>`}
+function sources(){app.innerHTML=`${pageTitle('المصادر والمراجع','مصادر النصوص والرسم والقراءات والتجويد')}
+ <div class="note">النص القرآني لا يُنشأ ولا يُصحَّح يدويًا داخل الواجهة. يُعرض كما ورد في ملف المصدر، وأي اختلاف يُراجع على نسخة موثقة قبل النشر.</div>
+ <div class="source-row"><div class="source-mark">${ic('book')}</div><div><b>نص القرآن — رواية حفص عن عاصم</b><div class="mu">النص العثماني المرفق في <code>data/quran.json</code>، وبيانات تقسيم الصفحات والكلمات في <code>data/mushaf_pages.json</code>. المصدر المعتمد للنسخة الحالية: مشروع تنزيل Tanzil، النص العثماني إصدار 1.1. يُنقل حرفيًا دون حذف أو إضافة، مع إبقاء إشعار الحقوق والرابط.</div><a href="https://tanzil.net/pub/download/index.php" target="_blank" rel="noopener">تنزيل النص من مشروع تنزيل</a> · <a href="https://tanzil.net/docs/text_updates" target="_blank" rel="noopener">سجل تحديثات النص</a><div class="mu" style="margin-top:6px">الرسم المعروض افتراضيًا: حفص عن عاصم؛ لا تُمزج كلمات رواية أخرى داخل النص نفسه.</div></div></div>
+ <div class="source-row"><div class="source-mark">${ic('book')}</div><div><b>خط المصحف وضبط العلامات</b><div class="mu">آية اليوم تستخدم خط Uthmanic Hafs من مجمع الملك فهد عبر CDN الخاص بـ Quran Foundation، مع Amiri Quran كخط احتياطي. صفحات المصحف الأساسية تستخدم خطوط QCF V4 المخصصة للتجويد، وتُحمّل صفحةً بصفحة. مرجع الخط الرسمي من المجمع وشرح تكامل الخطوط من Quran Foundation موضحان أدناه.</div><a href="https://qurancomplex.gov.sa/fonts/hafs" target="_blank" rel="noopener">خط حفص — مجمع الملك فهد</a> · <a href="https://api-docs.quran.foundation/docs/tutorials/fonts/font-rendering/" target="_blank" rel="noopener">توثيق خطوط QPC وQCF V4</a></div></div>
+ <div class="source-row"><div class="source-mark">${ic('audio')}</div><div><b>القراءات والروايات والتلاوات</b><div class="mu">المصحف النصي في هذا الإصدار برواية حفص. بيانات القراء في <code>data/reciters.json</code> تتضمن اسم الرواية لكل تسجيل، ومنها حفص وورش وقالون والدوري. اختيار قارئ برواية أخرى يغيّر التلاوة الصوتية فقط ولا يغيّر نص المصحف المعروض. لن نضيف نص رواية أخرى إلا بملفها المعتمد وخطها وبياناتها المستقلة.</div><a href="https://qurancomplex.gov.sa/fonts?tab=readings" target="_blank" rel="noopener">روايات وقراءات مجمع الملك فهد</a></div></div>
+ <div class="source-row"><div class="source-mark">${ic('shield')}</div><div><b>التجويد والتلوين</b><div class="mu">صفحات المصحف الأساسية تستخدم QCF V4 Tajweed من بنية Quran Foundation، وهي خطوط صفحات مخصصة لتلوين أحكام التجويد. عند تعذر تحميل خط الصفحة يعرض التطبيق النص الاحتياطي دون ألوان تجويد غير موثقة. ملف <code>data/tajweed_words.json</code> محفوظ للتدقيق ولا يُستخدم لتلوين النص حاليًا لعدم وجود سجل مصدر/طبعة واعتماد مراجعة مستقل في الحزمة. ألوان التجويد طبقة تعليمية اختيارية ولا تعدّل نص الآية.</div><a href="https://api-docs.quran.foundation/docs/tutorials/fonts/font-rendering/" target="_blank" rel="noopener">شرح QCF V4 Tajweed — Quran Foundation</a> · <a href="https://quran.com/ash-sharh/6" target="_blank" rel="noopener">مراجعة الآية 94:6 على Quran.com</a></div></div>
+ <div class="source-row"><div class="source-mark">${ic('library')}</div><div><b>التفسير</b><div class="mu">ملف <code>tafsir_map.json</code> موجود، لكن بيانات المؤلف والطبعة والترخيص غير مرفقة بصورة كافية؛ لا ننسبه إلى كتاب بعينه قبل استكمال التوثيق.</div><span class="tag">يحتاج استكمال بيانات المصدر</span></div></div>
+ <div class="source-row"><div class="source-mark">${ic('adhkar')}</div><div><b>الأذكار</b><div class="mu">بيانات الملف تشير إلى حصن المسلم؛ يلزم مطابقة الطبعة والتخريج قبل اعتماد جميع العناصر.</div><span class="tag">مراجعة المصدر والتخريج</span></div></div>
+ <div class="source-row"><div class="source-mark">${ic('mosque')}</div><div><b>مواقيت الصلاة</b><div class="mu">تُجلب عند الطلب من خدمة AlAdhan وفق المدينة وطريقة الحساب التي يحددها المستخدم.</div><a href="https://aladhan.com/prayer-times-api" target="_blank" rel="noopener">توثيق واجهة المواقيت</a></div></div>
+ <div class="source-row"><div class="source-mark">${ic('library')}</div><div><b>الحديث</b><div class="mu">لا توجد قاعدة أحاديث محلية موثقة ضمن الملفات الحالية؛ البحث يحيل إلى الموسوعة الحديثية.</div><a href="https://dorar.net/hadith" target="_blank" rel="noopener">الموسوعة الحديثية — الدرر السنية</a></div></div>`}
 
 const R_={home,quran,audio,adhkar,tasbeeh,qibla,prayer,stats,more,settings,groups,library,search,hadith,tafsirlib,tajweed,plan,ramadan,downloads,bookmarks,notifications,profile,sources};
 (async()=>{
