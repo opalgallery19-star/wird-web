@@ -228,7 +228,7 @@ body.qfocus .mtools{bottom:12px!important}
 /* نص المصحف الاحتياطي/الوضع الداكن: لون صريح عالي التباين */
 .mpage.text-page{font-family:Q,serif!important;color:var(--ink)!important}
 .mpage.text-page .mline span{color:var(--ink)!important}
-:root[data-theme=dark] .mpage.text-page,:root[data-theme=dark] .mpage.text-page .mline span{color:#F7F0DE!important;text-shadow:0 0 0.01px #F7F0DE}
+:root[data-theme=dark] .mpage.text-page,:root[data-theme=dark] .mpage.text-page .mline span{color:#FBF4E2!important;text-shadow:0 0 0.01px #FBF4E2}
 :root[data-theme=dark] .mpage.text-page{font-family:Q,serif!important}
 .mline{flex:1;display:flex;direction:rtl;justify-content:space-between;align-items:center;white-space:nowrap;min-height:0;cursor:pointer}
 .mline span{display:inline-block}
@@ -374,11 +374,11 @@ body.hm .home-shell{display:flex;flex-direction:column;gap:14px;padding-bottom:1
 .home-masthead{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;gap:8px;margin:0 -14px;padding:14px 16px 13px;background:#123C32;color:#fff;border-radius:0 0 26px 26px}
 .home-brand{text-align:center;display:flex;flex-direction:column;line-height:1.25}
 .home-brand b{font:700 35px/1.2 H,serif;color:#E8D6A8}
-.home-brand small{font-size:11px;color:#F5EBD5;opacity:.9;margin-top:3px}
-.home-head-icon{width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#F5EBD5;display:grid;place-items:center}
+.home-brand small{font-size:11px;color:#FBF4E2;opacity:.9;margin-top:3px}
+.home-head-icon{width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#FBF4E2;display:grid;place-items:center}
 .home-head-icon svg{width:21px;height:21px}
 .home-date{text-align:center;color:var(--mu);font-size:12px;margin-top:-8px}
-.home-prayer{padding:13px 12px 10px;border:1px solid #E9DFC8;background:linear-gradient(135deg,#FFFDF7,#F7F0DF);color:#17392F;box-shadow:0 5px 16px rgba(18,60,50,.07)}
+.home-prayer{padding:13px 12px 10px;border:1px solid #E9DFC8;background:linear-gradient(135deg,#FBF4E2,#F7F0DF);color:#123C32;box-shadow:0 5px 16px rgba(18,60,50,.07)}
 .home-section-title{display:flex;justify-content:center;align-items:center;gap:9px;font-size:15px;margin-bottom:9px}
 .home-section-title svg{color:#B68A3F;width:22px;height:22px}
 .home-prayer-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
@@ -387,22 +387,22 @@ body.hm .home-shell{display:flex;flex-direction:column;gap:14px;padding-bottom:1
 .home-prayer-grid>div.now{background:#123C32;color:#fff}
 .home-prayer-grid>div.now b{color:#fff}
 .home-prayer-location{display:none}
-.home-continue{display:flex;align-items:center;gap:13px;min-height:130px;padding:14px;border-radius:22px;border:1px solid #CAD8C8;background:linear-gradient(115deg,#E8F0E6,#FBF5E6);box-shadow:0 5px 16px rgba(18,60,50,.07);cursor:pointer;color:#17392F}
+.home-continue{display:flex;align-items:center;gap:13px;min-height:130px;padding:14px;border-radius:22px;border:1px solid #CAD8C8;background:linear-gradient(115deg,#E8F0E6,#FBF5E6);box-shadow:0 5px 16px rgba(18,60,50,.07);cursor:pointer;color:#123C32}
 .home-quran-art{width:104px;height:100px;flex:none;display:grid;place-items:center;border-radius:17px;background:radial-gradient(circle at 50% 40%,#FFF9E7 0 27%,transparent 28%),linear-gradient(145deg,#D5E4D0,#A8BEA0);color:#175140}
 .home-quran-art svg{width:64px;height:64px;stroke-width:1.15}
 .home-continue-copy{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:3px}
 .home-eyebrow{font-size:12px;color:#7B683D}
 .home-continue-copy>b{font:700 20px/1.4 H,serif;color:#123C32}
 .home-continue-copy small{font-size:11px;color:#52645A}
-.home-continue-copy .btn{min-height:36px;margin-top:5px;padding:5px 14px;font-size:12px;background:#176344;color:#fff}
+.home-continue-copy .btn{min-height:36px;margin-top:5px;padding:5px 14px;font-size:12px;background:#123C32;color:#fff}
 .home-continue-copy .btn svg{width:16px;height:16px;vertical-align:middle}
 .home-feature-section{display:flex;flex-direction:column;gap:9px}
 .home-section-heading{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--head);font:700 17px/1.5 H,serif}
 .home-section-heading span{height:1px;flex:1;background:linear-gradient(90deg,transparent,#C6A15B)}
 .home-section-heading span:last-child{transform:scaleX(-1)}
 .home-feature-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.home-feature{display:flex;min-width:0;min-height:86px;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid #EEE2CE;border-radius:17px;background:linear-gradient(145deg,#FFF9EE,#F5E8D5);color:#17392F;padding:8px 3px}
-.home-feature i{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:rgba(255,255,255,.55);color:#176344;font-style:normal}
+.home-feature{display:flex;min-width:0;min-height:86px;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid #EEE2CE;border-radius:17px;background:linear-gradient(145deg,#FFF9EE,#F5E8D5);color:#123C32;padding:8px 3px}
+.home-feature i{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:rgba(255,255,255,.55);color:#123C32;font-style:normal}
 .home-feature i svg{width:25px;height:25px}
 .home-feature b{font-size:11px;font-weight:700;white-space:nowrap}
 .home-more-grid .home-feature{min-height:78px;background:linear-gradient(145deg,#F5F0E7,#E7EEE6)}
@@ -416,9 +416,9 @@ body.hm .home-shell{display:flex;flex-direction:column;gap:14px;padding-bottom:1
 .home-dua-note{text-align:center;color:var(--mu);font:400 13px/1.8 H,serif;padding:4px 0 2px}
 .plan-promise{padding:11px 13px;margin:2px 0 12px;border-radius:14px;background:#F5EBD7;color:#315744;font-weight:700;text-align:center;font-size:14px}
 .dua-prompt-backdrop{position:fixed;inset:0;z-index:200;background:rgba(8,25,19,.58);display:grid;place-items:center;padding:22px;backdrop-filter:blur(4px)}
-.dua-prompt{width:min(100%,360px);position:relative;border:1px solid #C6A15B;border-radius:26px;background:linear-gradient(145deg,#FFFCF4,#F4E8D2);color:#17392F;padding:27px 22px 22px;text-align:center;box-shadow:0 20px 70px rgba(0,0,0,.25)}
+.dua-prompt{width:min(100%,360px);position:relative;border:1px solid #C6A15B;border-radius:26px;background:linear-gradient(145deg,#FFFCF4,#F4E8D2);color:#123C32;padding:27px 22px 22px;text-align:center;box-shadow:0 20px 70px rgba(0,0,0,.25)}
 .dua-prompt-close{position:absolute;left:13px;top:10px;border:0;background:none;color:#65766B;font-size:27px}
-.dua-prompt-mark{width:58px;height:58px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:#E4EFE4;color:#176344}
+.dua-prompt-mark{width:58px;height:58px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:#E4EFE4;color:#123C32}
 .dua-prompt-mark svg{width:27px;height:27px}
 .dua-prompt h2{font:700 24px/1.5 H,serif;margin:5px 0 8px;color:#123C32}
 .dua-prompt p{font-size:14px;line-height:2;color:#59685D;margin:0 0 18px}
@@ -436,13 +436,13 @@ body.authgate #app>.card.grow,body.authgate #app>.note,body.authgate #loggedPane
 /* ===== شاشة تسجيل الدخول (ورد) ===== */
 /* كل المقاسات نسبية لعرض 390: --u = عرض الشاشة ÷ 390 */
 #loginGate .ls{--w:calc(min(100vw,430px)/390);--u:min(var(--w),calc(100dvh/844));position:relative;width:100%;max-width:430px;margin:0 auto;min-height:100vh;min-height:100dvh;overflow:hidden;
-  background:linear-gradient(180deg,#FDF4DC 0%,#FBF0D3 38%,#F8EACB 72%,#F5E4C1 100%)}
+  background:linear-gradient(180deg,#FDF4DC 0%,#FBF0D3 38%,#F8EACB 72%,#FBF4E2 100%)}
 #loginGate .ls img{display:block;position:absolute;pointer-events:none;user-select:none}
 #loginGate .ls .lg-abs{position:absolute}
 
 /* الخلفية */
 #loginGate .ls .lg-mosque{left:0;width:100%;bottom:calc(-25*var(--w));opacity:.36}
-#loginGate .ls .lg-rail{top:calc(166*var(--w));bottom:0;width:calc(2*var(--w));background:#E8C588}
+#loginGate .ls .lg-rail{top:calc(166*var(--w));bottom:0;width:calc(2*var(--w));background:#C6A15B}
 #loginGate .ls .lg-rail.lg-r{left:calc(12*var(--w))}
 #loginGate .ls .lg-rail.lg-l{left:calc(378*var(--w) - 2*var(--w))}
 #loginGate .ls .lg-arch{top:0;left:0;width:100%;height:auto}
@@ -454,32 +454,32 @@ body.authgate #app>.card.grow,body.authgate #app>.note,body.authgate #loggedPane
 /* الشعار والعناوين */
 #loginGate .ls .lg-sprig{top:calc(184*var(--u));left:50%;transform:translateX(-50%);width:calc(130*var(--u))}
 #loginGate .ls .lg-word{top:calc(278*var(--u));left:50%;transform:translateX(-50%);width:calc(138*var(--u))}
-#loginGate .ls h1{position:absolute;top:calc(372*var(--u));left:0;right:0;text-align:center;font-weight:700;font-size:calc(24*var(--u));line-height:calc(34*var(--u));color:#0B3B22}
+#loginGate .ls h1{position:absolute;top:calc(372*var(--u));left:0;right:0;text-align:center;font-weight:700;font-size:calc(24*var(--u));line-height:calc(34*var(--u));color:#123C32}
 #loginGate .ls .lg-sub{position:absolute;top:calc(407*var(--u));left:0;right:0;text-align:center;font-weight:500;font-size:calc(12*var(--u));line-height:calc(18*var(--u));color:#7A7A5E}
 
 /* الحقول */
-#loginGate .ls .lg-field{position:absolute;left:calc(30*var(--u));width:calc(330*var(--u));height:calc(52*var(--u));border-radius:calc(14*var(--u));background:#FFFDF6;border:1px solid #E7D6AC}
+#loginGate .ls .lg-field{position:absolute;left:calc(30*var(--u));width:calc(330*var(--u));height:calc(52*var(--u));border-radius:calc(14*var(--u));background:#FBF4E2;border:1px solid #C6A15B}
 #loginGate .ls .lg-f1{top:calc(438*var(--u))}
 #loginGate .ls .lg-f2{top:calc(498*var(--u))}
-#loginGate .ls .lg-field input{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;outline:0;font:400 calc(14*var(--u))/1 M,system-ui,sans-serif;color:#0B3B22;text-align:right;border-radius:inherit;padding-right:calc(18*var(--u))}
+#loginGate .ls .lg-field input{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;outline:0;font:400 calc(14*var(--u))/1 M,system-ui,sans-serif;color:#123C32;text-align:right;border-radius:inherit;padding-right:calc(18*var(--u))}
 #loginGate .ls .lg-f1 input{padding-left:calc(46*var(--u))}
 #loginGate .ls .lg-f2 input{padding-left:calc(76*var(--u))}
 #loginGate .ls .lg-field input::placeholder{color:#A9A488;opacity:1}
 #loginGate .ls .lg-field:focus-within{border-color:#C9A961;box-shadow:0 0 0 calc(2*var(--u)) rgba(232,197,136,.35)}
-#loginGate .ls .lg-ico{position:absolute;top:50%;width:calc(18*var(--u));height:calc(18*var(--u));transform:translateY(-50%);fill:none;stroke:#0E3F26;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
+#loginGate .ls .lg-ico{position:absolute;top:50%;width:calc(18*var(--u));height:calc(18*var(--u));transform:translateY(-50%);fill:none;stroke:#123C32;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
 #loginGate .ls .lg-ico.lg-i1{left:calc(14*var(--u))}
 #loginGate .ls .lg-eye{position:absolute;top:50%;left:calc(44*var(--u));width:calc(30*var(--u));height:calc(30*var(--u));transform:translateY(-50%);border:0;background:none;display:grid;place-items:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
 #loginGate .ls .lg-eye .lg-ico{position:static;transform:none}
 
 /* الأزرار */
 #loginGate .ls .lg-btn{position:absolute;left:calc(30*var(--u));width:calc(330*var(--u));height:calc(52*var(--u));border-radius:999px;border:0;cursor:pointer;font-family:M,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-#loginGate .ls .lg-go{top:calc(564*var(--u));background:#0E3F26;color:#F7EFD8;font-size:calc(15.5*var(--u));font-weight:600}
+#loginGate .ls .lg-go{top:calc(564*var(--u));background:#123C32;color:#FBF4E2;font-size:calc(15.5*var(--u));font-weight:600}
 #loginGate .ls .lg-go:active{transform:scale(.99)}
 #loginGate .ls .lg-or{position:absolute;top:calc(634*var(--u));left:calc(30*var(--u));width:calc(330*var(--u));height:calc(18*var(--u));display:flex;align-items:center;gap:calc(12*var(--u));font-size:calc(12*var(--u));line-height:calc(18*var(--u));color:#8B8567;font-weight:400}
 #loginGate .ls .lg-or::before,#loginGate .ls .lg-or::after{content:"";flex:1;height:1px}
-#loginGate .ls .lg-or::before{background:linear-gradient(to left,rgba(232,197,136,0),#E8C588)}
-#loginGate .ls .lg-or::after{background:linear-gradient(to right,rgba(232,197,136,0),#E8C588)}
-#loginGate .ls .lg-gg{top:calc(656*var(--u));background:#FFFDF7;border:1px solid #E7D6AC;color:#1F3A2C;font-size:calc(14*var(--u));font-weight:600;display:flex;align-items:center;justify-content:center;gap:calc(10*var(--u))}
+#loginGate .ls .lg-or::before{background:linear-gradient(to left,rgba(232,197,136,0),#C6A15B)}
+#loginGate .ls .lg-or::after{background:linear-gradient(to right,rgba(232,197,136,0),#C6A15B)}
+#loginGate .ls .lg-gg{top:calc(656*var(--u));background:#FBF4E2;border:1px solid #C6A15B;color:#1F3A2C;font-size:calc(14*var(--u));font-weight:600;display:flex;align-items:center;justify-content:center;gap:calc(10*var(--u))}
 #loginGate .ls .lg-gg img{position:static;width:calc(20*var(--u));height:calc(20*var(--u))}
 
 /* الفوتر */
@@ -487,10 +487,10 @@ body.authgate #app>.card.grow,body.authgate #app>.note,body.authgate #loggedPane
 #loginGate .ls .lg-foot button{border:0;background:none;padding:0;font:700 calc(13*var(--u))/calc(20*var(--u)) M,system-ui,sans-serif;color:#0E5C3A;cursor:pointer}
 
 #loginGate .lg-forgot{position:absolute;top:calc(760*var(--u));left:0;right:0;margin:0 auto;width:max-content;border:0;background:none;padding:0;font:500 calc(12*var(--u))/calc(18*var(--u)) M,system-ui,sans-serif;color:#7A7A5E;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-#loginGate{position:fixed;inset:0;z-index:9000;background:#F5E4C1;overflow:auto;direction:rtl}
+#loginGate{position:fixed;inset:0;z-index:9000;background:#FBF4E2;overflow:auto;direction:rtl}
 #loginGate *{box-sizing:border-box}
 #loginGate h1,#loginGate p,#loginGate button,#loginGate input{margin:0}
-.wtoast{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:10000;max-width:min(92vw,400px);padding:12px 18px;border-radius:14px;background:#0E3F26;color:#F7EFD8;border:1px solid #E8C588;font:500 14px/1.6 M,system-ui,sans-serif;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.22);animation:wt .25s ease}
+.wtoast{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:10000;max-width:min(92vw,400px);padding:12px 18px;border-radius:14px;background:#123C32;color:#FBF4E2;border:1px solid #C6A15B;font:500 14px/1.6 M,system-ui,sans-serif;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.22);animation:wt .25s ease}
 .wtoast.err{background:#7A1F1F;border-color:#E8B4B4;color:#FFECEC}
 @keyframes wt{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
 
@@ -502,18 +502,18 @@ body.authgate #app>.card.grow,body.authgate #app>.note,body.authgate #loggedPane
 .ayah-end:before,.ayah-end:after{content:"";position:absolute;inset:2px;border:1px solid currentColor;border-radius:50%;z-index:-1}
 .ayah-end:after{inset:-1px;border-radius:38%;transform:rotate(45deg);opacity:.65}
 .ayah-end span{display:block;padding:0 .12em;font-size:.9em}
-:root[data-theme=dark] .ayah-end{color:#F7F0DE}
+:root[data-theme=dark] .ayah-end{color:#FBF4E2}
 
 /* بطاقة دعاء مصمم وِرد — مستقلة عن تذكيرات الأذكار */
-.home-dua-banner{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid #D9C58F;border-radius:17px;background:linear-gradient(110deg,#FFFDF6,#F3E9D1);color:#17392F;box-shadow:0 4px 13px rgba(18,60,50,.06)}
-.home-dua-icon{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;background:#E4EFE4;color:#176344}
+.home-dua-banner{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid #C6A15B;border-radius:17px;background:linear-gradient(110deg,#FBF4E2,#F3E9D1);color:#123C32;box-shadow:0 4px 13px rgba(18,60,50,.06)}
+.home-dua-icon{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;background:#E4EFE4;color:#123C32}
 .home-dua-icon svg{width:18px;height:18px}
 .home-dua-copy{flex:1;min-width:0;font:600 12px/1.9 H,serif}
 .home-dua-button{flex:0 0 auto;border:1px solid #1D6B50;border-radius:11px;padding:8px 11px;background:#1D5B43;color:#fff;font:600 11px M,sans-serif;cursor:pointer}
 .home-dua-button:disabled{opacity:.7;cursor:default}
-.home-dua-button.is-done{background:#E4EFE4;color:#176344;border-color:#B9D0BD}
+.home-dua-button.is-done{background:#E4EFE4;color:#123C32;border-color:#B9D0BD}
 :root[data-theme=dark] .home-dua-banner{background:linear-gradient(110deg,#1B2D25,#26382D);color:#F3EBDD;border-color:#78683F}
-:root[data-theme=dark] .home-dua-icon{background:#30483A;color:#D9C58F}
+:root[data-theme=dark] .home-dua-icon{background:#30483A;color:#C6A15B}
 @media(max-width:390px){.home-dua-banner{gap:7px;padding:9px}.home-dua-copy{font-size:11px}.home-dua-button{padding:7px 8px;font-size:10px}}
 
 /* تجهيز خط حفص العثماني محليًا */
@@ -536,3 +536,8 @@ body.authgate #app>.card.grow,body.authgate #app>.note,body.authgate #loggedPane
 .mpage.qpc-page{font-family:QuranUthmani,serif!important;font-kerning:none;color:var(--ink)}
 .mpage.qpc-page .mline span{font-family:inherit}
 .mpage.qpc-page .mline i{font-style:normal;font-weight:inherit}
+
+/* Welcome checklist: clear completed state, using the shared Wird palette. */
+.step-state.is-complete{color:var(--bar)}
+.welcome-step .btn{background:var(--btn);color:var(--btn-tx);border-color:var(--gold)}
+.welcome-step .btn.l{background:var(--warm);color:var(--head)}

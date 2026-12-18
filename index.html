@@ -995,25 +995,41 @@ async function saveCoordinates(coords){if(!coords)return;LS.set('wirdCoords',{la
 let deferredInstallPrompt=null;
 addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;});
 addEventListener('appinstalled',()=>{LS.set('wirdInstallDone',true);refreshWelcomeChecks()});
+function welcomeStepState(){
+ const locationSaved=!!LS.get('wirdCoords',null);
+ const installed=!!(LS.get('wirdInstallDone',false)||window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone);
+ if(locationSaved)LS.set('wirdLocationDone',true);
+ if(installed)LS.set('wirdInstallDone',true);
+ return [LS.get('wirdPushDone',false),locationSaved||LS.get('wirdLocationDone',false),installed];
+}
 function refreshWelcomeChecks(){
- const checks=[['wcNotif',LS.get('wirdPushDone',false)],['wcLocation',LS.get('wirdLocationDone',!!LS.get('wirdCoords',null))],['wcInstall',LS.get('wirdInstallDone',false)]];
- checks.forEach(([id,done])=>{const el=document.getElementById(id);if(el)el.textContent=done?'✓ مكتمل':'لم يكتمل بعد'});
- const status=document.getElementById('welcomeStatus');if(status)status.textContent='اكتملت '+ar(checks.filter(x=>x[1]).length)+' من ٣ خطوات';
+ const checks=welcomeStepState();
+ const ids=['wcNotif','wcLocation','wcInstall'];
+ checks.forEach((done,i)=>{const el=document.getElementById(ids[i]);if(el){el.textContent=done?'✓ مكتمل':'لم يكتمل بعد';el.classList.toggle('is-complete',!!done)}});
+ const status=document.getElementById('welcomeStatus');
+ if(status)status.textContent='اكتملت '+ar(checks.filter(Boolean).length)+' من ٣ خطوات';
+ return checks;
 }
 function showWelcomeWizard(){
- if(LS.get('wirdWelcomeDismissed',false)||document.getElementById('welcomeOverlay'))return;
+ const checks=welcomeStepState();
+ if(checks.every(Boolean)||document.getElementById('welcomeOverlay'))return;
+ const day=today();
+ if(LS.get('wirdWelcomeLastShown','')===day)return;
+ LS.set('wirdWelcomeLastShown',day);
  const overlay=document.createElement('div');overlay.id='welcomeOverlay';overlay.className='welcome-overlay';
- overlay.innerHTML=`<section class="welcome-panel" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle"><div class="welcome-top"><div><div class="eyebrow">أهلًا بك في ورد</div><h2 id="welcomeTitle">خلّي ورد أقرب ليومك</h2><p class="mu">ثلاث خطوات لتجهيز التنبيهات والموقع والتثبيت.</p></div><button class="btn l" id="welcomeLater">لاحقًا</button></div>
- <div class="welcome-step"><div class="row"><b>١. تفعيل الإشعارات</b><span class="step-state" id="wcNotif">لم يكتمل بعد</span></div><p class="mu">لتصلك مواقيت الصلاة وتذكير الورد حتى عندما يكون الموقع مغلقًا. على iPhone وiPad ثبّت التطبيق أولًا إذا طلب النظام ذلك.</p><button class="btn wide" id="welcomePush">تفعيل الإشعارات</button></div>
- <div class="welcome-step"><div class="row"><b>٢. تحديد موقعك</b><span class="step-state" id="wcLocation">لم يكتمل بعد</span></div><p class="mu">استخدم موقعك الحالي أو حرّك العلامة إلى المكان الصحيح.</p><div id="welcomeMap" class="location-map"></div><div class="row" style="margin-top:8px"><button class="btn l" id="welcomeLocate">موقعي الحالي</button><button class="btn" id="welcomeSaveLocation">حفظ الموقع</button></div><div id="welcomeMapStatus" class="mu" style="margin-top:6px">اضغط على الخريطة لتحديد مكانك.</div></div>
- <div class="welcome-step"><div class="row"><b>٣. تثبيت ورد على جهازك</b><span class="step-state" id="wcInstall">لم يكتمل بعد</span></div><p class="mu">على iPhone وiPad يلزم تثبيت الموقع على الشاشة الرئيسية لاستخدام Web Push.</p><button class="btn wide" id="welcomeInstall">تثبيت ورد</button><div id="welcomeInstallHelp" class="mu" style="margin-top:7px"></div></div>
+ overlay.innerHTML=`<section class="welcome-panel" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle"><div class="welcome-top"><div><div class="eyebrow">أهلًا بك في ورد</div><h2 id="welcomeTitle">خلّي ورد أقرب ليومك</h2><p class="mu">أكمل الخطوات الثلاث لتجهيز ورد على جهازك. ستظهر الخطوات غير المكتملة مرة يوميًا عند فتح التطبيق.</p></div><button class="btn l" id="welcomeLater">لاحقًا</button></div>
+ <div class="welcome-step"><div class="row"><b>١. تفعيل الإشعارات</b><span class="step-state" id="wcNotif">لم يكتمل بعد</span></div><p class="mu">لتصلك التذكيرات حتى عندما يكون ورد مغلقًا، إذا كان جهازك يدعم Web Push.</p><button class="btn wide" id="welcomePush">${("Notification"in window&&Notification.permission==="granted")?"إكمال إعداد الإشعارات":"تفعيل الإشعارات"}</button></div>
+ <div class="welcome-step"><div class="row"><b>٢. تفعيل الموقع الجغرافي</b><span class="step-state" id="wcLocation">لم يكتمل بعد</span></div><p class="mu">اسمح للموقع بتحديد موقعك أو اختره يدويًا على الخريطة، ثم احفظه.</p><div id="welcomeMap" class="location-map"></div><div class="row" style="margin-top:8px"><button class="btn l" id="welcomeLocate">موقعي الحالي</button><button class="btn" id="welcomeSaveLocation">حفظ الموقع</button></div><div id="welcomeMapStatus" class="mu" style="margin-top:6px">اضغط على الخريطة لتحديد مكانك.</div></div>
+ <div class="welcome-step"><div class="row"><b>٣. تثبيت التطبيق على جهازك</b><span class="step-state" id="wcInstall">لم يكتمل بعد</span></div><p class="mu">ثبّت ورد للوصول إليه من سطح المكتب أو الشاشة الرئيسية.</p><button class="btn wide" id="welcomeInstall">تثبيت ورد</button><div id="welcomeInstallHelp" class="mu" style="margin-top:7px"></div></div>
  <div class="row welcome-footer"><span id="welcomeStatus" class="mu">٠ من ٣ خطوات مكتملة</span><button class="btn l" id="welcomeDone">إغلاق</button></div></section>`;
- document.body.appendChild(overlay);createLocationMap('welcomeMap',LS.get('wirdCoords',null));
- const dismiss=()=>{LS.set('wirdWelcomeDismissed',true);overlay.remove()};$('#welcomeLater').onclick=dismiss;$('#welcomeDone').onclick=dismiss;
- $('#welcomePush').onclick=async()=>{const b=$('#welcomePush');b.disabled=true;try{await enablePush();LS.set('wirdPushDone',true);$('#welcomeMapStatus').textContent='تم تفعيل الإشعارات.'}catch(e){alert(e.message)}finally{b.disabled=false;refreshWelcomeChecks()}};
+ document.body.appendChild(overlay);
+ createLocationMap('welcomeMap',LS.get('wirdCoords',null));
+ const dismiss=()=>{overlay.remove()};
+ $('#welcomeLater').onclick=dismiss;$('#welcomeDone').onclick=dismiss;
+ $('#welcomePush').onclick=async()=>{const b=$('#welcomePush');b.disabled=true;try{await enablePush();LS.set('wirdPushDone',true);$('#welcomeMapStatus').textContent='تم تفعيل إشعارات الجهاز بنجاح.'}catch(e){wirdToast(e.message,'err')}finally{b.disabled=false;refreshWelcomeChecks()}};
  $('#welcomeLocate').onclick=()=>locateOnMap('welcomeMap','welcomeMapStatus');
- $('#welcomeSaveLocation').onclick=async()=>{const c=WMAPS.welcomeMap?.getSelected();if(!c)return;await saveCoordinates(c);LS.set('wirdLocationDone',true);$('#welcomeMapStatus').textContent='تم حفظ موقعك: '+ar(c.lat)+', '+ar(c.lon);refreshWelcomeChecks()};
- $('#welcomeInstall').onclick=async()=>{const help=$('#welcomeInstallHelp');if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone){LS.set('wirdInstallDone',true);refreshWelcomeChecks();help.textContent='ورد مثبت بالفعل.';return}if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;if(choice?.outcome==='accepted'){LS.set('wirdInstallDone',true);help.textContent='تم قبول تثبيت ورد.'}else help.textContent='لم يتم التثبيت. يمكنك المحاولة مرة أخرى من قائمة المتصفح.';refreshWelcomeChecks();return}help.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)?'على Safari اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وبعدها افتح ورد من الأيقونة.':'افتح قائمة المتصفح ثم اختر «تثبيت ورد» أو «Install app» إذا ظهرت.'};
+ $('#welcomeSaveLocation').onclick=async()=>{const c=WMAPS.welcomeMap?.getSelected();if(!c){$('#welcomeMapStatus').textContent='حدد موقعك على الخريطة أولًا.';return}await saveCoordinates(c);LS.set('wirdLocationDone',true);$('#welcomeMapStatus').textContent='تم حفظ موقعك بنجاح.';refreshWelcomeChecks()};
+ $('#welcomeInstall').onclick=async()=>{const help=$('#welcomeInstallHelp');if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone){LS.set('wirdInstallDone',true);help.textContent='ورد مثبت بالفعل.';refreshWelcomeChecks();return}if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;if(choice?.outcome==='accepted'){LS.set('wirdInstallDone',true);help.textContent='تم قبول تثبيت ورد.'}else help.textContent='لم يتم التثبيت. يمكنك المحاولة مرة أخرى.';refreshWelcomeChecks();return}help.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)?'على Safari اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».':'افتح قائمة المتصفح ثم اختر «تثبيت ورد» أو «Install app» إذا ظهرت.'};
  refreshWelcomeChecks();
 }
 function prayer(){
