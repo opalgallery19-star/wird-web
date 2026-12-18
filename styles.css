@@ -373,9 +373,6 @@ body.mv #sheet{display:none!important}
 /* ---------- الصفحة الرئيسية الجديدة: مطابقة لمرجع ورد ---------- */
 body.hm #app{padding:0 14px 22px;gap:14px;background:var(--bg)}
 body.hm .home-shell{display:flex;flex-direction:column;gap:14px;padding-bottom:10px}
-.home-canva-hero{display:block;width:100%;max-width:100%;margin:0 auto;line-height:0;overflow:hidden;border-radius:0 0 22px 22px;background:#123C32;box-shadow:0 5px 18px rgba(18,60,50,.13)}
-.home-canva-hero img{display:block;width:100%;height:auto;aspect-ratio:9.8/17.42;object-fit:contain;object-position:center;}
-@media(min-width:600px){.home-canva-hero{max-width:410px;border-radius:22px;margin-top:12px}}
 .home-masthead{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;gap:8px;margin:0 -14px;padding:14px 16px 13px;background:#123C32;color:#fff;border-radius:0 0 26px 26px}
 .home-brand{text-align:center;display:flex;flex-direction:column;line-height:1.25}
 .home-brand b{font:700 35px/1.2 H,serif;color:#E8D6A8}
@@ -431,37 +428,3 @@ body.hm .home-shell{display:flex;flex-direction:column;gap:14px;padding-bottom:1
 .dua-prompt-actions .btn{min-height:44px}
 @media(max-width:360px){.home-feature-grid{gap:5px}.home-feature b{font-size:10px}.home-continue{gap:9px;padding:10px}.home-quran-art{width:82px;height:90px}}
 :root[data-theme=dark] .home-prayer,:root[data-theme=dark] .home-continue,:root[data-theme=dark] .home-feature{filter:brightness(.88)}
-
-/* ---------- أصول التصميم المرجعي ---------- */
-#splash{position:fixed;inset:0;z-index:1000;background:#F6EFD9 url(img/ref/splash.jpg) center center/100% 100% no-repeat;transition:opacity .35s ease}
-#splash.out{opacity:0;pointer-events:none}
-.home-quran-art{padding:0;overflow:hidden;background:#DCE6D2}
-.home-quran-art img{width:100%;height:100%;object-fit:cover;display:block}
-body.ad #app{background:#F6EFD9 url(img/ref/adhkar-bg.jpg) center bottom/cover no-repeat}
-.auth-hero{margin:-4px -4px 12px;border-radius:22px;overflow:hidden}
-.auth-hero img{display:block;width:100%;height:auto}
-.dua-prompt.morning .dome{display:block;width:112px;height:112px;margin:2px auto 6px;border-radius:50%;object-fit:cover;box-shadow:0 6px 18px rgba(18,60,50,.25)}
-nav{margin:0 10px calc(8px + env(safe-area-inset-bottom,0px));padding:8px 6px 6px;border-radius:26px;box-shadow:0 -2px 18px rgba(18,60,50,.14)}
-nav button.on i{background:#176344;color:#fff;width:50px;height:50px;border-radius:50%;margin-top:-18px;box-shadow:0 6px 14px rgba(23,99,68,.35)}
-@media(prefers-reduced-motion:reduce){#splash,#splash .sp-load i:after{transition:none;animation:none}}
-
-/* WIRD: صورة الافتتاح الأصلية فقط دون تكرار الشعار فوقها */
-#splash{display:block;z-index:1000;background:#F6EFD9 url(img/ref/splash.jpg) center center/100% 100% no-repeat}
-#splash.out{opacity:0;pointer-events:none}
-body.auth-locked #nav{display:none!important}
-body.auth-locked header,body.auth-locked #sheet{display:none}
-body.auth-locked #app{padding:0!important;gap:0!important;min-height:0!important;overflow-y:auto;background:#f5edcf}
-body.auth-locked #app>.hd{display:none!important}
-body.auth-locked .auth-screen{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;width:100%;min-height:100dvh;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));background:#f5edcf url('img/ref/login-background.webp') center center/100% 100% no-repeat;overflow-y:auto}
-body.auth-locked .auth-form-panel{box-sizing:border-box;width:min(88%,350px);max-height:76dvh;overflow-y:auto;margin:0; padding:16px 17px 18px;background:rgba(255,250,229,.94);border:1.5px solid #c6a15b;border-radius:23px;box-shadow:0 9px 28px rgba(31,67,39,.14);backdrop-filter:blur(1.5px);color:#173d2d}
-body.auth-locked .auth-form-panel .row{gap:8px!important;margin-bottom:10px!important}
-body.auth-locked .auth-form-panel label{display:block;margin:8px 0 4px;color:#52664c;font-size:13px}
-body.auth-locked .auth-form-panel input{min-height:44px;padding:10px 13px;background:rgba(255,255,248,.97);border:1px solid #ddc98f;border-radius:14px;color:#173d2d}
-body.auth-locked .auth-form-panel .btn{min-height:44px;padding:9px 13px;background:#145b39;color:#fff;border:1px solid #c6a15b}
-body.auth-locked .auth-form-panel .btn.l{background:#fff8df;color:#17452f}
-body.auth-locked .auth-form-panel .mu{color:#596b50;font-size:12px;line-height:1.7}
-body.auth-locked .auth-form-panel #authSubmit{margin-top:10px;min-height:48px}
-body.auth-locked .account-goal,body.auth-locked .auth-note{display:none!important}
-body.auth-locked #nav{display:none!important}
-body.auth-locked #app>.auth-screen{flex:1}
-@media(max-height:720px){body.auth-locked .auth-screen{align-items:flex-start;padding-top:12px;padding-bottom:12px}body.auth-locked .auth-form-panel{max-height:none}}

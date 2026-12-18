@@ -23,8 +23,6 @@ try{const savedTheme=JSON.parse(localStorage.getItem('th'));document.documentEle
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div id="splash" role="img" aria-label="شاشة افتتاح ورد"></div>
-
 <header><span>ورد</span><span id="st"></span></header>
 <main id="app">جارٍ التحميل…</main>
 <div id="sheet"></div>
@@ -90,13 +88,10 @@ const IC={home:'<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1
 sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',tsb:'<circle cx="12" cy="6" r="2.6"/><path d="M7 10a2.6 2.6 0 1 0 0 5M17 10a2.6 2.6 0 1 1 0 5M9.5 17a2.6 2.6 0 0 0 5 0"/>',library:'<path d="M5 4h4v16H5zM9 4h4v16H9zM14.5 5l3.8-1 3 15.5-3.8 1z"/>',mosque:'<path d="M4 20v-7h16v7M6 13c0-4 3-5 6-8 3 3 6 4 6 8M10 20v-3a2 2 0 0 1 4 0v3M3 20h18"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>',download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',star:'<path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.8 5.4-.7z"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',flame:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 1 1 2 2 2 3 2-2 2-5 2-8z"/>',pen:'<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',page:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',focus:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',loop:'<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2M19 4v5h-5M5 20v-5h5"/>',play:'<path d="M8 5l11 7-11 7z"/>',prev:'<path d="M9 6l6 6-6 6"/>',next:'<path d="M15 6l-6 6 6 6"/>',list:'<path d="M9 7h11M9 12h11M9 17h11M4 7h1M4 12h1M4 17h1"/>',moon:'<path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const num=v=>+String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-const tabs=[['home',ic('home'),'الرئيسية'],['library',ic('library'),'المكتبة'],['notifications',ic('bell'),'التنبيهات'],['more',ic('menu'),'المزيد']];const NAVOF={quran:'library',adhkar:'more',prayer:'notifications',library:'library',audio:'more',tasbeeh:'more',qibla:'more',settings:'more',stats:'more',search:'more',plan:'more',hadith:'more',sources:'more',downloads:'more',bookmarks:'more',notifications:'notifications',profile:'more',groups:'more',ramadan:'more',tajweed:'more',tafsirlib:'more'};
-let authReady=false,isAuthenticated=false;
-function setAuthGate(ok){authReady=true;isAuthenticated=!!ok;document.body.classList.toggle('auth-locked',!isAuthenticated);$('#nav').style.display=isAuthenticated?'flex':'none'}
-function showBrandThenHome(){const s=$('#splash');if(s){s.classList.remove('out');s.style.display='grid'}setTimeout(()=>{go('home');if(s){s.classList.add('out');setTimeout(()=>s.remove(),450)}},1050)}
+const tabs=[['more',ic('menu'),'المزيد'],['library',ic('library'),'المكتبة'],['home',ic('home'),'الرئيسية'],['notifications',ic('bell'),'التنبيهات']];const NAVOF={quran:'library',adhkar:'more',prayer:'notifications',library:'library',audio:'more',tasbeeh:'more',qibla:'more',settings:'more',stats:'more',search:'more',plan:'more',hadith:'more',sources:'more',downloads:'more',bookmarks:'more',notifications:'notifications',profile:'more',groups:'more',ramadan:'more',tajweed:'more',tafsirlib:'more'};
 $('#nav').innerHTML=tabs.map(t=>`<button data-t="${t[0]}"><i>${t[1]}</i>${t[2]}</button>`).join('');
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
-function go(t){if(authReady&&!isAuthenticated&&t!=='profile')t='profile';tab=t;view=null;if(t!=='quran')selectedMushafAyah=null;document.body.classList.remove('qfocus');app.onclick=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');document.body.classList.toggle('night',t==='tasbeeh'||t==='audio');document.body.classList.toggle('ad',t==='adhkar');document.querySelectorAll('.mtools,.mrail,.mushaf-panel').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}$('#sheet').style.display='none';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===(NAVOF[t]||t)));R_[t]();app.scrollTop=0}
+function go(t){tab=t;view=null;if(t!=='quran')selectedMushafAyah=null;document.body.classList.remove('qfocus');app.onclick=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');document.body.classList.toggle('night',t==='tasbeeh'||t==='audio');document.querySelectorAll('.mtools,.mrail,.mushaf-panel').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}$('#sheet').style.display='none';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===(NAVOF[t]||t)));R_[t]();app.scrollTop=0}
 const sname=s=>s.name.replace(/^سُورَةُ\s*/,'');
 
 /* ---------- المصحف ---------- */
@@ -184,12 +179,12 @@ async function mushaf(p){
   document.querySelectorAll('.mtools,.mrail,.mushaf-panel').forEach(x=>x.remove());
   app.classList.add('mv');document.body.classList.add('mv');
   const txt=LS.get('mtxt',false),dk=dark();
-  // عرض فوري من نص القرآن المحلي؛ لا انتظار لطلب شبكة أو خط خارجي.
-  app.innerHTML=`<div class="mwrap"><div class="msheet" id="msheet"></div></div>`;
+  app.innerHTML=`<div class="mwrap"><div class="msheet" id="msheet"><div class="mu" style="text-align:center;padding:30px 0">جارٍ تحميل الصفحة ${ar(p)}…</div></div></div>`;
+  // المصحف المحلي هو المصدر الأساسي دائمًا؛ لا ننتظر خطوط صفحات من الإنترنت.
+  // ملفات النص والصفحات والخطوط تُخزّن مسبقًا بواسطة Service Worker.
   const ok=false;
-  const fallbackLines=()=>Q.ayahs.filter(row=>row[2]===p).map(row=>row[4].split(/\\s+/).filter(Boolean).map(word=>[word,`${row[0]}:${row[1]}`]));
-  const pageLines=(FB&&FB[p])?FB[p]:fallbackLines();
-  if(!pageLines.length){app.innerHTML='<div class="card">تعذر عرض الصفحة من بيانات القرآن المحلية.</div>';app.classList.remove('mv');document.body.classList.remove('mv');return}
+  try{FB=FB||await j('data/mushaf_pages.json')}catch{}
+  if(!FB){app.innerHTML=`<div class="card"><b>تعذّر فتح بيانات المصحف المحفوظة.</b><div class="mu">اتصل بالإنترنت مرة واحدة لإكمال تجهيز النسخة الأوفلاين، ثم أعد فتح المصحف.</div><button class="btn" onclick="mushaf(${p})">إعادة المحاولة</button></div>`;app.classList.remove('mv');document.body.classList.remove('mv');return}
   const a0=Q.ayahs[Q.pageStart[p]]||[1,1,1,1],surah=a0[0],juz=a0[3];
   const sheet=$('#msheet');
   const body=(ok?QP[p]:null);
@@ -197,7 +192,7 @@ async function mushaf(p){
   if(body){
     html=body.map((l,i)=>`<div class="mline${p<3?' c':''}" data-l="${i}">${l.map(w=>`<span data-k="${w[1]}">${w[0]}</span>`).join('')}</div>`).join('');
   }else{
-    const L=pageLines,T=TW?.[p]||{},P=dk?TN:TJ;
+    const L=FB[p],T=TW[p]||{},P=dk?TN:TJ;
     html=L.map((l,i)=>`<div class="mline fb" data-l="${i}" style="justify-content:center">`+l.map(w=>`<span data-k="${w[1]}">${w[0]}</span>`).join(' ')+`</div>`).join('');
   }
   sheet.innerHTML=`<div class="mblock" id="mblock"><div class="mband" id="mband">سورة ${sname(Q.surahs[surah-1])}</div>`
@@ -661,10 +656,10 @@ function home(){
   const duaStamp=LS.get('duaPromptLastAt',0),showDua=Date.now()-duaStamp>=2*864e5;
   const hiddenClock='<span id="plabel" hidden></span><span id="cd" hidden></span><span id="psub" hidden></span>';
   app.innerHTML=`<section class="home-shell">
-    <figure class="home-canva-hero" aria-label="هوية ورد المصممة على Canva"><img src="img/ref/home-canva.webp" alt="تصميم ورد الأصلي: الشعار والزخارف والأشجار والمآذن والمصحف" width="2155" height="3832" fetchpriority="high" decoding="async"></figure>
+    <div class="home-masthead"><button class="home-head-icon" data-g="notifications" aria-label="التنبيهات">${ic('bell')}</button><div class="home-brand"><b>ورد</b><small>رفيقك في القرآن والعبادة</small></div><button class="home-head-icon" data-g="profile" aria-label="حسابي">${ic('user')}</button></div>
     <div class="home-date">${wd} · ${hj} هـ · ${gr}</div>
     <section class="home-prayer card" data-g="prayer"><div class="home-section-title"><b>مواقيت الصلاة</b>${ic('mosque')}</div><div class="home-prayer-grid times">${PN.map((p,i)=>`<div><span>${p}</span><b>--:--</b></div>`).join('')}</div><div class="home-prayer-location">${ic('info')} ${LS.get('prayerCity','القليوبية')}</div>${hiddenClock}</section>
-    <section class="home-continue" data-g="quran"><div class="home-quran-art"><img src="img/ref/quran-rehal.jpg" alt="" width="104" height="100"></div><div class="home-continue-copy"><span class="home-eyebrow">أكمل قراءتك</span><b>سورة ${name}</b><small>آخر موضع: الصفحة ${ar(page)}</small><button class="btn" data-g="quran">متابعة القراءة ${ic('next')}</button></div></section>
+    <section class="home-continue" data-g="quran"><div class="home-quran-art">${ic('book')}</div><div class="home-continue-copy"><span class="home-eyebrow">أكمل قراءتك</span><b>سورة ${name}</b><small>آخر موضع: الصفحة ${ar(page)}</small><button class="btn" data-g="quran">متابعة القراءة ${ic('next')}</button></div></section>
     <section class="home-feature-section"><div class="home-section-heading"><span></span><b>عباداتك اليومية</b><span></span></div><div class="home-feature-grid">
       ${[['quran','book','المصحف'],['tasbeeh','tsb','التسبيح'],['adhkar','adhkar','الأذكار'],['plan','target','خطة الورد']].map(x=>`<button class="home-feature" data-g="${x[0]}"><i>${ic(x[1])}</i><b>${x[2]}</b></button>`).join('')}
     </div></section>
@@ -676,14 +671,7 @@ function home(){
   </section>`;
   app.onclick=async e=>{const b=e.target.closest('[data-g]');if(b){go(b.dataset.g)}};
   homePrayer();
-  {const hr=new Date().getHours();if(hr>=4&&hr<11&&LS.get('morningShown','')!==today()){LS.set('morningShown',today());showMorningPrompt()}else if(showDua)showDuaPrompt()}
-}
-function showMorningPrompt(){
-  const layer=document.createElement('div');layer.className='dua-prompt-backdrop';layer.innerHTML=`<section class="dua-prompt morning" role="dialog" aria-modal="true" aria-label="أذكار الصباح"><button class="dua-prompt-close" aria-label="إغلاق">×</button><img class="dome" src="img/ref/dome.jpg" alt="" width="120" height="120"><h2>أذكار الصباح</h2><p>صباح الخير، ابدأ يومك بذكر الله. أذكار الصباح بانتظارك.</p><div class="dua-prompt-actions"><button class="btn" data-m-read>اقرأ الأذكار</button><button class="btn l" data-m-later>لاحقًا</button></div></section>`;
-  document.body.appendChild(layer);
-  const close=()=>layer.remove();
-  layer.querySelector('.dua-prompt-close').onclick=close;layer.querySelector('[data-m-later]').onclick=close;
-  layer.querySelector('[data-m-read]').onclick=()=>{close();go('adhkar')};
+  if(showDua)showDuaPrompt();
 }
 function showDuaPrompt(){
   const layer=document.createElement('div');layer.className='dua-prompt-backdrop';layer.innerHTML=`<section class="dua-prompt" role="dialog" aria-modal="true" aria-label="دعوة بظهر الغيب"><button class="dua-prompt-close" aria-label="إغلاق">×</button><div class="dua-prompt-mark">${ic('star')}</div><h2>دعوة بظهر الغيب</h2><p>صمّم هذا التطبيق زياد إكرامي، ولا يرجو منك إلا دعوة صالحة له ولوالديه.</p><div class="dua-prompt-actions"><button class="btn" data-dua-ok>دعوتُ له</button><button class="btn l" data-dua-later>لاحقًا</button></div></section>`;
@@ -795,8 +783,7 @@ function notifications(){
 function profile(){
  const name=LS.get('profileName',''),goal=LS.get('goal',2);
  app.innerHTML=`${pageTitle('ملفي الشخصي','حسابك وبياناتك في ورد')}
- <section class="auth-screen" aria-label="تسجيل الدخول إلى ورد">
-  <div class="auth-form-panel card" id="accountCard">
+ <div class="card" id="accountCard">
   <div id="authForms">
    <div class="row" style="gap:8px;margin-bottom:14px"><button class="btn" id="loginMode" type="button">تسجيل الدخول</button><button class="btn l" id="signupMode" type="button">إنشاء حساب</button></div>
    <div id="signupNameWrap"><label>الاسم</label><input id="authName" value="${esc(name)}" maxlength="100" autocomplete="name" placeholder="اكتب اسمك"></div>
@@ -833,10 +820,9 @@ function profile(){
    <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><b>كود استرداد الحساب</b><p class="mu">احتفظ بالكود في مكان آمن. يمكنك استخدامه لتغيير كلمة المرور إذا نسيتها. لن نعرضه مرة أخرى بعد إغلاق الرسالة.</p><div id="recoveryStatus" class="mu">جارٍ التحقق من وجود كود استرداد…</div><button class="btn l wide" id="issueRecoveryCode" type="button">إنشاء / استبدال كود الاسترداد</button></div>
   </div>
   <div id="recoveryCodeBox" hidden style="margin-top:14px;border:1px solid var(--gold);border-radius:14px;padding:14px;background:var(--paper)"><b>كود الاسترداد الجديد — يظهر الآن فقط</b><p class="mu">انسخه واكتبه في مكان آمن. لا تشاركه مع أي شخص.</p><div id="recoveryCodeValue" dir="ltr" style="font:700 18px/1.8 monospace;letter-spacing:1px;text-align:center;overflow-wrap:anywhere"></div><button class="btn wide" id="copyRecoveryCode" type="button">نسخ كود الاسترداد</button><button class="btn l wide" id="hideRecoveryCode" type="button" style="margin-top:7px">حفظته، إخفاء الكود</button></div>
-  </div>
- </section>
- <div class="card grow account-goal"><label>الورد اليومي بالصفحات</label><select id="pgoal">${[1,2,3,5,10,15,20].map(n=>`<option value="${n}" ${n===goal?'selected':''}>${ar(n)}</option>`).join('')}</select><button class="btn wide" id="psave">حفظ هدف الورد</button></div>
- <div class="note auth-note">تسجيل الدخول مجاني برقم الهاتف وكلمة المرور، ولا يتم إرسال رسائل SMS. رقم الهاتف لا يكون موثّقًا من شركة اتصالات؛ لا تشارك رقمك في المجموعات إلا إذا كنت موافقًا على ذلك.</div>`;
+ </div>
+ <div class="card grow"><label>الورد اليومي بالصفحات</label><select id="pgoal">${[1,2,3,5,10,15,20].map(n=>`<option value="${n}" ${n===goal?'selected':''}>${ar(n)}</option>`).join('')}</select><button class="btn wide" id="psave">حفظ هدف الورد</button></div>
+ <div class="note">تسجيل الدخول مجاني برقم الهاتف وكلمة المرور، ولا يتم إرسال رسائل SMS. رقم الهاتف لا يكون موثّقًا من شركة اتصالات؛ لا تشارك رقمك في المجموعات إلا إذا كنت موافقًا على ذلك.</div>`;
 
  let authMode='login',currentRecoveryCode='';
  const status=$('#authStatus');
@@ -872,12 +858,12 @@ function profile(){
     const token=result.session.access_token;
     const save=await fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({fullName})});const saved=await save.json();if(!save.ok)throw new Error(saved.error||'تم إنشاء الحساب لكن تعذّر حفظ الاسم. سجّل الدخول مرة أخرى.');
     LS.set('profileName',fullName);await syncAllActivity().catch(()=>{});await syncDevice().catch(()=>{});try{await fetch('/api/groups',{headers:{Authorization:'Bearer '+token}})}catch{}
-    const code=await recoveryRequest({action:'issue'});await loadLoggedIn();showCode(code.recoveryCode);status.textContent='تم إنشاء حسابك بنجاح. احتفظ بكود الاسترداد الآن.';setAuthGate(true);showBrandThenHome();
+    const code=await recoveryRequest({action:'issue'});await loadLoggedIn();showCode(code.recoveryCode);status.textContent='تم إنشاء حسابك بنجاح. احتفظ بكود الاسترداد الآن.';
    }else{
     const response=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,password})});const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error((result.error||'تعذّر تسجيل الدخول.')+(Number.isInteger(result.remainingAttempts)?' · المحاولات المتبقية: '+ar(result.remainingAttempts):''));
     const {error}=await SB.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw error;
-    await loadLoggedIn();await syncAllActivity().catch(()=>{});await syncDevice().catch(()=>{});status.textContent='تم تسجيل الدخول بنجاح.';setAuthGate(true);showBrandThenHome();if(new URLSearchParams(location.search).get('join'))setTimeout(()=>go('groups'),1400);
+    await loadLoggedIn();await syncAllActivity().catch(()=>{});await syncDevice().catch(()=>{});status.textContent='تم تسجيل الدخول بنجاح.';if(new URLSearchParams(location.search).get('join'))setTimeout(()=>go('groups'),350);
    }
   }catch(e){status.textContent=/already registered|phone_exists|already been registered/i.test(e.message)?'رقم الهاتف مستخدم بالفعل. سجّل الدخول بدل إنشاء حساب جديد.':e.message||'تعذّر إكمال العملية.';}
   finally{button.disabled=false;}
@@ -898,7 +884,7 @@ function profile(){
  $('#issueRecoveryCode').onclick=async()=>{const button=$('#issueRecoveryCode');if(!confirm('إنشاء كود جديد سيُبطل الكود القديم. هل تريد المتابعة؟'))return;button.disabled=true;try{const result=await recoveryRequest({action:'issue',rotate:true});showCode(result.recoveryCode);$('#recoveryStatus').textContent='تم إنشاء كود جديد. احتفظ به الآن.';}catch(e){status.textContent=e.message;}finally{button.disabled=false;}};
  $('#copyRecoveryCode').onclick=async()=>{try{await navigator.clipboard.writeText(currentRecoveryCode);$('#copyRecoveryCode').textContent='تم النسخ';}catch{prompt('انسخ كود الاسترداد واحفظه في مكان آمن:',currentRecoveryCode)}};
  $('#hideRecoveryCode').onclick=()=>{currentRecoveryCode='';$('#recoveryCodeValue').textContent='';$('#recoveryCodeBox').hidden=true;};
- $('#logout').onclick=async()=>{try{await SB.auth.signOut()}finally{setAuthGate(false);$('#loggedPanel').hidden=true;$('#authForms').hidden=false;$('#recoveryCodeBox').hidden=true;status.textContent='تم تسجيل الخروج.';setMode('login');history.replaceState(null,'',location.pathname);go('profile')}};
+ $('#logout').onclick=async()=>{await SB.auth.signOut();$('#loggedPanel').hidden=true;$('#authForms').hidden=false;$('#recoveryCodeBox').hidden=true;status.textContent='تم تسجيل الخروج.';setMode('login');};
  $('#saveProfile').onclick=async()=>{const fullName=$('#profileFullName').value.trim();if(fullName.length<2){alert('اكتب اسمًا صحيحًا.');return;}try{const token=await authToken();const response=await fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({fullName,sharePhonePrivate:$('#sharePhonePrivate').checked,allowGroupReminders:$('#allowGroupReminders').checked})});const result=await response.json();if(!response.ok)throw new Error(result.error||'تعذّر حفظ البيانات.');LS.set('profileName',fullName);alert('تم حفظ بياناتك.');}catch(e){alert(e.message);}};
  $('#savePassword').onclick=async()=>{const password=$('#changePassword').value,confirmPassword=$('#changePasswordConfirm').value;if(password.length<10||password.length>64){alert('كلمة المرور يجب أن تكون من ١٠ إلى ٦٤ حرفًا.');return;}if(password!==confirmPassword){alert('كلمتا المرور غير متطابقتين.');return;}const button=$('#savePassword');button.disabled=true;try{const {error}=await SB.auth.updateUser({password});if(error)throw error;$('#changePassword').value='';$('#changePasswordConfirm').value='';alert('تم تحديث كلمة المرور. احتفظ بكود الاسترداد في مكان آمن.');}catch(e){alert(e.message||'تعذّر تحديث كلمة المرور.');}finally{button.disabled=false;}};
  $('#psave').onclick=()=>{LS.set('goal',+$('#pgoal').value);syncDevice().catch(()=>{});alert('تم حفظ هدف الورد اليومي.');};
@@ -1066,13 +1052,11 @@ const R_={home,quran,audio,adhkar,tasbeeh,qibla,prayer,stats,more,settings,group
     const f=R.findIndex(r=>/العفاسي/.test(r.reciter));if(LS.get('rec',null)===null&&f>=0)LS.set('rec',f);
     if(/light/.test(location.hash))LS.set('th','light');
     if(/dark/.test(location.hash))LS.set('th','dark');
-    theme();const params=new URLSearchParams(location.search);let session=null;try{if(SB){const got=await SB.auth.getSession();session=got.data?.session||null}}catch{}
-    if(session){setAuthGate(true);showBrandThenHome()}else{setAuthGate(false);const splash=$('#splash');if(splash)splash.remove();go('profile')}
-    const mm=(location.hash||'').match(/p=(\d+)/);if(mm&&session)setTimeout(()=>mushaf(+mm[1]),1200)}
+    theme();const params=new URLSearchParams(location.search);go(params.has('join')||params.has('groups')?'groups':'home');const mm=(location.hash||'').match(/p=(\d+)/);if(mm)setTimeout(()=>mushaf(+mm[1]),250)}
   catch{app.textContent='محتاج نت أول مرة لتحميل البيانات.'}
-  addEventListener('hashchange',()=>{if(!isAuthenticated)return;const m=(location.hash||'').match(/p=(\d+)/);if(m)mushaf(+m[1])});
+  addEventListener('hashchange',()=>{const m=(location.hash||'').match(/p=(\d+)/);if(m)mushaf(+m[1])});
   if(SB){const {data:sessionData}=await SB.auth.getSession();if(sessionData?.session){syncDevice().catch(()=>{});syncAllActivity().catch(()=>{});fetch('/api/groups',{headers:{Authorization:'Bearer '+sessionData.session.access_token}}).catch(()=>{})}else if(LS.get('wirdCoords',null))syncDevice().catch(()=>{})}else if(LS.get('wirdCoords',null))syncDevice().catch(()=>{});
-  if(isAuthenticated)setTimeout(showWelcomeWizard,650);
+  setTimeout(showWelcomeWizard,650);
   const u=()=>$('#st').textContent=navigator.onLine?'':'أوفلاين';addEventListener('online',u);addEventListener('offline',u);u();
 })();
 </script>
