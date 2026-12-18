@@ -434,3 +434,65 @@ body.authgate header,body.authgate nav{display:none!important}
 body.authgate #app{justify-content:center;padding-top:18px}
 body.authgate #app .hd{text-align:center}
 body.authgate #app>.card.grow,body.authgate #app>.note,body.authgate #loggedPanel{display:none!important}
+
+/* ===== شاشة تسجيل الدخول (ورد) ===== */
+/* كل المقاسات نسبية لعرض 390: --u = عرض الشاشة ÷ 390 */
+#loginGate .ls{--u:calc(min(100vw,430px)/390);position:relative;width:100%;max-width:430px;margin:0 auto;min-height:100vh;min-height:100dvh;overflow:hidden;
+  background:linear-gradient(180deg,#FDF4DC 0%,#FBF0D3 38%,#F8EACB 72%,#F5E4C1 100%)}
+#loginGate .ls img{display:block;position:absolute;pointer-events:none;user-select:none}
+#loginGate .ls .lg-abs{position:absolute}
+
+/* الخلفية */
+#loginGate .ls .lg-mosque{left:0;width:100%;bottom:calc(-25*var(--u));opacity:.36}
+#loginGate .ls .lg-rail{top:calc(166*var(--u));bottom:0;width:calc(2*var(--u));background:#E8C588}
+#loginGate .ls .lg-rail.lg-r{left:calc(12*var(--u))}
+#loginGate .ls .lg-rail.lg-l{left:calc(378*var(--u) - 2*var(--u))}
+#loginGate .ls .lg-arch{top:0;left:0;width:100%;height:auto}
+#loginGate .ls .lg-lf-tl{top:calc(-10*var(--u));left:calc(-19*var(--u));width:calc(206*var(--u))}
+#loginGate .ls .lg-lf-tr{top:calc(-8*var(--u));right:calc(-8*var(--u));width:calc(176.5*var(--u))}
+#loginGate .ls .lg-lf-bl{left:calc(-148*var(--u));bottom:calc(-90*var(--u));width:calc(176.5*var(--u))}
+#loginGate .ls .lg-lf-br{right:calc(-139*var(--u));bottom:calc(-5*var(--u));width:calc(167*var(--u))}
+
+/* الشعار والعناوين */
+#loginGate .ls .lg-sprig{top:calc(184*var(--u));left:50%;transform:translateX(-50%);width:calc(130*var(--u))}
+#loginGate .ls .lg-word{top:calc(278*var(--u));left:50%;transform:translateX(-50%);width:calc(138*var(--u))}
+#loginGate .ls h1{position:absolute;top:calc(372*var(--u));left:0;right:0;text-align:center;font-weight:700;font-size:calc(24*var(--u));line-height:calc(34*var(--u));color:#0B3B22}
+#loginGate .ls .lg-sub{position:absolute;top:calc(407*var(--u));left:0;right:0;text-align:center;font-weight:500;font-size:calc(12*var(--u));line-height:calc(18*var(--u));color:#7A7A5E}
+
+/* الحقول */
+#loginGate .ls .lg-field{position:absolute;left:calc(30*var(--u));width:calc(330*var(--u));height:calc(52*var(--u));border-radius:calc(14*var(--u));background:#FFFDF6;border:1px solid #E7D6AC}
+#loginGate .ls .lg-f1{top:calc(438*var(--u))}
+#loginGate .ls .lg-f2{top:calc(498*var(--u))}
+#loginGate .ls .lg-field input{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;outline:0;font:400 calc(14*var(--u))/1 M,system-ui,sans-serif;color:#0B3B22;text-align:right;border-radius:inherit;padding-right:calc(18*var(--u))}
+#loginGate .ls .lg-f1 input{padding-left:calc(46*var(--u))}
+#loginGate .ls .lg-f2 input{padding-left:calc(76*var(--u))}
+#loginGate .ls .lg-field input::placeholder{color:#A9A488;opacity:1}
+#loginGate .ls .lg-field:focus-within{border-color:#C9A961;box-shadow:0 0 0 calc(2*var(--u)) rgba(232,197,136,.35)}
+#loginGate .ls .lg-ico{position:absolute;top:50%;width:calc(18*var(--u));height:calc(18*var(--u));transform:translateY(-50%);fill:none;stroke:#0E3F26;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
+#loginGate .ls .lg-ico.lg-i1{left:calc(14*var(--u))}
+#loginGate .ls .lg-eye{position:absolute;top:50%;left:calc(44*var(--u));width:calc(30*var(--u));height:calc(30*var(--u));transform:translateY(-50%);border:0;background:none;display:grid;place-items:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+#loginGate .ls .lg-eye .lg-ico{position:static;transform:none}
+
+/* الأزرار */
+#loginGate .ls .lg-btn{position:absolute;left:calc(30*var(--u));width:calc(330*var(--u));height:calc(52*var(--u));border-radius:999px;border:0;cursor:pointer;font-family:M,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#loginGate .ls .lg-go{top:calc(564*var(--u));background:#0E3F26;color:#F7EFD8;font-size:calc(15.5*var(--u));font-weight:600}
+#loginGate .ls .lg-go:active{transform:scale(.99)}
+#loginGate .ls .lg-or{position:absolute;top:calc(634*var(--u));left:calc(30*var(--u));width:calc(330*var(--u));height:calc(18*var(--u));display:flex;align-items:center;gap:calc(12*var(--u));font-size:calc(12*var(--u));line-height:calc(18*var(--u));color:#8B8567;font-weight:400}
+#loginGate .ls .lg-or::before,#loginGate .ls .lg-or::after{content:"";flex:1;height:1px}
+#loginGate .ls .lg-or::before{background:linear-gradient(to left,rgba(232,197,136,0),#E8C588)}
+#loginGate .ls .lg-or::after{background:linear-gradient(to right,rgba(232,197,136,0),#E8C588)}
+#loginGate .ls .lg-gg{top:calc(656*var(--u));background:#FFFDF7;border:1px solid #E7D6AC;color:#1F3A2C;font-size:calc(14*var(--u));font-weight:600;display:flex;align-items:center;justify-content:center;gap:calc(10*var(--u))}
+#loginGate .ls .lg-gg img{position:static;width:calc(20*var(--u));height:calc(20*var(--u))}
+
+/* الفوتر */
+#loginGate .ls .lg-foot{position:absolute;top:calc(734*var(--u));left:0;right:0;text-align:center;font-size:calc(13*var(--u));line-height:calc(20*var(--u));color:#4B5548;font-weight:400}
+#loginGate .ls .lg-foot button{border:0;background:none;padding:0;font:700 calc(13*var(--u))/calc(20*var(--u)) M,system-ui,sans-serif;color:#0E5C3A;cursor:pointer}
+
+#loginGate .lg-forgot{position:absolute;top:calc(760*var(--u));left:0;right:0;margin:0 auto;width:max-content;border:0;background:none;padding:0;font:500 calc(12*var(--u))/calc(18*var(--u)) M,system-ui,sans-serif;color:#7A7A5E;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#loginGate{position:fixed;inset:0;z-index:9000;background:#F5E4C1;overflow:auto;direction:rtl}
+#loginGate *{box-sizing:border-box}
+#loginGate h1,#loginGate p,#loginGate button,#loginGate input{margin:0}
+.wtoast{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:10000;max-width:min(92vw,400px);padding:12px 18px;border-radius:14px;background:#0E3F26;color:#F7EFD8;border:1px solid #E8C588;font:500 14px/1.6 M,system-ui,sans-serif;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.22);animation:wt .25s ease}
+.wtoast.err{background:#7A1F1F;border-color:#E8B4B4;color:#FFECEC}
+@keyframes wt{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+

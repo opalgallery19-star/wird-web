@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ورد | WIRD</title>
+<title>ورد</title>
 <meta name="application-name" content="ورد">
 <meta name="apple-mobile-web-app-title" content="ورد">
-<meta name="description" content="ورد WIRD — رفيقك في القرآن والعبادة: المصحف والأذكار والورد اليومي.">
-<meta name="keywords" content="ورد, وِرد, WIRD, المصحف, القرآن الكريم, الأذكار, الورد اليومي">
-<meta property="og:site_name" content="ورد | WIRD">
-<meta property="og:title" content="ورد | WIRD">
+<meta name="description" content="ورد — رفيقك في القرآن والعبادة: المصحف والأذكار والورد اليومي.">
+<meta name="keywords" content="ورد, وِرد, المصحف, القرآن الكريم, الأذكار, الورد اليومي">
+<meta property="og:site_name" content="ورد">
+<meta property="og:title" content="ورد">
 <meta property="og:description" content="رفيقك في القرآن والعبادة">
-<meta name="twitter:title" content="ورد | WIRD">
+<meta name="twitter:title" content="ورد">
 <meta name="theme-color" content="#123C32">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -1038,7 +1038,7 @@ function sources(){app.innerHTML=`${pageTitle('المصادر والمراجع',
 
 /* ---------- الشاشة الافتتاحية + بوابة الدخول ---------- */
 const SPLASH_T0=performance.now();
-async function hideSplash(min=2200){
+async function hideSplash(min=1000){
   const left=Math.max(0,min-(performance.now()-SPLASH_T0));
   await new Promise(r=>setTimeout(r,left));
   const el=document.getElementById('splash');if(!el)return;
@@ -1050,11 +1050,86 @@ function enterApp(){
   go(params.has('join')||params.has('groups')?'groups':'home');
   setTimeout(showWelcomeWizard,650);
 }
-function enterGate(){
+const LOGIN_HTML=`<main class="ls">
+  <img class="lg-mosque" src="img/login/mosque.png" alt="" aria-hidden="true">
+  <div class="lg-abs lg-rail lg-r"></div><div class="lg-abs lg-rail lg-l"></div>
+  <img class="lg-arch" src="img/login/arch-crown.png" alt="" aria-hidden="true">
+  <img class="lg-lf-tl" src="img/login/leaves-top-left.png" alt="" aria-hidden="true">
+  <img class="lg-lf-tr" src="img/login/leaves-top-right.png" alt="" aria-hidden="true">
+  <img class="lg-lf-bl" src="img/login/leaves-bottom-left.png" alt="" aria-hidden="true">
+  <img class="lg-lf-br" src="img/login/leaves-bottom-right.png" alt="" aria-hidden="true">
+
+  <img class="lg-sprig" src="img/login/sprig.png" alt="" aria-hidden="true">
+  <img class="lg-word" src="img/login/wordmark.png" alt="ورد">
+  <h1>مرحبًا بك في ورد</h1>
+  <p class="lg-sub">سهّل دخولك المتحقّقة والمنتظمة من جميع الجلسات</p>
+
+  <div class="lg-field lg-f1">
+    <input id="lgId" type="text" inputmode="tel" autocomplete="tel" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="رقم الهاتف" aria-label="رقم الهاتف">
+    <svg class="lg-ico lg-i1" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7.5 8 6 8-6"/></svg>
+  </div>
+
+  <div class="lg-field lg-f2">
+    <input id="lgPass" type="password" autocomplete="current-password" placeholder="كلمة المرور" aria-label="كلمة المرور">
+    <svg class="lg-ico lg-i1" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+    <button class="lg-eye" id="lgEye" type="button" aria-label="إظهار كلمة المرور" aria-pressed="false">
+      <svg class="lg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/><path id="lgSlash" d="M4 4l16 16"/></svg>
+    </button>
+  </div>
+
+  <button class="lg-btn lg-go" id="lgSubmit" type="button">دخول</button>
+
+  <div class="lg-or" aria-hidden="true">أو</div>
+
+  <button class="lg-btn lg-gg" id="lgGoogle" type="button"><img src="img/login/google-g.png" alt="" aria-hidden="true"><span>المتابعة باستخدام Google</span></button>
+
+  <p class="lg-foot">ليس لديك حساب؟ <button id="lgSignup" type="button">إنشاء حساب جديد</button></p>
+  <button class="lg-forgot" id="lgForgot" type="button">نسيت كلمة المرور؟</button>
+</main>`;
+function wirdToast(msg,type){
+  document.querySelectorAll('.wtoast').forEach(x=>x.remove());
+  const t=document.createElement('div');t.className='wtoast'+(type==='err'?' err':'');t.setAttribute('role','status');t.textContent=msg;
+  document.body.appendChild(t);setTimeout(()=>t.remove(),type==='err'?4200:2600);
+}
+function closeLogin(){document.getElementById('loginGate')?.remove()}
+function showLogin(){
+  closeLogin();
+  const g=document.createElement('div');g.id='loginGate';g.lang='ar';g.dir='rtl';g.innerHTML=LOGIN_HTML;document.body.appendChild(g);
+  const q=id=>g.querySelector('#'+id),pass=q('lgPass'),slash=q('lgSlash'),eye=q('lgEye');
+  eye.onclick=()=>{const show=pass.type==='password';pass.type=show?'text':'password';slash.style.display=show?'none':'';eye.setAttribute('aria-pressed',show);eye.setAttribute('aria-label',show?'إخفاء كلمة المرور':'إظهار كلمة المرور')};
+  const submit=async()=>{
+    const phone=normalizeAuthPhone(q('lgId').value),password=pass.value,btn=q('lgSubmit');
+    if(!phone){wirdToast('اكتب رقم هاتف صحيحًا مثل 01012345678.','err');return}
+    if(password.length<10||password.length>64){wirdToast('كلمة المرور من ١٠ إلى ٦٤ حرفًا.','err');return}
+    if(!SB){wirdToast('خدمة الحساب غير مهيّأة حاليًا.','err');return}
+    btn.disabled=true;
+    try{
+      const res=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,password})});
+      const out=await res.json().catch(()=>({}));
+      if(!res.ok)throw new Error((out.error||'تعذّر تسجيل الدخول.')+(Number.isInteger(out.remainingAttempts)?' · المحاولات المتبقية: '+ar(out.remainingAttempts):''));
+      const {error}=await SB.auth.setSession({access_token:out.session.access_token,refresh_token:out.session.refresh_token});if(error)throw error;
+      try{const pr=await fetch('/api/profile',{headers:{Authorization:'Bearer '+out.session.access_token}});const pd=await pr.json();if(pr.ok&&pd.fullName)LS.set('profileName',pd.fullName)}catch{}
+      syncAllActivity().catch(()=>{});syncDevice().catch(()=>{});
+      closeLogin();enterApp();
+    }catch(e){wirdToast(e.message||'تعذّر تسجيل الدخول.','err')}
+    finally{btn.disabled=false}
+  };
+  q('lgSubmit').onclick=submit;
+  g.querySelectorAll('input').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')submit()}));
+  q('lgGoogle').onclick=()=>wirdToast('الدخول عبر Google غير مفعّل بعد.');
+  q('lgSignup').onclick=()=>enterGate('signup');
+  q('lgForgot').onclick=()=>enterGate('forgot');
+}
+function enterGate(mode){
   document.body.classList.add('authgate');
   tab='profile';view=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');
-  profile();
-  const h=document.querySelector('#app .hd');if(h){h.querySelector('h1').textContent='أهلًا بك في ورد';h.querySelector('p').textContent='سجّل الدخول لتبدأ رحلتك'}
+  if(!mode){app.innerHTML='';showLogin();return}
+  closeLogin();profile();
+  const h=document.querySelector('#app .hd');if(h){h.querySelector('h1').textContent=mode==='signup'?'إنشاء حساب في ورد':'استعادة الحساب';h.querySelector('p').textContent='رحلتك الإيمانية تبدأ من هنا'}
+  const back=document.createElement('button');back.type='button';back.className='btn l wide';back.id='gateBack';back.textContent='الرجوع إلى تسجيل الدخول';back.onclick=showLogin;
+  document.getElementById('accountCard').prepend(back);
+  if(mode==='signup')document.getElementById('signupMode').click();
+  else document.getElementById('forgotToggle').click();
 }
 const R_={home,quran,audio,adhkar,tasbeeh,qibla,prayer,stats,more,settings,groups,library,search,hadith,tafsirlib,tajweed,plan,ramadan,downloads,bookmarks,notifications,profile,sources};
 (async()=>{
