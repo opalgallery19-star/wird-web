@@ -661,7 +661,7 @@ function home(){
   const duaStamp=LS.get('duaPromptLastAt',0),showDua=Date.now()-duaStamp>=2*864e5;
   const hiddenClock='<span id="plabel" hidden></span><span id="cd" hidden></span><span id="psub" hidden></span>';
   app.innerHTML=`<section class="home-shell">
-    <div class="home-masthead"><button class="home-head-icon" data-g="notifications" aria-label="التنبيهات">${ic('bell')}</button><div class="home-brand"><b>ورد</b><small>رفيقك في القرآن والعبادة</small></div><button class="home-head-icon" data-g="profile" aria-label="حسابي">${ic('user')}</button></div>
+    <figure class="home-canva-hero" aria-label="هوية ورد المصممة على Canva"><img src="img/ref/home-canva.webp" alt="تصميم ورد الأصلي: الشعار والزخارف والأشجار والمآذن والمصحف" width="2155" height="3832" fetchpriority="high" decoding="async"></figure>
     <div class="home-date">${wd} · ${hj} هـ · ${gr}</div>
     <section class="home-prayer card" data-g="prayer"><div class="home-section-title"><b>مواقيت الصلاة</b>${ic('mosque')}</div><div class="home-prayer-grid times">${PN.map((p,i)=>`<div><span>${p}</span><b>--:--</b></div>`).join('')}</div><div class="home-prayer-location">${ic('info')} ${LS.get('prayerCity','القليوبية')}</div>${hiddenClock}</section>
     <section class="home-continue" data-g="quran"><div class="home-quran-art"><img src="img/ref/quran-rehal.jpg" alt="" width="104" height="100"></div><div class="home-continue-copy"><span class="home-eyebrow">أكمل قراءتك</span><b>سورة ${name}</b><small>آخر موضع: الصفحة ${ar(page)}</small><button class="btn" data-g="quran">متابعة القراءة ${ic('next')}</button></div></section>
@@ -793,11 +793,10 @@ function notifications(){
  $('#saveRem').onclick=async()=>{LS.set('reminderEnabled',$('#remEnabled').checked);LS.set('reminderTime',$('#remTime').value||'20:00');try{await syncDevice();alert('تم حفظ موعد تذكير الورد.')}catch(e){alert('حُفظ الإعداد على الجهاز، لكن تعذرت مزامنته: '+e.message)}};
 }
 function profile(){
- document.body.classList.toggle('auth-login-screen',!isAuthenticated);
  const name=LS.get('profileName',''),goal=LS.get('goal',2);
  app.innerHTML=`${pageTitle('ملفي الشخصي','حسابك وبياناتك في ورد')}
- <div class="auth-hero"><img src="assets/design/canva-login-background.png" alt="تصميم ورد الأصلي"></div>
- <div class="card" id="accountCard">
+ <section class="auth-screen" aria-label="تسجيل الدخول إلى ورد">
+  <div class="auth-form-panel card" id="accountCard">
   <div id="authForms">
    <div class="row" style="gap:8px;margin-bottom:14px"><button class="btn" id="loginMode" type="button">تسجيل الدخول</button><button class="btn l" id="signupMode" type="button">إنشاء حساب</button></div>
    <div id="signupNameWrap"><label>الاسم</label><input id="authName" value="${esc(name)}" maxlength="100" autocomplete="name" placeholder="اكتب اسمك"></div>
@@ -834,9 +833,10 @@ function profile(){
    <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><b>كود استرداد الحساب</b><p class="mu">احتفظ بالكود في مكان آمن. يمكنك استخدامه لتغيير كلمة المرور إذا نسيتها. لن نعرضه مرة أخرى بعد إغلاق الرسالة.</p><div id="recoveryStatus" class="mu">جارٍ التحقق من وجود كود استرداد…</div><button class="btn l wide" id="issueRecoveryCode" type="button">إنشاء / استبدال كود الاسترداد</button></div>
   </div>
   <div id="recoveryCodeBox" hidden style="margin-top:14px;border:1px solid var(--gold);border-radius:14px;padding:14px;background:var(--paper)"><b>كود الاسترداد الجديد — يظهر الآن فقط</b><p class="mu">انسخه واكتبه في مكان آمن. لا تشاركه مع أي شخص.</p><div id="recoveryCodeValue" dir="ltr" style="font:700 18px/1.8 monospace;letter-spacing:1px;text-align:center;overflow-wrap:anywhere"></div><button class="btn wide" id="copyRecoveryCode" type="button">نسخ كود الاسترداد</button><button class="btn l wide" id="hideRecoveryCode" type="button" style="margin-top:7px">حفظته، إخفاء الكود</button></div>
- </div>
- <div class="card grow"><label>الورد اليومي بالصفحات</label><select id="pgoal">${[1,2,3,5,10,15,20].map(n=>`<option value="${n}" ${n===goal?'selected':''}>${ar(n)}</option>`).join('')}</select><button class="btn wide" id="psave">حفظ هدف الورد</button></div>
- <div class="note">تسجيل الدخول مجاني برقم الهاتف وكلمة المرور، ولا يتم إرسال رسائل SMS. رقم الهاتف لا يكون موثّقًا من شركة اتصالات؛ لا تشارك رقمك في المجموعات إلا إذا كنت موافقًا على ذلك.</div>`;
+  </div>
+ </section>
+ <div class="card grow account-goal"><label>الورد اليومي بالصفحات</label><select id="pgoal">${[1,2,3,5,10,15,20].map(n=>`<option value="${n}" ${n===goal?'selected':''}>${ar(n)}</option>`).join('')}</select><button class="btn wide" id="psave">حفظ هدف الورد</button></div>
+ <div class="note auth-note">تسجيل الدخول مجاني برقم الهاتف وكلمة المرور، ولا يتم إرسال رسائل SMS. رقم الهاتف لا يكون موثّقًا من شركة اتصالات؛ لا تشارك رقمك في المجموعات إلا إذا كنت موافقًا على ذلك.</div>`;
 
  let authMode='login',currentRecoveryCode='';
  const status=$('#authStatus');

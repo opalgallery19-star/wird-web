@@ -373,6 +373,9 @@ body.mv #sheet{display:none!important}
 /* ---------- الصفحة الرئيسية الجديدة: مطابقة لمرجع ورد ---------- */
 body.hm #app{padding:0 14px 22px;gap:14px;background:var(--bg)}
 body.hm .home-shell{display:flex;flex-direction:column;gap:14px;padding-bottom:10px}
+.home-canva-hero{display:block;width:100%;max-width:100%;margin:0 auto;line-height:0;overflow:hidden;border-radius:0 0 22px 22px;background:#123C32;box-shadow:0 5px 18px rgba(18,60,50,.13)}
+.home-canva-hero img{display:block;width:100%;height:auto;aspect-ratio:9.8/17.42;object-fit:contain;object-position:center;}
+@media(min-width:600px){.home-canva-hero{max-width:410px;border-radius:22px;margin-top:12px}}
 .home-masthead{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;gap:8px;margin:0 -14px;padding:14px 16px 13px;background:#123C32;color:#fff;border-radius:0 0 26px 26px}
 .home-brand{text-align:center;display:flex;flex-direction:column;line-height:1.25}
 .home-brand b{font:700 35px/1.2 H,serif;color:#E8D6A8}
@@ -456,66 +459,18 @@ body.auth-locked #nav{display:none!important}
 body.auth-locked header,body.auth-locked #sheet{display:none}
 body.auth-locked #app{min-height:calc(100dvh - 24px)}
 
-
-/* ---------- Original Canva login artwork integration ---------- */
-body.auth-locked.auth-login-screen{
-  background:#f5edda;
-}
-body.auth-locked.auth-login-screen #app{
-  position:relative;
-  min-height:100dvh;
-  height:100dvh;
-  overflow-y:auto;
-  padding:0 16px calc(18px + env(safe-area-inset-bottom,0px));
-  gap:12px;
-  background:#f5edda url("assets/design/canva-login-background.png") center center / cover no-repeat;
-}
-body.auth-locked.auth-login-screen .auth-hero{display:none}
-body.auth-locked.auth-login-screen #accountCard{
-  margin-top:auto;
-  margin-bottom:10px;
-  width:min(100%,460px);
-  align-self:center;
-  background:rgba(255,250,235,.94);
-  border:1px solid rgba(181,139,54,.7);
-  box-shadow:0 12px 34px rgba(18,60,50,.2);
-  backdrop-filter:blur(8px);
-}
-body.auth-locked.auth-login-screen #accountCard #authForms{
-  padding-top:2px;
-}
-body.auth-locked.auth-login-screen #accountCard label{
-  color:#173f31;
-  font-weight:700;
-}
-body.auth-locked.auth-login-screen #accountCard input{
-  background:rgba(255,255,255,.9);
-  border-color:#c9b47e;
-}
-body.auth-locked.auth-login-screen #accountCard .btn{
-  background:#174b38;
-  border-color:#b58b36;
-  color:#fff;
-}
-body.auth-locked.auth-login-screen #accountCard .btn.l{
-  background:transparent;
-  color:#174b38;
-  border-color:#b58b36;
-}
-body.auth-locked.auth-login-screen #app>.card.grow,
-body.auth-locked.auth-login-screen #app>.note{display:none}
-@media(min-width:700px){
-  body.auth-locked.auth-login-screen #app{
-    background-size:auto 100%;
-    background-position:center;
-  }
-  body.auth-locked.auth-login-screen #accountCard{
-    margin-top:auto;
-    margin-bottom:clamp(18px,4vh,44px);
-  }
-}
-@media(max-height:700px){
-  body.auth-locked.auth-login-screen #accountCard{margin-top:36vh}
-}
-
-body.auth-locked.auth-login-screen #app>.hd{display:none}
+/* WIRD login screen: supplied full-screen artwork, no feature tiles on auth page */
+body.auth-locked #app{padding:0!important;gap:0!important;min-height:0!important;overflow-y:auto;background:#f5edcf}
+body.auth-locked #app>.hd{display:none!important}
+body.auth-locked .auth-screen{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;width:100%;min-height:calc(100dvh - env(safe-area-inset-top,0px));padding:clamp(22px,5vh,52px) 18px;background:#f5edcf url('img/ref/login-background.webp') center center/100% 100% no-repeat;overflow:auto}
+body.auth-locked .auth-form-panel{width:min(100%,370px);max-height:calc(100dvh - 44px);overflow-y:auto;margin:0;background:rgba(255,250,225,.91);border:1.5px solid #c6a15b;border-radius:25px;padding:clamp(16px,3vh,25px);box-shadow:0 12px 38px rgba(31,67,39,.16);backdrop-filter:blur(2px);color:#173d2d}
+body.auth-locked .auth-form-panel label{color:#52664c}
+body.auth-locked .auth-form-panel input{background:rgba(255,255,248,.96);border-color:#ddc98f;color:#173d2d}
+body.auth-locked .auth-form-panel .btn{background:#145b39;color:#fff;border:1px solid #c6a15b}
+body.auth-locked .auth-form-panel .btn.l{background:#fff8df;color:#17452f}
+body.auth-locked .auth-form-panel .mu{color:#596b50}
+body.auth-locked .account-goal,body.auth-locked .auth-note{display:none!important}
+body.auth-locked #nav{display:none!important}
+body.auth-locked #app>.auth-screen{flex:1}
+@media(max-height:700px){body.auth-locked .auth-screen{align-items:flex-start;padding-top:14px;padding-bottom:14px}body.auth-locked .auth-form-panel{max-height:none}}
+@media(min-width:600px){body.auth-locked .auth-screen{background-size:cover}body.auth-locked .auth-form-panel{margin-inline-start:auto;margin-inline-end:8%;}}
