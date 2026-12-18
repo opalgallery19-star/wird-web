@@ -228,8 +228,9 @@ body.qfocus .mtools{bottom:12px!important}
 .mpage{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;font-kerning:none;text-rendering:optimizeLegibility;color:var(--ink)}
 /* نص المصحف الاحتياطي/الوضع الداكن: لون صريح عالي التباين */
 .mpage.text-page{font-family:Q,serif!important;color:var(--ink)!important}
-.mpage.text-page .mline span{color:var(--ink)}
-.mpage.text-page .mline span b{font-weight:400}
+.mpage.text-page .mline span{color:var(--ink)!important}
+:root[data-theme=dark] .mpage.text-page,:root[data-theme=dark] .mpage.text-page .mline span{color:#F7F0DE!important;text-shadow:0 0 0.01px #F7F0DE}
+:root[data-theme=dark] .mpage.text-page{font-family:Q,serif!important}
 .mline{flex:1;display:flex;direction:rtl;justify-content:space-between;align-items:center;white-space:nowrap;min-height:0;cursor:pointer}
 .mline span{display:inline-block}
 .mline i{font-style:normal}

@@ -10,6 +10,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script>
+try{const savedTheme=JSON.parse(localStorage.getItem('th'));document.documentElement.dataset.theme=savedTheme==='dark'?'dark':'light'}catch{document.documentElement.dataset.theme='light'}
+</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -180,7 +183,6 @@ async function mushaf(p){
   }catch{ok=false}
   if(!ok){ // نص بديل بنفس الألوان
     try{FB=FB||await j('data/mushaf_pages.json');}catch{}
-    try{TW=TW||await j('data/tajweed_words.json');}catch{TW=TW||{}}
     if(!FB){app.innerHTML=`<div class="card"><b>الصفحة محتاجة نت أول مرة</b><div class="mu">بعد ما تفتحها مرة تفضل شغالة أوفلاين.</div><button class="btn" onclick="mushaf(${p})">حاول تاني</button></div>`;app.classList.remove('mv');document.body.classList.remove('mv');return}
   }
   const a0=Q.ayahs[Q.pageStart[p]]||[1,1,1,1],surah=a0[0],juz=a0[3];
@@ -190,8 +192,8 @@ async function mushaf(p){
   if(body){
     html=body.map((l,i)=>`<div class="mline${p<3?' c':''}" data-l="${i}">${l.map(w=>`<span data-k="${w[1]}">${w[0]}</span>`).join('')}</div>`).join('');
   }else{
-    const L=FB[p],T=(TW&&TW[p])||{},P=dk?TN:TJ,RI={madda_obligatory:0,madda_necessary:0,madda_permissible:0,madda_normal:1,ikhafa:2,ikhafa_shafawi:2,idgham_ghunnah:3,idgham_wo_ghunnah:3,idgham_shafawi:3,idgham_mutajanisayn:3,idgham_mutaqaribayn:3,qalaqah:4,ham_wasl:5,laam_shamsiyah:5,slnt:5,ghunnah:6,iqlab:7},paint=(w,li,wi)=>{const r=((T[li]||{})[wi]||[]).slice().sort((x,y)=>x[0]-y[0]);let o='',q=0;for(const[x,y,n]of r){const c=P[RI[n]];if(c===undefined||x<q)continue;o+=w.slice(q,x)+`<b style="color:${c};font-weight:400">${w.slice(x,y)}</b>`;q=y}return o+w.slice(q)};
-    html=L.map((l,i)=>`<div class="mline fb" data-l="${i}" style="justify-content:center">`+l.map((w,wi)=>`<span data-k="${w[1]}">${paint(w[0],i,wi)}</span>`).join(' ')+`</div>`).join('');
+    const L=FB[p],T=TW[p]||{},P=dk?TN:TJ;
+    html=L.map((l,i)=>`<div class="mline fb" data-l="${i}" style="justify-content:center">`+l.map(w=>`<span data-k="${w[1]}">${w[0]}</span>`).join(' ')+`</div>`).join('');
   }
   sheet.innerHTML=`<div class="mblock" id="mblock"><div class="mband" id="mband">سورة ${sname(Q.surahs[surah-1])}</div>`
     +`<div class="mpage ${ok?'qcf-page':'text-page'}" id="mpage" data-page="${p}" style="font-family:${ok?'QP'+p:'Q'},serif">${html}</div>`
@@ -684,10 +686,10 @@ function stats(){
 
 /* ---------- المزيد والإعدادات ---------- */
 function more(){app.innerHTML=`${pageTitle('المزيد','أدواتك وإعداداتك')}<div class="list grow">${[['library','library','المكتبة','القرآن والتفسير والحديث'],['audio','audio','الاستماع','التلاوات والقراء'],['tasbeeh','tasbeeh','السبحة','عداد التسبيح'],['qibla','qibla','القبلة','اتجاه القبلة'],['stats','stats','إحصائياتي','سجل التقدم'],['plan','target','خطة الختم','هدف القراءة'],['search','search','البحث الشامل','الآيات والتفسير والأذكار'],['downloads','download','التنزيلات','إدارة المحتوى'],['bookmarks','star','علاماتي','العلامات والملاحظات'],['notifications','bell','التذكيرات','إذن الإشعارات'],['profile','user','تسجيل الدخول وحسابي','الاسم ورقم الهاتف والخصوصية'],['groups','stats','المجموعات والتحديات','مجموعات الأهل والأصدقاء وترتيب القراءة والحفظ'],['settings','gear','الإعدادات','المظهر والنسخ الاحتياطي'],['sources','shield','المصادر','توثيق المحتوى']].map(x=>`<button class="item" data-g="${x[0]}">${ic(x[1])}<span class="t"><b>${x[2]}</b><small>${x[3]}</small></span>${ic('next')}</button>`).join('')}</div>`;app.onclick=e=>{const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)}}
-function theme(){const t=LS.get('th','auto');t==='auto'?delete document.documentElement.dataset.theme:document.documentElement.dataset.theme=t}
+function theme(){let t=LS.get('th','light');if(t==='auto'||!['light','dark'].includes(t)){t='light';LS.set('th','light')}document.documentElement.dataset.theme=t}
 function settings(){
-  const th=LS.get('th','auto'),g=LS.get('goal',2);
-  app.innerHTML=`${pageTitle('الإعدادات','اضبط وِرد على راحتك')}<div class="list"><div class="item"><b>المظهر</b><select id="th">${[['auto','تلقائي'],['light','فاتح'],['dark','داكن']].map(x=>`<option value="${x[0]}" ${x[0]===th?'selected':''}>${x[1]}</option>`).join('')}</select></div>
+  const th=LS.get('th','light'),g=LS.get('goal',2);
+  app.innerHTML=`${pageTitle('الإعدادات','اضبط وِرد على راحتك')}<div class="list"><div class="item"><b>المظهر</b><select id="th">${[['light','فاتح'],['dark','داكن']].map(x=>`<option value="${x[0]}" ${x[0]===th?'selected':''}>${x[1]}</option>`).join('')}</select></div>
   <div class="item"><b>ورد القراءة اليومي (صفحات)</b><select id="gl">${[1,2,5,10,20].map(x=>`<option value="${x}" ${x===g?'selected':''}>${ar(x)}</option>`).join('')}</select></div>
   <div class="item"><b>الاهتزاز</b><input type="checkbox" id="vb" ${LS.get('vib',true)?'checked':''}></div></div>
   <div class="card grow"><b>المصحف أوفلاين</b><div class="mu" style="margin:4px 0 12px">الصفحات اللي بتفتحها بتتخزّن تلقائيًا. تقدر تحمّل المصحف كاملًا (حوالي ١٦٠ ميجا، يفضّل على الواي فاي).</div><button class="btn wide" id="dlf">تحميل المصحف كاملًا</button></div><div class="card grow"><b>النسخة الاحتياطية</b><div class="mu" style="margin:4px 0 12px">صدّر تقدّمك لملف، واستعده على أي جهاز.</div><button class="btn" id="ex">تصدير</button> <button class="btn l" id="im">استعادة</button><input type="file" id="fl" accept=".json" hidden></div>`;
