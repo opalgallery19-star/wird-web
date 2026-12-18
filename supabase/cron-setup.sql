@@ -1,4 +1,4 @@
--- وِرد: جدولة فحص مواقيت الصلاة وتذكير الورد كل دقيقة.
+-- ورد: جدولة فحص مواقيت الصلاة وتذكير الورد كل دقيقة.
 -- قبل التشغيل: فعّل pg_cron و pg_net و Supabase Vault من Database > Extensions.
 -- استبدل YOUR_CRON_SECRET بالقيمة نفسها الموجودة في Vercel Environment Variables.
 

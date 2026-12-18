@@ -1,13 +1,34 @@
-const V='wird-v16',KEEP=['wird-audio','wird-fonts','wird-ayah'];
-const SHELL=['./','index.html','manifest.webmanifest','styles.css','icon-192.png','icon-512.png','data/quran.json','data/adhkar.json','data/reciters.json','data/tafsir_map.json','data/rub_starts.json','data/qcf_pages.json','data/mushaf_pages.json','data/tajweed_words.json','fonts/AmiriQuran-Regular.ttf','fonts/IBMPlexSansArabic-Regular.woff2','fonts/IBMPlexSansArabic-Bold.woff2','fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2','fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2','fonts/amiri-arabic-400-normal.woff2','fonts/amiri-arabic-700-normal.woff2'];
-self.addEventListener('install',event=>{event.waitUntil(caches.open(V).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==V&&!KEEP.includes(key)).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
+const VERSION='wird-offline-v18';
+const KEEP=['wird-audio','wird-fonts','wird-ayah'];
+// البيانات الأساسية كاملة ومحلية: المصحف، الأذكار، البحث، التفسير، والخطوط.
+const SHELL=[
+  './','index.html','styles.css','manifest.webmanifest','icon-192.png','icon-512.png','img/header_bg.jpg',
+  'data/quran.json','data/adhkar.json','data/reciters.json','data/tafsir_map.json','data/rub_starts.json','data/mushaf_pages.json',
+  'fonts/AmiriQuran-Regular.ttf','fonts/IBMPlexSansArabic-Regular.woff2','fonts/IBMPlexSansArabic-Bold.woff2',
+  'fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2','fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2',
+  'fonts/amiri-arabic-400-normal.woff2','fonts/amiri-arabic-700-normal.woff2','fonts/Almarai-Regular.ttf','fonts/Almarai-Bold.ttf'
+];
+self.addEventListener('install',event=>{
+  event.waitUntil((async()=>{
+    const cache=await caches.open(VERSION);
+    await cache.addAll(SHELL);
+    await self.skipWaiting();
+  })());
+});
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    const keys=await caches.keys();
+    await Promise.all(keys.filter(key=>key!==VERSION&&!KEEP.includes(key)).map(key=>caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
 self.addEventListener('push',event=>{
   let data={};
   try{data=event.data?event.data.json():{}}catch{data={body:event.data?.text?.()||''}}
-  const title=data.title||'وِرد';
-  const options={body:data.body||'لديك تذكير من وِرد.',icon:'/icon-192.png',badge:'/icon-192.png',tag:data.tag||'wird-notification',renotify:false,data:{url:data.url||'/'}};
-  event.waitUntil(self.registration.showNotification(title,options));
+  event.waitUntil(self.registration.showNotification(data.title||'ورد',{
+    body:data.body||'لديك تذكير من ورد.',icon:'/icon-192.png',badge:'/icon-192.png',
+    tag:data.tag||'wird-notification',renotify:false,data:{url:data.url||'/'}
+  }));
 });
 self.addEventListener('notificationclick',event=>{
   event.notification.close();
@@ -19,11 +40,22 @@ self.addEventListener('notificationclick',event=>{
 });
 self.addEventListener('fetch',event=>{
   const request=event.request,url=new URL(request.url);
-  if(request.method!=='GET'||url.origin!==self.location.origin)return;
-  if(url.pathname.startsWith('/api/'))return;
-  if(url.hostname==='verses.quran.foundation'){event.respondWith(caches.open('wird-fonts').then(cache=>cache.match(request).then(hit=>hit||fetch(request).then(response=>{if(response.ok)cache.put(request,response.clone());return response}))));return}
-  event.respondWith(caches.match(request).then(hit=>hit||fetch(request).then(response=>{
-    if(response.ok){const copy=response.clone();caches.open(V).then(cache=>cache.put(request,copy))}
-    return response;
-  }).catch(()=>request.mode==='navigate'?caches.match('index.html'):Response.error())));
+  if(request.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return;
+  if(request.mode==='navigate'){
+    event.respondWith((async()=>{
+      try{const response=await fetch(request,{cache:'no-store'});const cache=await caches.open(VERSION);cache.put('index.html',response.clone()).catch(()=>{});return response}
+      catch{return (await caches.match('index.html'))||Response.error()}
+    })());
+    return;
+  }
+  // ملفات التطبيق والبيانات: cache-first لضمان العمل دون إنترنت.
+  event.respondWith((async()=>{
+    const hit=await caches.match(request);
+    if(hit)return hit;
+    try{
+      const response=await fetch(request);
+      if(response.ok){const cache=await caches.open(VERSION);cache.put(request,response.clone()).catch(()=>{})}
+      return response;
+    }catch{return Response.error()}
+  })());
 });

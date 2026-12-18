@@ -3,26 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>وِرد</title>
+<title>ورد | WIRD</title>
+<meta name="application-name" content="ورد">
+<meta name="apple-mobile-web-app-title" content="ورد">
+<meta name="description" content="ورد WIRD — رفيقك في القرآن والعبادة: المصحف والأذكار والورد اليومي.">
+<meta name="keywords" content="ورد, وِرد, WIRD, المصحف, القرآن الكريم, الأذكار, الورد اليومي">
+<meta property="og:site_name" content="ورد | WIRD">
+<meta property="og:title" content="ورد | WIRD">
+<meta property="og:description" content="رفيقك في القرآن والعبادة">
+<meta name="twitter:title" content="ورد | WIRD">
 <meta name="theme-color" content="#123C32">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script>
 try{const savedTheme=JSON.parse(localStorage.getItem('th'));document.documentElement.dataset.theme=savedTheme==='dark'?'dark':'light'}catch{document.documentElement.dataset.theme='light'}
 </script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header><span>وِرد</span><span id="st"></span></header>
+<header><span>ورد</span><span id="st"></span></header>
 <main id="app">جارٍ التحميل…</main>
 <div id="sheet"></div>
 <nav id="nav"></nav>
 <audio id="au" preload="none"></audio>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 addEventListener('error',e=>{document.title='ERR '+e.message+' @'+e.lineno});
 const $=s=>document.querySelector(s),app=$('#app'),au=$('#au');
@@ -174,17 +180,11 @@ async function mushaf(p){
   app.classList.add('mv');document.body.classList.add('mv');
   const txt=LS.get('mtxt',false),dk=dark();
   app.innerHTML=`<div class="mwrap"><div class="msheet" id="msheet"><div class="mu" style="text-align:center;padding:30px 0">جارٍ تحميل الصفحة ${ar(p)}…</div></div></div>`;
-  let ok=false;
-  try{
-    // خط QCF الملوّن قد يرسم طبقة النص الأساسية بالأسود في الوضع الداكن.
-    // لذلك نستخدم نص المصحف العثماني الواضح بخط Amiri Quran في الوضع الداكن،
-    // ونُبقي صفحات QCF الملوّنة للوضع الفاتح فقط.
-    if(!txt&&!dk){QP=QP||await j('data/qcf_pages.json');ok=await loadFont(p);loadFont(p+1)}
-  }catch{ok=false}
-  if(!ok){ // نص بديل بنفس الألوان
-    try{FB=FB||await j('data/mushaf_pages.json');}catch{}
-    if(!FB){app.innerHTML=`<div class="card"><b>الصفحة محتاجة نت أول مرة</b><div class="mu">بعد ما تفتحها مرة تفضل شغالة أوفلاين.</div><button class="btn" onclick="mushaf(${p})">حاول تاني</button></div>`;app.classList.remove('mv');document.body.classList.remove('mv');return}
-  }
+  // المصحف المحلي هو المصدر الأساسي دائمًا؛ لا ننتظر خطوط صفحات من الإنترنت.
+  // ملفات النص والصفحات والخطوط تُخزّن مسبقًا بواسطة Service Worker.
+  const ok=false;
+  try{FB=FB||await j('data/mushaf_pages.json')}catch{}
+  if(!FB){app.innerHTML=`<div class="card"><b>تعذّر فتح بيانات المصحف المحفوظة.</b><div class="mu">اتصل بالإنترنت مرة واحدة لإكمال تجهيز النسخة الأوفلاين، ثم أعد فتح المصحف.</div><button class="btn" onclick="mushaf(${p})">إعادة المحاولة</button></div>`;app.classList.remove('mv');document.body.classList.remove('mv');return}
   const a0=Q.ayahs[Q.pageStart[p]]||[1,1,1,1],surah=a0[0],juz=a0[3];
   const sheet=$('#msheet');
   const body=(ok?QP[p]:null);
@@ -517,8 +517,8 @@ async function play(n){
   document.querySelectorAll('.audio-row').forEach(row=>{const active=+row.dataset.sura===n;row.classList.toggle('playing',active);const st=row.querySelector('.audio-state');if(st)st.textContent=active?'يعمل الآن':'';const stop=row.querySelector('[data-stop]');if(stop)stop.disabled=!active});
   if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:sname(Q.surahs[n-1]),artist:rec().reciter});
 }
-au.onloadedmetadata=()=>{document.title='وِرد'};
-au.onplaying=()=>{document.title='وِرد'};
+au.onloadedmetadata=()=>{document.title='ورد'};
+au.onplaying=()=>{document.title='ورد'};
 au.onended=()=>{
   if(PL.on){
     PL.verseDone=(PL.verseDone||0)+1;
@@ -656,7 +656,7 @@ function home(){
   const duaStamp=LS.get('duaPromptLastAt',0),showDua=Date.now()-duaStamp>=2*864e5;
   const hiddenClock='<span id="plabel" hidden></span><span id="cd" hidden></span><span id="psub" hidden></span>';
   app.innerHTML=`<section class="home-shell">
-    <div class="home-masthead"><button class="home-head-icon" data-g="notifications" aria-label="التنبيهات">${ic('bell')}</button><div class="home-brand"><b>وِرد</b><small>رفيقك في القرآن والعبادة</small></div><button class="home-head-icon" data-g="profile" aria-label="حسابي">${ic('user')}</button></div>
+    <div class="home-masthead"><button class="home-head-icon" data-g="notifications" aria-label="التنبيهات">${ic('bell')}</button><div class="home-brand"><b>ورد</b><small>رفيقك في القرآن والعبادة</small></div><button class="home-head-icon" data-g="profile" aria-label="حسابي">${ic('user')}</button></div>
     <div class="home-date">${wd} · ${hj} هـ · ${gr}</div>
     <section class="home-prayer card" data-g="prayer"><div class="home-section-title"><b>مواقيت الصلاة</b>${ic('mosque')}</div><div class="home-prayer-grid times">${PN.map((p,i)=>`<div><span>${p}</span><b>--:--</b></div>`).join('')}</div><div class="home-prayer-location">${ic('info')} ${LS.get('prayerCity','القليوبية')}</div>${hiddenClock}</section>
     <section class="home-continue" data-g="quran"><div class="home-quran-art">${ic('book')}</div><div class="home-continue-copy"><span class="home-eyebrow">أكمل قراءتك</span><b>سورة ${name}</b><small>آخر موضع: الصفحة ${ar(page)}</small><button class="btn" data-g="quran">متابعة القراءة ${ic('next')}</button></div></section>
@@ -666,7 +666,7 @@ function home(){
     <section class="home-feature-section"><div class="home-section-heading"><span></span><b>اكتشف المزيد</b><span></span></div><div class="home-feature-grid home-more-grid">
       ${[['library','library','المكتبة'],['audio','audio','الاستماع'],['qibla','qibla','القبلة'],['stats','stats','إحصائياتي'],['search','search','البحث'],['notifications','bell','التنبيهات']].map(x=>`<button class="home-feature" data-g="${x[0]}"><i>${ic(x[1])}</i><b>${x[2]}</b></button>`).join('')}
     </div></section>
-    <section class="home-daily-progress" data-g="${left?'quran':'stats'}"><div><b>وِرد اليوم</b><small>${ar(n)} من ${ar(g)} صفحات · ${left===0?'أتممت وردك اليوم، تقبّل الله':`متبقي ${ar(left)} صفحة`}</small></div><div class="home-progress-ring" style="--p:${Math.round(n/g*100)}%"><b>${ar(Math.round(n/g*100))}٪</b></div></section>
+    <section class="home-daily-progress" data-g="${left?'quran':'stats'}"><div><b>ورد اليوم</b><small>${ar(n)} من ${ar(g)} صفحات · ${left===0?'أتممت وردك اليوم، تقبّل الله':`متبقي ${ar(left)} صفحة`}</small></div><div class="home-progress-ring" style="--p:${Math.round(n/g*100)}%"><b>${ar(Math.round(n/g*100))}٪</b></div></section>
     <div class="home-dua-note">اللهم اجعل القرآن ربيع قلوبنا ونور صدورنا.</div>
   </section>`;
   app.onclick=async e=>{const b=e.target.closest('[data-g]');if(b){go(b.dataset.g)}};
@@ -698,7 +698,7 @@ function more(){app.innerHTML=`${pageTitle('المزيد','أدواتك وإعد
 function theme(){let t=LS.get('th','light');if(t==='auto'||!['light','dark'].includes(t)){t='light';LS.set('th','light')}document.documentElement.dataset.theme=t}
 function settings(){
   const th=LS.get('th','light'),g=LS.get('goal',2);
-  app.innerHTML=`${pageTitle('الإعدادات','اضبط وِرد على راحتك')}<div class="list"><div class="item"><b>المظهر</b><select id="th">${[['light','فاتح'],['dark','داكن']].map(x=>`<option value="${x[0]}" ${x[0]===th?'selected':''}>${x[1]}</option>`).join('')}</select></div>
+  app.innerHTML=`${pageTitle('الإعدادات','اضبط ورد على راحتك')}<div class="list"><div class="item"><b>المظهر</b><select id="th">${[['light','فاتح'],['dark','داكن']].map(x=>`<option value="${x[0]}" ${x[0]===th?'selected':''}>${x[1]}</option>`).join('')}</select></div>
   <div class="item"><b>ورد القراءة اليومي (صفحات)</b><select id="gl">${[1,2,5,10,20].map(x=>`<option value="${x}" ${x===g?'selected':''}>${ar(x)}</option>`).join('')}</select></div>
   <div class="item"><b>الاهتزاز</b><input type="checkbox" id="vb" ${LS.get('vib',true)?'checked':''}></div></div>
   <div class="card grow"><b>المصحف أوفلاين</b><div class="mu" style="margin:4px 0 12px">الصفحات اللي بتفتحها بتتخزّن تلقائيًا. تقدر تحمّل المصحف كاملًا (حوالي ١٦٠ ميجا، يفضّل على الواي فاي).</div><button class="btn wide" id="dlf">تحميل المصحف كاملًا</button></div><div class="card grow"><b>النسخة الاحتياطية</b><div class="mu" style="margin:4px 0 12px">صدّر تقدّمك لملف، واستعده على أي جهاز.</div><button class="btn" id="ex">تصدير</button> <button class="btn l" id="im">استعادة</button><input type="file" id="fl" accept=".json" hidden></div>`;
@@ -776,13 +776,13 @@ function notifications(){
  app.innerHTML=`${pageTitle('التذكيرات','تنبيهات الصلاة ووردك اليومي')}
  <div class="card grow"><b>إشعارات الصلاة</b><p class="mu">ستصلك إشعارات عند دخول وقت كل صلاة حسب الموقع المحفوظ، حتى عند إغلاق الموقع، متى كان المتصفح والجهاز يدعمان Web Push.</p><div class="row"><span>تفعيل إشعارات الجهاز</span><button class="btn" id="notif">${'Notification'in window&&Notification.permission==='granted'?'تحديث الاشتراك':'تفعيل الإشعارات'}</button></div><div class="mu" id="nstatus" style="margin-top:8px">حالة الإذن: ${'Notification' in window?PERM[Notification.permission]:'غير مدعوم'}${coords?' · الموقع محفوظ':' · لم يتم تحديد موقع بعد'}</div></div>
  <div class="card"><b>تذكير الورد اليومي</b><label class="row" style="margin:10px 0"><span>تفعيل التذكير اليومي</span><input id="remEnabled" type="checkbox" ${enabled?'checked':''} style="width:22px"></label><label>موعد التذكير</label><input id="remTime" type="time" value="${esc(time)}"><button class="btn wide" id="saveRem">حفظ إعدادات التذكير</button><div class="mu" style="margin-top:8px">لن يصلك تذكير اليوم إذا أتممت عدد صفحات الورد الذي حددته.</div></div>
- <div class="note">على iPhone وiPad يلزم تثبيت وِرد على الشاشة الرئيسية والسماح بالإشعارات من التطبيق المثبّت. لا تعمل الإشعارات الخلفية على كل إصدارات المتصفحات القديمة.</div>`;
+ <div class="note">على iPhone وiPad يلزم تثبيت ورد على الشاشة الرئيسية والسماح بالإشعارات من التطبيق المثبّت. لا تعمل الإشعارات الخلفية على كل إصدارات المتصفحات القديمة.</div>`;
  $('#notif').onclick=async()=>{const b=$('#notif');b.disabled=true;try{await enablePush();LS.set('wirdPushDone',true);refreshWelcomeChecks();$('#nstatus').textContent='تم تفعيل إشعارات الجهاز بنجاح.';b.textContent='الإشعارات مفعّلة'}catch(e){$('#nstatus').textContent=e.message;alert(e.message)}finally{b.disabled=false}};
  $('#saveRem').onclick=async()=>{LS.set('reminderEnabled',$('#remEnabled').checked);LS.set('reminderTime',$('#remTime').value||'20:00');try{await syncDevice();alert('تم حفظ موعد تذكير الورد.')}catch(e){alert('حُفظ الإعداد على الجهاز، لكن تعذرت مزامنته: '+e.message)}};
 }
 function profile(){
  const name=LS.get('profileName',''),goal=LS.get('goal',2);
- app.innerHTML=`${pageTitle('ملفي الشخصي','حسابك وبياناتك في وِرد')}
+ app.innerHTML=`${pageTitle('ملفي الشخصي','حسابك وبياناتك في ورد')}
  <div class="card" id="accountCard">
   <div id="authForms">
    <div class="row" style="gap:8px;margin-bottom:14px"><button class="btn" id="loginMode" type="button">تسجيل الدخول</button><button class="btn l" id="signupMode" type="button">إنشاء حساب</button></div>
@@ -804,7 +804,7 @@ function profile(){
    <button class="btn l wide" id="supportToggle" type="button" style="margin-top:8px">فقدت كود الاسترداد أيضًا؟ اطلب مساعدة الإدارة</button>
   </div>
   <div id="supportPanel" hidden style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
-   <b>طلب مساعدة إدارة وِرد</b><p class="mu">اكتب بيانات التواصل. سيظهر الطلب في لوحة قاعدة البيانات الخاصة بالإدارة لمراجعته يدويًا. لن يُطلب منك إرسال كلمة المرور.</p>
+   <b>طلب مساعدة إدارة ورد</b><p class="mu">اكتب بيانات التواصل. سيظهر الطلب في لوحة قاعدة البيانات الخاصة بالإدارة لمراجعته يدويًا. لن يُطلب منك إرسال كلمة المرور.</p>
    <label>الاسم</label><input id="supportName" maxlength="100" placeholder="اسمك">
    <label>رقم الهاتف</label><input id="supportPhone" type="tel" inputmode="tel" placeholder="رقم الهاتف المستخدم في الحساب">
    <label>ملاحظة اختيارية</label><textarea id="supportReason" maxlength="500" rows="3" placeholder="أي تفاصيل تساعد الإدارة على مراجعة الطلب"></textarea>
@@ -902,7 +902,7 @@ function groups(){
  selectedGroupId=null;
  app.innerHTML=`${pageTitle('المجموعات والتحديات','اقرأ واحفظ مع أهلك وأصدقائك')}<div class="card mu">جارٍ تحميل مجموعاتك…</div>`;
  (async()=>{
-  if(!SB){app.innerHTML=`${pageTitle('المجموعات والتحديات','ابدأ بحسابك')}<div class="card"><p>المجموعات تحتاج حسابًا في وِرد.</p><button class="btn wide" id="groupsLogin">تسجيل الدخول</button></div>`;$('#groupsLogin').onclick=()=>go('profile');return}
+  if(!SB){app.innerHTML=`${pageTitle('المجموعات والتحديات','ابدأ بحسابك')}<div class="card"><p>المجموعات تحتاج حسابًا في ورد.</p><button class="btn wide" id="groupsLogin">تسجيل الدخول</button></div>`;$('#groupsLogin').onclick=()=>go('profile');return}
   const {data}=await SB.auth.getSession();if(!data?.session){app.innerHTML=`${pageTitle('المجموعات والتحديات','مساحة تجمعك بأهلك وأصدقائك')}<div class="card"><b>سجّل الدخول للانضمام</b><p class="mu">أنشئ مجموعة خاصة وشارك رابط الدعوة، أو انضم إلى مجموعة تعرف كودها.</p><button class="btn wide" id="groupsLogin">تسجيل الدخول بالاسم ورقم الهاتف</button></div>`;$('#groupsLogin').onclick=()=>go('profile');return}
   const result=await groupApi('GET');renderGroupsList(result);
  })().catch(e=>{app.innerHTML=`${pageTitle('المجموعات','')}<div class="card"><p>${esc(e.message)}</p><button class="btn" id="groupsRetry">إعادة المحاولة</button></div>`;$('#groupsRetry').onclick=groups});
@@ -910,7 +910,7 @@ function groups(){
 function renderGroupsList(data){
  const pending=new URLSearchParams(location.search).get('join')||LS.get('pendingGroupJoin','');
  const pub=data.publicGroup;
- app.innerHTML=`${pageTitle('المجموعات والتحديات','نافس نفسك وشجّع أصحابك')}<div class="card public-group"><div class="row"><div><span class="tag">المجتمع العام</span><h3>${esc(pub?.name||'مجتمع وِرد')}</h3></div><span class="group-mark">وِرد</span></div><p class="mu">${esc(pub?.description||'مجتمع لجميع مستخدمي وِرد.')}</p><div class="public-privacy">المجتمع العام بلا ترتيب أفراد أو أرقام قراءة وحفظ؛ لا يدخل في إحصائيات المجموعات الخاصة.</div><button class="btn l wide" id="openPublicGroup" ${pub?.id?'':'disabled'}>فتح المجتمع العام</button></div>
+ app.innerHTML=`${pageTitle('المجموعات والتحديات','نافس نفسك وشجّع أصحابك')}<div class="card public-group"><div class="row"><div><span class="tag">المجتمع العام</span><h3>${esc(pub?.name||'مجتمع ورد')}</h3></div><span class="group-mark">ورد</span></div><p class="mu">${esc(pub?.description||'مجتمع لجميع مستخدمي ورد.')}</p><div class="public-privacy">المجتمع العام بلا ترتيب أفراد أو أرقام قراءة وحفظ؛ لا يدخل في إحصائيات المجموعات الخاصة.</div><button class="btn l wide" id="openPublicGroup" ${pub?.id?'':'disabled'}>فتح المجتمع العام</button></div>
  <div class="card"><h3>مجموعاتي الخاصة</h3><p class="mu">أنشئ مجموعة لعائلتك أو أصدقائك، وشاركهم رابط الدعوة. الأرقام تظهر لأعضاء المجموعة فقط.</p><div id="privateGroups">${data.groups?.length?data.groups.map(g=>`<button class="group-list-row" data-open-group="${g.id}"><span><b>${esc(g.name)}</b><small>${ar(g.memberCount)} أعضاء · ${g.myRole==='owner'?'أنت المنشئ':'عضو'}</small></span><span>${ic('next')}</span></button>`).join(''):'<div class="mu">لم تنضم إلى مجموعة خاصة بعد.</div>'}</div></div>
  <div class="card"><h3>إنشاء مجموعة</h3><label>اسم المجموعة</label><input id="newGroupName" maxlength="60" placeholder="مثال: عائلة أحمد"><label>وصف اختياري</label><input id="newGroupDesc" maxlength="240" placeholder="ورد العائلة اليومي"><button class="btn wide" id="createGroup">إنشاء المجموعة ورابط الدعوة</button></div>
  <div class="card"><h3>الانضمام إلى مجموعة</h3><p class="mu">الصق كود الدعوة أو افتح الرابط الذي أرسله لك منشئ المجموعة.</p><input id="joinGroupCode" value="${esc(pending)}" placeholder="كود الدعوة"><button class="btn l wide" id="joinGroup">انضمام للمجموعة</button></div>`;
@@ -925,14 +925,14 @@ async function openGroup(groupId){
 }
 function renderGroupDetail(data){
  const g=data.group;
- if(g.isPublic){app.innerHTML=`${pageTitle(g.name,'المجتمع العام لمستخدمي وِرد')}<button class="btn l" id="backGroups">رجوع للمجموعات</button><div class="card public-group"><span class="tag">مجتمع عام</span><h2>${esc(g.name)}</h2><p>${esc(g.description||'مساحة عامة لكل مستخدمي وِرد.')}</p><div class="public-privacy">خصوصية المجتمع العام: لا نعرض أرقام الصفحات أو الآيات المحفوظة، ولا ترتيب الأشخاص، ولا أرقام الهواتف. كل فرد يحتفظ بإحصائياته الخاصة في «إحصائياتي».</div></div>`;$('#backGroups').onclick=groups;return}
+ if(g.isPublic){app.innerHTML=`${pageTitle(g.name,'المجتمع العام لمستخدمي ورد')}<button class="btn l" id="backGroups">رجوع للمجموعات</button><div class="card public-group"><span class="tag">مجتمع عام</span><h2>${esc(g.name)}</h2><p>${esc(g.description||'مساحة عامة لكل مستخدمي ورد.')}</p><div class="public-privacy">خصوصية المجتمع العام: لا نعرض أرقام الصفحات أو الآيات المحفوظة، ولا ترتيب الأشخاص، ولا أرقام الهواتف. كل فرد يحتفظ بإحصائياته الخاصة في «إحصائياتي».</div></div>`;$('#backGroups').onclick=groups;return}
  const members=data.members||[],sortKey=groupMetric==='pages'?'pagesRead':'memorizedVerses',metricLabel=groupMetric==='pages'?'صفحة مقروءة':'آية محفوظة';
  const sorted=[...members].sort((a,b)=>(b[sortKey]||0)-(a[sortKey]||0));
  app.innerHTML=`${pageTitle(g.name,g.description||'مجموعة خاصة')}<div class="group-toolbar"><button class="btn l" id="backGroups">رجوع</button><span class="tag">${ar(g.memberCount)} أعضاء</span></div>
  <div class="card"><div class="row"><b>رابط دعوة المجموعة</b><button class="btn l" id="copyInvite">نسخ الرابط</button></div><div class="invite-code" id="inviteText">${esc(g.inviteCode||'')}</div><div class="mu">أرسل الرابط لأهلك وأصدقائك ليتمكنوا من الانضمام بعد تسجيل الدخول.</div></div>
  <div class="card"><div class="row"><b>إحصائيات المجموعة</b><span class="mu">آخر ٣٠ يومًا</span></div><div class="rank-switch"><button class="${groupMetric==='pages'?'on':''}" data-rank="pages">الأكثر قراءة</button><button class="${groupMetric==='memorized'?'on':''}" data-rank="memorized">الأكثر حفظًا</button></div><div class="mu">الترتيب حسب ${metricLabel} المسجلة لكل عضو. القراءة تُحسب من صفحات المصحف التي فتحها التطبيق وسجّلها؛ والحفظ يُسجّل يدويًا.</div><div class="leaderboard">${sorted.map((m,i)=>`<div class="member-row"><div class="rank-no">${ar(i+1)}</div><div class="member-name"><b>${esc(m.fullName)} ${m.isMe?'<span class="tag">أنت</span>':''}</b><small>${ar(m[sortKey]||0)} ${metricLabel}</small></div><div class="member-actions">${m.phone?`<a class="btn l" href="tel:${esc(m.phone)}">اتصال</a>`:''}${!m.isMe&&m.allowGroupReminders?`<button class="btn l" data-remind="${m.userId}">تذكير</button>`:''}</div></div>`).join('')||'<div class="mu">لا يوجد أعضاء بعد.</div>'}</div></div>
  <div class="card"><b>سجّل حفظك اليوم</b><p class="mu">اكتب إجمالي الآيات التي أتممت حفظها اليوم. يمكنك تعديل الرقم؛ لن يتضاعف بمجرد الضغط مرة أخرى. هذا تسجيل ذاتي يظهر في ترتيب مجموعاتك الخاصة.</p><div class="row"><input id="memorizedVerses" type="number" inputmode="numeric" min="0" max="1000" value="${Number(data.myTodayMemorized||0)}" placeholder="إجمالي آيات اليوم"><button class="btn" id="saveMemorized">حفظ إجمالي اليوم</button></div></div>
- <div class="card"><b>خصوصية الاتصال والتذكير</b><p class="mu">لن يظهر رقم هاتف العضو إلا إذا سمح بذلك من ملفه الشخصي. والتذكير يصل كإشعار فقط لمن فعّل إشعارات وِرد.</p>${g.myRole==='owner'?'أنت منشئ المجموعة.':'<button class="btn l" id="leaveGroup">مغادرة المجموعة</button>'}</div>`;
+ <div class="card"><b>خصوصية الاتصال والتذكير</b><p class="mu">لن يظهر رقم هاتف العضو إلا إذا سمح بذلك من ملفه الشخصي. والتذكير يصل كإشعار فقط لمن فعّل إشعارات ورد.</p>${g.myRole==='owner'?'أنت منشئ المجموعة.':'<button class="btn l" id="leaveGroup">مغادرة المجموعة</button>'}</div>`;
  $('#backGroups').onclick=groups;
  $('#copyInvite').onclick=async()=>{const link=location.origin+'/?join='+encodeURIComponent(g.inviteCode);try{await navigator.clipboard.writeText(link);alert('تم نسخ رابط الدعوة.')}catch{prompt('انسخ رابط الدعوة:',link)}};
  document.querySelectorAll('[data-rank]').forEach(b=>b.onclick=()=>{groupMetric=b.dataset.rank;renderGroupDetail(data)});
@@ -973,17 +973,17 @@ function refreshWelcomeChecks(){
 function showWelcomeWizard(){
  if(LS.get('wirdWelcomeDismissed',false)||document.getElementById('welcomeOverlay'))return;
  const overlay=document.createElement('div');overlay.id='welcomeOverlay';overlay.className='welcome-overlay';
- overlay.innerHTML=`<section class="welcome-panel" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle"><div class="welcome-top"><div><div class="eyebrow">أهلًا بك في وِرد</div><h2 id="welcomeTitle">خلّي وِرد أقرب ليومك</h2><p class="mu">ثلاث خطوات لتجهيز التنبيهات والموقع والتثبيت.</p></div><button class="btn l" id="welcomeLater">لاحقًا</button></div>
+ overlay.innerHTML=`<section class="welcome-panel" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle"><div class="welcome-top"><div><div class="eyebrow">أهلًا بك في ورد</div><h2 id="welcomeTitle">خلّي ورد أقرب ليومك</h2><p class="mu">ثلاث خطوات لتجهيز التنبيهات والموقع والتثبيت.</p></div><button class="btn l" id="welcomeLater">لاحقًا</button></div>
  <div class="welcome-step"><div class="row"><b>١. تفعيل الإشعارات</b><span class="step-state" id="wcNotif">لم يكتمل بعد</span></div><p class="mu">لتصلك مواقيت الصلاة وتذكير الورد حتى عندما يكون الموقع مغلقًا. على iPhone وiPad ثبّت التطبيق أولًا إذا طلب النظام ذلك.</p><button class="btn wide" id="welcomePush">تفعيل الإشعارات</button></div>
  <div class="welcome-step"><div class="row"><b>٢. تحديد موقعك</b><span class="step-state" id="wcLocation">لم يكتمل بعد</span></div><p class="mu">استخدم موقعك الحالي أو حرّك العلامة إلى المكان الصحيح.</p><div id="welcomeMap" class="location-map"></div><div class="row" style="margin-top:8px"><button class="btn l" id="welcomeLocate">موقعي الحالي</button><button class="btn" id="welcomeSaveLocation">حفظ الموقع</button></div><div id="welcomeMapStatus" class="mu" style="margin-top:6px">اضغط على الخريطة لتحديد مكانك.</div></div>
- <div class="welcome-step"><div class="row"><b>٣. تثبيت وِرد على جهازك</b><span class="step-state" id="wcInstall">لم يكتمل بعد</span></div><p class="mu">على iPhone وiPad يلزم تثبيت الموقع على الشاشة الرئيسية لاستخدام Web Push.</p><button class="btn wide" id="welcomeInstall">تثبيت وِرد</button><div id="welcomeInstallHelp" class="mu" style="margin-top:7px"></div></div>
+ <div class="welcome-step"><div class="row"><b>٣. تثبيت ورد على جهازك</b><span class="step-state" id="wcInstall">لم يكتمل بعد</span></div><p class="mu">على iPhone وiPad يلزم تثبيت الموقع على الشاشة الرئيسية لاستخدام Web Push.</p><button class="btn wide" id="welcomeInstall">تثبيت ورد</button><div id="welcomeInstallHelp" class="mu" style="margin-top:7px"></div></div>
  <div class="row welcome-footer"><span id="welcomeStatus" class="mu">٠ من ٣ خطوات مكتملة</span><button class="btn l" id="welcomeDone">إغلاق</button></div></section>`;
  document.body.appendChild(overlay);createLocationMap('welcomeMap',LS.get('wirdCoords',null));
  const dismiss=()=>{LS.set('wirdWelcomeDismissed',true);overlay.remove()};$('#welcomeLater').onclick=dismiss;$('#welcomeDone').onclick=dismiss;
  $('#welcomePush').onclick=async()=>{const b=$('#welcomePush');b.disabled=true;try{await enablePush();LS.set('wirdPushDone',true);$('#welcomeMapStatus').textContent='تم تفعيل الإشعارات.'}catch(e){alert(e.message)}finally{b.disabled=false;refreshWelcomeChecks()}};
  $('#welcomeLocate').onclick=()=>locateOnMap('welcomeMap','welcomeMapStatus');
  $('#welcomeSaveLocation').onclick=async()=>{const c=WMAPS.welcomeMap?.getSelected();if(!c)return;await saveCoordinates(c);LS.set('wirdLocationDone',true);$('#welcomeMapStatus').textContent='تم حفظ موقعك: '+ar(c.lat)+', '+ar(c.lon);refreshWelcomeChecks()};
- $('#welcomeInstall').onclick=async()=>{const help=$('#welcomeInstallHelp');if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone){LS.set('wirdInstallDone',true);refreshWelcomeChecks();help.textContent='وِرد مثبت بالفعل.';return}if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;if(choice?.outcome==='accepted'){LS.set('wirdInstallDone',true);help.textContent='تم قبول تثبيت وِرد.'}else help.textContent='لم يتم التثبيت. يمكنك المحاولة مرة أخرى من قائمة المتصفح.';refreshWelcomeChecks();return}help.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)?'على Safari اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وبعدها افتح وِرد من الأيقونة.':'افتح قائمة المتصفح ثم اختر «تثبيت وِرد» أو «Install app» إذا ظهرت.'};
+ $('#welcomeInstall').onclick=async()=>{const help=$('#welcomeInstallHelp');if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone){LS.set('wirdInstallDone',true);refreshWelcomeChecks();help.textContent='ورد مثبت بالفعل.';return}if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;if(choice?.outcome==='accepted'){LS.set('wirdInstallDone',true);help.textContent='تم قبول تثبيت ورد.'}else help.textContent='لم يتم التثبيت. يمكنك المحاولة مرة أخرى من قائمة المتصفح.';refreshWelcomeChecks();return}help.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)?'على Safari اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وبعدها افتح ورد من الأيقونة.':'افتح قائمة المتصفح ثم اختر «تثبيت ورد» أو «Install app» إذا ظهرت.'};
  refreshWelcomeChecks();
 }
 function prayer(){
@@ -1031,6 +1031,22 @@ function sources(){app.innerHTML=`${pageTitle('المصادر والمراجع',
 
 const R_={home,quran,audio,adhkar,tasbeeh,qibla,prayer,stats,more,settings,groups,library,search,hadith,tafsirlib,tajweed,plan,ramadan,downloads,bookmarks,notifications,profile,sources};
 (async()=>{
+  // انتظر اكتمال تحميل الصفحة والمكتبات المؤجلة، ثم جهّز التخزين المحلي قبل قراءة البيانات.
+  if(document.readyState!=='complete')await new Promise(resolve=>addEventListener('load',resolve,{once:true}));
+  let swRegistration=null;
+  if('serviceWorker'in navigator){
+    try{
+      swRegistration=await navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'});
+      await navigator.serviceWorker.ready;
+      // افحص وجود إصدار أحدث عند فتح التطبيق؛ النسخة الجديدة تتفعّل ثم يعاد تحميل الصفحة مرة واحدة.
+      swRegistration.update().catch(()=>{});
+      // أثناء بقاء التطبيق مفتوحًا، افحص النشر الجديد دوريًا بدل انتظار إعادة فتحه.
+      setInterval(()=>{if(document.visibilityState==='visible')swRegistration.update().catch(()=>{})},60000);
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')swRegistration.update().catch(()=>{})});
+      let refreshing=false;
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!refreshing){refreshing=true;location.reload()}});
+    }catch(e){console.warn('Offline package setup unavailable:',e)}
+  }
   await initRemote();
   try{[Q,A,R]=await Promise.all([j('data/quran.json'),j('data/adhkar.json'),j('data/reciters.json')]);R=R.rows.filter(r=>r.surahs===114);
     const f=R.findIndex(r=>/العفاسي/.test(r.reciter));if(LS.get('rec',null)===null&&f>=0)LS.set('rec',f);
@@ -1039,7 +1055,6 @@ const R_={home,quran,audio,adhkar,tasbeeh,qibla,prayer,stats,more,settings,group
     theme();const params=new URLSearchParams(location.search);go(params.has('join')||params.has('groups')?'groups':'home');const mm=(location.hash||'').match(/p=(\d+)/);if(mm)setTimeout(()=>mushaf(+mm[1]),250)}
   catch{app.textContent='محتاج نت أول مرة لتحميل البيانات.'}
   addEventListener('hashchange',()=>{const m=(location.hash||'').match(/p=(\d+)/);if(m)mushaf(+m[1])});
-  if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('/sw.js');}catch(e){console.warn('Service worker registration failed',e)}}
   if(SB){const {data:sessionData}=await SB.auth.getSession();if(sessionData?.session){syncDevice().catch(()=>{});syncAllActivity().catch(()=>{});fetch('/api/groups',{headers:{Authorization:'Bearer '+sessionData.session.access_token}}).catch(()=>{})}else if(LS.get('wirdCoords',null))syncDevice().catch(()=>{})}else if(LS.get('wirdCoords',null))syncDevice().catch(()=>{});
   setTimeout(showWelcomeWizard,650);
   const u=()=>$('#st').textContent=navigator.onLine?'':'أوفلاين';addEventListener('online',u);addEventListener('offline',u);u();

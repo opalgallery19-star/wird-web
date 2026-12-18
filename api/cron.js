@@ -72,7 +72,7 @@ module.exports = async (req, res) => {
 
         const complete = device.completed_on === local.date;
         if (device.reminder_enabled && !complete && device.reminder_time === local.time && device.last_reminder_date !== local.date) {
-          await notify(device.subscription, 'تذكير وِرد اليوم', 'حان وقت وِردك اليومي. افتح وِرد وأكمل قراءتك.', `wird-${local.date}`);
+          await notify(device.subscription, 'تذكير ورد اليوم', 'حان وقت وردك اليومي. افتح ورد وأكمل قراءتك.', `wird-${local.date}`);
           await admin.from('wird_devices').update({ last_reminder_date: local.date }).eq('device_id', device.device_id);
           sent++;
         }

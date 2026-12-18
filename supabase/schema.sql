@@ -1,4 +1,4 @@
--- وِرد: قاعدة البيانات الخاصة بإشعارات الأجهزة والدعوات والحسابات
+-- ورد: قاعدة البيانات الخاصة بإشعارات الأجهزة والدعوات والحسابات
 -- شغّل الملف مرة واحدة من Supabase > SQL Editor.
 
 create table if not exists public.profiles (
@@ -54,7 +54,7 @@ create table if not exists public.wird_devices (
   constraint wird_device_longitude_check check (longitude is null or longitude between -180 and 180)
 );
 
--- ترقية الجدول إذا كان قد أُنشئ بإصدار سابق من إعداد وِرد.
+-- ترقية الجدول إذا كان قد أُنشئ بإصدار سابق من إعداد ورد.
 alter table public.wird_devices add column if not exists device_token_hash text;
 alter table public.wird_devices add column if not exists city text;
 alter table public.wird_devices add column if not exists country text not null default 'Egypt';
@@ -146,7 +146,7 @@ create table if not exists public.wird_group_reminders (
 
 -- إدخال المجتمع العام مرة واحدة. لا تُعرض فيه أرقام القراءة أو الحفظ ولا ترتيب الأشخاص.
 insert into public.wird_groups(name, description, is_public, is_system)
-select 'مجتمع وِرد', 'المجتمع العام لجميع مستخدمي وِرد. مساحة للتشجيع دون لوحات أرقام فردية.', true, true
+select 'مجتمع ورد', 'المجتمع العام لجميع مستخدمي ورد. مساحة للتشجيع دون لوحات أرقام فردية.', true, true
 where not exists (select 1 from public.wird_groups where is_public = true);
 
 -- تجميع ترتيب المجموعة داخل قاعدة البيانات بدل إرسال كل سجلات الأيام إلى الواجهة.
@@ -238,5 +238,5 @@ revoke all on public.wird_group_reminders from anon, authenticated;
 grant usage on schema public to service_role;
 grant all privileges on public.wird_groups, public.wird_group_members, public.wird_user_daily_stats, public.wird_user_daily_pages, public.wird_group_reminders to service_role;
 grant usage, select on all sequences in schema public to service_role;
-comment on table public.wird_groups is 'مجموعات وِرد؛ المجتمع العام لا يعرض ترتيبًا أو أرقامًا فردية.';
+comment on table public.wird_groups is 'مجموعات ورد؛ المجتمع العام لا يعرض ترتيبًا أو أرقامًا فردية.';
 comment on table public.wird_user_daily_stats is 'إحصائيات القراءة والحفظ اليومية، وتُعرض فقط في المجموعات الخاصة لأعضائها.';

@@ -17,7 +17,7 @@ async function ensurePublicMember(admin, userId) {
   let { data: group, error } = await admin.from('wird_groups').select('id,name,description,is_public,is_system,invite_code,owner_id').eq('is_public', true).maybeSingle();
   if (error) throw error;
   if (!group) {
-    const created = await admin.from('wird_groups').insert({ name: 'مجتمع وِرد', description: 'المجتمع العام لجميع مستخدمي وِرد.', is_public: true, is_system: true }).select('*').single();
+    const created = await admin.from('wird_groups').insert({ name: 'مجتمع ورد', description: 'المجتمع العام لجميع مستخدمي ورد.', is_public: true, is_system: true }).select('*').single();
     if (created.error) throw created.error;
     group = created.data;
   }
@@ -61,7 +61,7 @@ async function groupDetail(admin, user, groupId) {
   const members = (memberships || []).map(m => {
     const p = pmap.get(m.user_id) || {};
     const t = totals.get(m.user_id) || { pagesRead: 0, memorizedVerses: 0 };
-    return { userId: m.user_id, role: m.role, fullName: p.full_name || 'مستخدم وِرد',
+    return { userId: m.user_id, role: m.role, fullName: p.full_name || 'مستخدم ورد',
       phone: p.share_phone_private === true ? p.phone : null,
       allowGroupReminders: p.allow_group_reminders !== false,
       pagesRead: t.pagesRead, memorizedVerses: t.memorizedVerses, isMe: m.user_id === user.id };

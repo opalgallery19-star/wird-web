@@ -24,8 +24,8 @@ module.exports = async (req, res) => {
     if (!recipient || recipient.allow_group_reminders === false) return send(res, 403, { error: 'هذا العضو لا يستقبل تذكيرات المجموعات.' });
     const { data: devices, error: dErr } = await admin.from('wird_devices').select('device_id,subscription').eq('user_id', recipientId).not('subscription', 'is', null);
     if (dErr) throw dErr;
-    if (!devices?.length) return send(res, 409, { error: 'هذا العضو لم يفعّل إشعارات وِرد على أي جهاز.' });
-    if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY || !process.env.VAPID_SUBJECT) return send(res, 503, { error: 'إعداد إشعارات وِرد غير مكتمل.' });
+    if (!devices?.length) return send(res, 409, { error: 'هذا العضو لم يفعّل إشعارات ورد على أي جهاز.' });
+    if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY || !process.env.VAPID_SUBJECT) return send(res, 503, { error: 'إعداد إشعارات ورد غير مكتمل.' });
     webpush.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
     const sentOn = new Date().toISOString().slice(0, 10);
     const { error: insertError } = await admin.from('wird_group_reminders').insert({ group_id: groupId, sender_id: user.id, recipient_id: recipientId, sent_on: sentOn });

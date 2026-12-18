@@ -114,7 +114,7 @@ module.exports = async (req, res) => {
         full_name: fullName, phone, phone_hash: phoneHash, ip_hash: ipHash, reason: reason || 'فقدت كلمة المرور وكود الاسترداد.', status: 'pending'
       });
       if (error) throw error;
-      return send(res, 200, { ok: true, message: 'تم إرسال طلبك إلى إدارة وِرد. لا ترسل كلمة مرورك لأي شخص.' });
+      return send(res, 200, { ok: true, message: 'تم إرسال طلبك إلى إدارة ورد. لا ترسل كلمة مرورك لأي شخص.' });
     }
 
     return send(res, 400, { error: 'طلب غير معروف.' });

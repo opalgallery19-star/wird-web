@@ -1,4 +1,4 @@
-/* وِرد — كل الألوان مأخوذة من صور التصميم. القياسات = بكسل الصورة ÷ ٢ */
+/* ورد — كل الألوان مأخوذة من صور التصميم. القياسات = بكسل الصورة ÷ ٢ */
 
 /* ---------- الخطوط ---------- */
 @font-face{font-family:Q;src:url(fonts/AmiriQuran-Regular.ttf);font-display:swap}
@@ -370,7 +370,7 @@ body.mv #sheet{display:none!important}
 }
 @media(prefers-reduced-motion:reduce){.mushaf-panel{transition:none}}
 
-/* ---------- الصفحة الرئيسية الجديدة: مطابقة لمرجع وِرد ---------- */
+/* ---------- الصفحة الرئيسية الجديدة: مطابقة لمرجع ورد ---------- */
 body.hm #app{padding:0 14px 22px;gap:14px;background:var(--bg)}
 body.hm .home-shell{display:flex;flex-direction:column;gap:14px;padding-bottom:10px}
 .home-masthead{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;gap:8px;margin:0 -14px;padding:14px 16px 13px;background:#123C32;color:#fff;border-radius:0 0 26px 26px}
