@@ -180,6 +180,7 @@ async function mushaf(p){
   }catch{ok=false}
   if(!ok){ // نص بديل بنفس الألوان
     try{FB=FB||await j('data/mushaf_pages.json');}catch{}
+    try{TW=TW||await j('data/tajweed_words.json');}catch{TW=TW||{}}
     if(!FB){app.innerHTML=`<div class="card"><b>الصفحة محتاجة نت أول مرة</b><div class="mu">بعد ما تفتحها مرة تفضل شغالة أوفلاين.</div><button class="btn" onclick="mushaf(${p})">حاول تاني</button></div>`;app.classList.remove('mv');document.body.classList.remove('mv');return}
   }
   const a0=Q.ayahs[Q.pageStart[p]]||[1,1,1,1],surah=a0[0],juz=a0[3];
@@ -189,8 +190,8 @@ async function mushaf(p){
   if(body){
     html=body.map((l,i)=>`<div class="mline${p<3?' c':''}" data-l="${i}">${l.map(w=>`<span data-k="${w[1]}">${w[0]}</span>`).join('')}</div>`).join('');
   }else{
-    const L=FB[p],T=TW[p]||{},P=dk?TN:TJ;
-    html=L.map((l,i)=>`<div class="mline fb" data-l="${i}" style="justify-content:center">`+l.map(w=>`<span data-k="${w[1]}">${w[0]}</span>`).join(' ')+`</div>`).join('');
+    const L=FB[p],T=(TW&&TW[p])||{},P=dk?TN:TJ,RI={madda_obligatory:0,madda_necessary:0,madda_permissible:0,madda_normal:1,ikhafa:2,ikhafa_shafawi:2,idgham_ghunnah:3,idgham_wo_ghunnah:3,idgham_shafawi:3,idgham_mutajanisayn:3,idgham_mutaqaribayn:3,qalaqah:4,ham_wasl:5,laam_shamsiyah:5,slnt:5,ghunnah:6,iqlab:7},paint=(w,li,wi)=>{const r=((T[li]||{})[wi]||[]).slice().sort((x,y)=>x[0]-y[0]);let o='',q=0;for(const[x,y,n]of r){const c=P[RI[n]];if(c===undefined||x<q)continue;o+=w.slice(q,x)+`<b style="color:${c};font-weight:400">${w.slice(x,y)}</b>`;q=y}return o+w.slice(q)};
+    html=L.map((l,i)=>`<div class="mline fb" data-l="${i}" style="justify-content:center">`+l.map((w,wi)=>`<span data-k="${w[1]}">${paint(w[0],i,wi)}</span>`).join(' ')+`</div>`).join('');
   }
   sheet.innerHTML=`<div class="mblock" id="mblock"><div class="mband" id="mband">سورة ${sname(Q.surahs[surah-1])}</div>`
     +`<div class="mpage ${ok?'qcf-page':'text-page'}" id="mpage" data-page="${p}" style="font-family:${ok?'QP'+p:'Q'},serif">${html}</div>`

@@ -229,6 +229,7 @@ body.qfocus .mtools{bottom:12px!important}
 /* نص المصحف الاحتياطي/الوضع الداكن: لون صريح عالي التباين */
 .mpage.text-page{font-family:Q,serif!important;color:var(--ink)!important}
 .mpage.text-page .mline span{color:var(--ink)}
+.mpage.text-page .mline span b{font-weight:400}
 .mline{flex:1;display:flex;direction:rtl;justify-content:space-between;align-items:center;white-space:nowrap;min-height:0;cursor:pointer}
 .mline span{display:inline-block}
 .mline i{font-style:normal}
