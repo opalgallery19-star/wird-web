@@ -428,3 +428,13 @@ body.hm .home-shell{display:flex;flex-direction:column;gap:14px;padding-bottom:1
 .dua-prompt-actions .btn{min-height:44px}
 @media(max-width:360px){.home-feature-grid{gap:5px}.home-feature b{font-size:10px}.home-continue{gap:9px;padding:10px}.home-quran-art{width:82px;height:90px}}
 :root[data-theme=dark] .home-prayer,:root[data-theme=dark] .home-continue,:root[data-theme=dark] .home-feature{filter:brightness(.88)}
+
+
+/* ---------- صورة التصميم المعتمد للرئيسية ---------- */
+#app.image-home-mode{padding:0;gap:0;background:#fbf2df;overflow-y:auto}
+.home-image-screen{position:relative;width:100%;max-width:430px;margin:0 auto;line-height:0}
+.home-image-screen>img{display:block;width:100%;height:auto;object-fit:contain}
+.home-image-hotspots{position:absolute;inset:0;pointer-events:none}
+.home-image-hotspots button{position:absolute;display:block;border:0;border-radius:12px;background:transparent;padding:0;pointer-events:auto;cursor:pointer;outline-offset:2px}
+.home-image-hotspots button:focus-visible{outline:2px solid #c6a15b;background:rgba(198,161,91,.16)}
+@media(min-width:700px){.home-image-screen{max-width:430px;box-shadow:0 10px 36px rgba(18,60,50,.16)}}

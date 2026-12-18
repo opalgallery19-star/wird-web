@@ -1,9 +1,9 @@
-const VERSION='wird-offline-v18';
+const VERSION='wird-offline-v20';
 const KEEP=['wird-audio','wird-fonts','wird-ayah'];
 // البيانات الأساسية كاملة ومحلية: المصحف، الأذكار، البحث، التفسير، والخطوط.
 const SHELL=[
-  './','index.html','styles.css','manifest.webmanifest','icon-192.png','icon-512.png','img/header_bg.jpg',
-  'data/quran.json','data/adhkar.json','data/reciters.json','data/tafsir_map.json','data/rub_starts.json','data/mushaf_pages.json',
+  './','index.html','styles.css','manifest.webmanifest','design/screens/home.jpg','design/screens/mushaf.jpg','design/screens/adhkar.jpg','design/screens/plan.jpg','design/approved-concept.png','icon-192.png','icon-512.png','img/header_bg.jpg',
+  'data/quran.json','data/qcf_pages.json','data/adhkar.json','data/reciters.json','data/tafsir_map.json','data/rub_starts.json','data/mushaf_pages.json',
   'fonts/AmiriQuran-Regular.ttf','fonts/IBMPlexSansArabic-Regular.woff2','fonts/IBMPlexSansArabic-Bold.woff2',
   'fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2','fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2',
   'fonts/amiri-arabic-400-normal.woff2','fonts/amiri-arabic-700-normal.woff2','fonts/Almarai-Regular.ttf','fonts/Almarai-Bold.ttf'

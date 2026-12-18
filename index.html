@@ -91,7 +91,7 @@ const num=v=>+String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))
 const tabs=[['more',ic('menu'),'المزيد'],['library',ic('library'),'المكتبة'],['home',ic('home'),'الرئيسية'],['notifications',ic('bell'),'التنبيهات']];const NAVOF={quran:'library',adhkar:'more',prayer:'notifications',library:'library',audio:'more',tasbeeh:'more',qibla:'more',settings:'more',stats:'more',search:'more',plan:'more',hadith:'more',sources:'more',downloads:'more',bookmarks:'more',notifications:'notifications',profile:'more',groups:'more',ramadan:'more',tajweed:'more',tafsirlib:'more'};
 $('#nav').innerHTML=tabs.map(t=>`<button data-t="${t[0]}"><i>${t[1]}</i>${t[2]}</button>`).join('');
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
-function go(t){tab=t;view=null;if(t!=='quran')selectedMushafAyah=null;document.body.classList.remove('qfocus');app.onclick=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');document.body.classList.toggle('night',t==='tasbeeh'||t==='audio');document.querySelectorAll('.mtools,.mrail,.mushaf-panel').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}$('#sheet').style.display='none';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===(NAVOF[t]||t)));R_[t]();app.scrollTop=0}
+function go(t){document.querySelector('#nav').style.display='';app.classList.remove('image-home-mode');tab=t;view=null;if(t!=='quran')selectedMushafAyah=null;document.body.classList.remove('qfocus');app.onclick=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');document.body.classList.toggle('night',t==='tasbeeh'||t==='audio');document.querySelectorAll('.mtools,.mrail,.mushaf-panel').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}$('#sheet').style.display='none';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===(NAVOF[t]||t)));R_[t]();app.scrollTop=0}
 const sname=s=>s.name.replace(/^سُورَةُ\s*/,'');
 
 /* ---------- المصحف ---------- */
@@ -180,11 +180,27 @@ async function mushaf(p){
   app.classList.add('mv');document.body.classList.add('mv');
   const txt=LS.get('mtxt',false),dk=dark();
   app.innerHTML=`<div class="mwrap"><div class="msheet" id="msheet"><div class="mu" style="text-align:center;padding:30px 0">جارٍ تحميل الصفحة ${ar(p)}…</div></div></div>`;
-  // المصحف المحلي هو المصدر الأساسي دائمًا؛ لا ننتظر خطوط صفحات من الإنترنت.
-  // ملفات النص والصفحات والخطوط تُخزّن مسبقًا بواسطة Service Worker.
+  // المصحف محلي بالكامل. لا ننتظر أي خط أو مورد خارجي لعرض الصفحة.
+  // نقرأ تقسيم الصفحات من التخزين المحلي، مع مهلة قصيرة ثم نبني الصفحة من نص القرآن المضمّن إذا تعذّر الملف.
   const ok=false;
-  try{FB=FB||await j('data/mushaf_pages.json')}catch{}
-  if(!FB){app.innerHTML=`<div class="card"><b>تعذّر فتح بيانات المصحف المحفوظة.</b><div class="mu">اتصل بالإنترنت مرة واحدة لإكمال تجهيز النسخة الأوفلاين، ثم أعد فتح المصحف.</div><button class="btn" onclick="mushaf(${p})">إعادة المحاولة</button></div>`;app.classList.remove('mv');document.body.classList.remove('mv');return}
+  if(!FB){
+    try{FB=await Promise.race([j('data/mushaf_pages.json'),new Promise((_,reject)=>setTimeout(()=>reject(new Error('local data timeout')),2500))])}catch{}
+  }
+  if(!FB&&Q?.ayahs?.length&&Q?.pageStart?.length){
+    FB={};
+    for(let pg=1;pg<=604;pg++){
+      const start=Q.pageStart[pg],end=pg===604?Q.ayahs.length:Q.pageStart[pg+1];
+      const rows=[]; let row=[];
+      for(let i=start;i<end;i++){
+        const a=Q.ayahs[i]; if(!a)continue;
+        row.push([a[4],`${a[0]}:${a[1]}`]);
+        if(row.length>=7){rows.push(row);row=[]}
+      }
+      if(row.length)rows.push(row);
+      FB[pg]=rows;
+    }
+  }
+  if(!FB){app.innerHTML=`<div class="card"><b>تعذّر قراءة بيانات القرآن المحلية.</b><div class="mu">أعد فتح التطبيق بعد اكتمال تثبيت ملفات وِرد.</div><button class="btn" onclick="mushaf(${p})">إعادة المحاولة</button></div>`;app.classList.remove('mv');document.body.classList.remove('mv');return}
   const a0=Q.ayahs[Q.pageStart[p]]||[1,1,1,1],surah=a0[0],juz=a0[3];
   const sheet=$('#msheet');
   const body=(ok?QP[p]:null);
@@ -672,6 +688,19 @@ function home(){
   app.onclick=async e=>{const b=e.target.closest('[data-g]');if(b){go(b.dataset.g)}};
   homePrayer();
   if(showDua)showDuaPrompt();
+  renderHomeImage();
+}
+function renderHomeImage(){
+  // واجهة الرئيسية تستخدم صورة التصميم المعتمد نفسها، مع مناطق ضغط شفافة للوظائف الحقيقية.
+  const links=[
+    ["notifications",3,6,12,8,"التنبيهات"],["profile",84,5,12,9,"الحساب"],
+    ["prayer",5,19,90,17,"مواقيت الصلاة"],["quran",5,37,90,19,"متابعة القراءة"],
+    ["quran",70,57,22,11,"المصحف"],["adhkar",48,57,21,11,"الأذكار"],["tasbeeh",27,57,20,11,"التسبيح"],["plan",5,57,20,11,"خطة الورد"],
+    ["library",73,72,22,10,"المكتبة"],["audio",49,72,21,10,"الاستماع"],["qibla",27,72,20,10,"القبلة"],["stats",5,72,20,10,"إحصائياتي"],
+    ["more",2,91,22,8,"المزيد"],["library",26,91,22,8,"المكتبة"],["home",51,91,22,8,"الرئيسية"],["notifications",76,91,22,8,"التنبيهات"]
+  ];
+  app.innerHTML=`<div class="home-image-screen"><img src="design/screens/home.jpg" alt="تصميم الصفحة الرئيسية المعتمد لتطبيق ورد"/><div class="home-image-hotspots">${links.map(([g,x,y,w,h,label])=>`<button type="button" data-g="${g}" aria-label="${label}" title="${label}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"></button>`).join("")}</div></div>`;
+  app.classList.add("image-home-mode");document.querySelector("#nav").style.display="none";
 }
 function showDuaPrompt(){
   const layer=document.createElement('div');layer.className='dua-prompt-backdrop';layer.innerHTML=`<section class="dua-prompt" role="dialog" aria-modal="true" aria-label="دعوة بظهر الغيب"><button class="dua-prompt-close" aria-label="إغلاق">×</button><div class="dua-prompt-mark">${ic('star')}</div><h2>دعوة بظهر الغيب</h2><p>صمّم هذا التطبيق زياد إكرامي، ولا يرجو منك إلا دعوة صالحة له ولوالديه.</p><div class="dua-prompt-actions"><button class="btn" data-dua-ok>دعوتُ له</button><button class="btn l" data-dua-later>لاحقًا</button></div></section>`;
