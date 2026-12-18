@@ -445,3 +445,13 @@ body.ad #app{background:#F6EFD9 url(img/ref/adhkar-bg.jpg) center bottom/cover n
 nav{margin:0 10px calc(8px + env(safe-area-inset-bottom,0px));padding:8px 6px 6px;border-radius:26px;box-shadow:0 -2px 18px rgba(18,60,50,.14)}
 nav button.on i{background:#176344;color:#fff;width:50px;height:50px;border-radius:50%;margin-top:-18px;box-shadow:0 6px 14px rgba(23,99,68,.35)}
 @media(prefers-reduced-motion:reduce){#splash,#splash .sp-load i:after{transition:none;animation:none}}
+
+/* WIRD authenticated entry and branded splash */
+#splash{display:grid;place-items:center;z-index:1000;background:#F6EFD9 url(img/ref/splash.jpg) center/cover no-repeat}
+#splash.out{opacity:0;pointer-events:none}
+.brand-splash{display:flex;flex-direction:column;align-items:center;gap:12px;color:#174A35;text-align:center}
+.brand-splash .brand-mark{font-family:Q,serif;font-size:clamp(64px,14vw,104px);font-weight:800;line-height:1.2;text-shadow:0 2px 0 #D8B96E}
+.brand-splash small{font-size:15px;color:#6F6047}
+body.auth-locked #nav{display:none!important}
+body.auth-locked header,body.auth-locked #sheet{display:none}
+body.auth-locked #app{min-height:calc(100dvh - 24px)}
