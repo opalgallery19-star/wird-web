@@ -433,12 +433,8 @@ body.hm .home-shell{display:flex;flex-direction:column;gap:14px;padding-bottom:1
 :root[data-theme=dark] .home-prayer,:root[data-theme=dark] .home-continue,:root[data-theme=dark] .home-feature{filter:brightness(.88)}
 
 /* ---------- أصول التصميم المرجعي ---------- */
-#splash{position:fixed;inset:0;z-index:500;background:#F6EFD9 url(img/ref/splash.jpg) center/cover no-repeat;transition:opacity .45s ease}
+#splash{position:fixed;inset:0;z-index:1000;background:#F6EFD9 url(img/ref/splash.jpg) center center/100% 100% no-repeat;transition:opacity .35s ease}
 #splash.out{opacity:0;pointer-events:none}
-#splash .sp-load{position:absolute;left:12%;right:12%;bottom:calc(6% + env(safe-area-inset-bottom,0px));text-align:center;color:#23402F;font-size:13px}
-#splash .sp-load i{display:block;height:6px;margin-top:8px;border-radius:3px;background:rgba(18,60,50,.15);overflow:hidden;position:relative}
-#splash .sp-load i:after{content:"";position:absolute;inset:0 auto 0 0;width:40%;border-radius:3px;background:#1D6B50;animation:spl 1.1s ease-in-out infinite alternate}
-@keyframes spl{to{inset-inline-start:60%}}
 .home-quran-art{padding:0;overflow:hidden;background:#DCE6D2}
 .home-quran-art img{width:100%;height:100%;object-fit:cover;display:block}
 body.ad #app{background:#F6EFD9 url(img/ref/adhkar-bg.jpg) center bottom/cover no-repeat}
@@ -449,28 +445,23 @@ nav{margin:0 10px calc(8px + env(safe-area-inset-bottom,0px));padding:8px 6px 6p
 nav button.on i{background:#176344;color:#fff;width:50px;height:50px;border-radius:50%;margin-top:-18px;box-shadow:0 6px 14px rgba(23,99,68,.35)}
 @media(prefers-reduced-motion:reduce){#splash,#splash .sp-load i:after{transition:none;animation:none}}
 
-/* WIRD authenticated entry and branded splash */
-#splash{display:grid;place-items:center;z-index:1000;background:#F6EFD9 url(img/ref/splash.jpg) center/cover no-repeat}
+/* WIRD: صورة الافتتاح الأصلية فقط دون تكرار الشعار فوقها */
+#splash{display:block;z-index:1000;background:#F6EFD9 url(img/ref/splash.jpg) center center/100% 100% no-repeat}
 #splash.out{opacity:0;pointer-events:none}
-.brand-splash{display:flex;flex-direction:column;align-items:center;gap:12px;color:#174A35;text-align:center}
-.brand-splash .brand-mark{font-family:Q,serif;font-size:clamp(64px,14vw,104px);font-weight:800;line-height:1.2;text-shadow:0 2px 0 #D8B96E}
-.brand-splash small{font-size:15px;color:#6F6047}
 body.auth-locked #nav{display:none!important}
 body.auth-locked header,body.auth-locked #sheet{display:none}
-body.auth-locked #app{min-height:calc(100dvh - 24px)}
-
-/* WIRD login screen: supplied full-screen artwork, no feature tiles on auth page */
 body.auth-locked #app{padding:0!important;gap:0!important;min-height:0!important;overflow-y:auto;background:#f5edcf}
 body.auth-locked #app>.hd{display:none!important}
-body.auth-locked .auth-screen{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;width:100%;min-height:calc(100dvh - env(safe-area-inset-top,0px));padding:clamp(22px,5vh,52px) 18px;background:#f5edcf url('img/ref/login-background.webp') center center/100% 100% no-repeat;overflow:auto}
-body.auth-locked .auth-form-panel{width:min(100%,370px);max-height:calc(100dvh - 44px);overflow-y:auto;margin:0;background:rgba(255,250,225,.91);border:1.5px solid #c6a15b;border-radius:25px;padding:clamp(16px,3vh,25px);box-shadow:0 12px 38px rgba(31,67,39,.16);backdrop-filter:blur(2px);color:#173d2d}
-body.auth-locked .auth-form-panel label{color:#52664c}
-body.auth-locked .auth-form-panel input{background:rgba(255,255,248,.96);border-color:#ddc98f;color:#173d2d}
-body.auth-locked .auth-form-panel .btn{background:#145b39;color:#fff;border:1px solid #c6a15b}
+body.auth-locked .auth-screen{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;width:100%;min-height:100dvh;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));background:#f5edcf url('img/ref/login-background.webp') center center/100% 100% no-repeat;overflow-y:auto}
+body.auth-locked .auth-form-panel{box-sizing:border-box;width:min(88%,350px);max-height:76dvh;overflow-y:auto;margin:0; padding:16px 17px 18px;background:rgba(255,250,229,.94);border:1.5px solid #c6a15b;border-radius:23px;box-shadow:0 9px 28px rgba(31,67,39,.14);backdrop-filter:blur(1.5px);color:#173d2d}
+body.auth-locked .auth-form-panel .row{gap:8px!important;margin-bottom:10px!important}
+body.auth-locked .auth-form-panel label{display:block;margin:8px 0 4px;color:#52664c;font-size:13px}
+body.auth-locked .auth-form-panel input{min-height:44px;padding:10px 13px;background:rgba(255,255,248,.97);border:1px solid #ddc98f;border-radius:14px;color:#173d2d}
+body.auth-locked .auth-form-panel .btn{min-height:44px;padding:9px 13px;background:#145b39;color:#fff;border:1px solid #c6a15b}
 body.auth-locked .auth-form-panel .btn.l{background:#fff8df;color:#17452f}
-body.auth-locked .auth-form-panel .mu{color:#596b50}
+body.auth-locked .auth-form-panel .mu{color:#596b50;font-size:12px;line-height:1.7}
+body.auth-locked .auth-form-panel #authSubmit{margin-top:10px;min-height:48px}
 body.auth-locked .account-goal,body.auth-locked .auth-note{display:none!important}
 body.auth-locked #nav{display:none!important}
 body.auth-locked #app>.auth-screen{flex:1}
-@media(max-height:700px){body.auth-locked .auth-screen{align-items:flex-start;padding-top:14px;padding-bottom:14px}body.auth-locked .auth-form-panel{max-height:none}}
-@media(min-width:600px){body.auth-locked .auth-screen{background-size:cover}body.auth-locked .auth-form-panel{margin-inline-start:auto;margin-inline-end:8%;}}
+@media(max-height:720px){body.auth-locked .auth-screen{align-items:flex-start;padding-top:12px;padding-bottom:12px}body.auth-locked .auth-form-panel{max-height:none}}
