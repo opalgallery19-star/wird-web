@@ -369,3 +369,62 @@ body.mv #sheet{display:none!important}
  .mushaf-action-list .action-tile{min-height:68px}
 }
 @media(prefers-reduced-motion:reduce){.mushaf-panel{transition:none}}
+
+/* ---------- الصفحة الرئيسية الجديدة: مطابقة لمرجع وِرد ---------- */
+body.hm #app{padding:0 14px 22px;gap:14px;background:var(--bg)}
+body.hm .home-shell{display:flex;flex-direction:column;gap:14px;padding-bottom:10px}
+.home-masthead{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;gap:8px;margin:0 -14px;padding:14px 16px 13px;background:#123C32;color:#fff;border-radius:0 0 26px 26px}
+.home-brand{text-align:center;display:flex;flex-direction:column;line-height:1.25}
+.home-brand b{font:700 35px/1.2 H,serif;color:#E8D6A8}
+.home-brand small{font-size:11px;color:#F5EBD5;opacity:.9;margin-top:3px}
+.home-head-icon{width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#F5EBD5;display:grid;place-items:center}
+.home-head-icon svg{width:21px;height:21px}
+.home-date{text-align:center;color:var(--mu);font-size:12px;margin-top:-8px}
+.home-prayer{padding:13px 12px 10px;border:1px solid #E9DFC8;background:linear-gradient(135deg,#FFFDF7,#F7F0DF);color:#17392F;box-shadow:0 5px 16px rgba(18,60,50,.07)}
+.home-section-title{display:flex;justify-content:center;align-items:center;gap:9px;font-size:15px;margin-bottom:9px}
+.home-section-title svg{color:#B68A3F;width:22px;height:22px}
+.home-prayer-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.home-prayer-grid>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;border-radius:13px;background:rgba(255,255,255,.65);font-size:11px}
+.home-prayer-grid>div b{font-size:14px;color:#123C32}
+.home-prayer-grid>div.now{background:#123C32;color:#fff}
+.home-prayer-grid>div.now b{color:#fff}
+.home-prayer-location{display:none}
+.home-continue{display:flex;align-items:center;gap:13px;min-height:130px;padding:14px;border-radius:22px;border:1px solid #CAD8C8;background:linear-gradient(115deg,#E8F0E6,#FBF5E6);box-shadow:0 5px 16px rgba(18,60,50,.07);cursor:pointer;color:#17392F}
+.home-quran-art{width:104px;height:100px;flex:none;display:grid;place-items:center;border-radius:17px;background:radial-gradient(circle at 50% 40%,#FFF9E7 0 27%,transparent 28%),linear-gradient(145deg,#D5E4D0,#A8BEA0);color:#175140}
+.home-quran-art svg{width:64px;height:64px;stroke-width:1.15}
+.home-continue-copy{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:3px}
+.home-eyebrow{font-size:12px;color:#7B683D}
+.home-continue-copy>b{font:700 20px/1.4 H,serif;color:#123C32}
+.home-continue-copy small{font-size:11px;color:#52645A}
+.home-continue-copy .btn{min-height:36px;margin-top:5px;padding:5px 14px;font-size:12px;background:#176344;color:#fff}
+.home-continue-copy .btn svg{width:16px;height:16px;vertical-align:middle}
+.home-feature-section{display:flex;flex-direction:column;gap:9px}
+.home-section-heading{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--head);font:700 17px/1.5 H,serif}
+.home-section-heading span{height:1px;flex:1;background:linear-gradient(90deg,transparent,#C6A15B)}
+.home-section-heading span:last-child{transform:scaleX(-1)}
+.home-feature-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.home-feature{display:flex;min-width:0;min-height:86px;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid #EEE2CE;border-radius:17px;background:linear-gradient(145deg,#FFF9EE,#F5E8D5);color:#17392F;padding:8px 3px}
+.home-feature i{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:rgba(255,255,255,.55);color:#176344;font-style:normal}
+.home-feature i svg{width:25px;height:25px}
+.home-feature b{font-size:11px;font-weight:700;white-space:nowrap}
+.home-more-grid .home-feature{min-height:78px;background:linear-gradient(145deg,#F5F0E7,#E7EEE6)}
+.home-daily-progress{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border:1px solid var(--border);border-radius:18px;background:var(--card);cursor:pointer}
+.home-daily-progress b,.home-daily-progress small{display:block}
+.home-daily-progress b{color:var(--head);font-size:16px}
+.home-daily-progress small{color:var(--mu);font-size:12px;margin-top:3px}
+.home-progress-ring{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#1D6B50 var(--p),#E5EBDD 0);position:relative}
+.home-progress-ring:before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--card)}
+.home-progress-ring b{position:relative;font-size:11px;color:var(--head)}
+.home-dua-note{text-align:center;color:var(--mu);font:400 13px/1.8 H,serif;padding:4px 0 2px}
+.plan-promise{padding:11px 13px;margin:2px 0 12px;border-radius:14px;background:#F5EBD7;color:#315744;font-weight:700;text-align:center;font-size:14px}
+.dua-prompt-backdrop{position:fixed;inset:0;z-index:200;background:rgba(8,25,19,.58);display:grid;place-items:center;padding:22px;backdrop-filter:blur(4px)}
+.dua-prompt{width:min(100%,360px);position:relative;border:1px solid #C6A15B;border-radius:26px;background:linear-gradient(145deg,#FFFCF4,#F4E8D2);color:#17392F;padding:27px 22px 22px;text-align:center;box-shadow:0 20px 70px rgba(0,0,0,.25)}
+.dua-prompt-close{position:absolute;left:13px;top:10px;border:0;background:none;color:#65766B;font-size:27px}
+.dua-prompt-mark{width:58px;height:58px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:#E4EFE4;color:#176344}
+.dua-prompt-mark svg{width:27px;height:27px}
+.dua-prompt h2{font:700 24px/1.5 H,serif;margin:5px 0 8px;color:#123C32}
+.dua-prompt p{font-size:14px;line-height:2;color:#59685D;margin:0 0 18px}
+.dua-prompt-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.dua-prompt-actions .btn{min-height:44px}
+@media(max-width:360px){.home-feature-grid{gap:5px}.home-feature b{font-size:10px}.home-continue{gap:9px;padding:10px}.home-quran-art{width:82px;height:90px}}
+:root[data-theme=dark] .home-prayer,:root[data-theme=dark] .home-continue,:root[data-theme=dark] .home-feature{filter:brightness(.88)}

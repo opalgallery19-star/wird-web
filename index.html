@@ -82,7 +82,7 @@ const IC={home:'<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1
 sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',tsb:'<circle cx="12" cy="6" r="2.6"/><path d="M7 10a2.6 2.6 0 1 0 0 5M17 10a2.6 2.6 0 1 1 0 5M9.5 17a2.6 2.6 0 0 0 5 0"/>',library:'<path d="M5 4h4v16H5zM9 4h4v16H9zM14.5 5l3.8-1 3 15.5-3.8 1z"/>',mosque:'<path d="M4 20v-7h16v7M6 13c0-4 3-5 6-8 3 3 6 4 6 8M10 20v-3a2 2 0 0 1 4 0v3M3 20h18"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>',download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',star:'<path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.8 5.4-.7z"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',flame:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 1 1 2 2 2 3 2-2 2-5 2-8z"/>',pen:'<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',page:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',focus:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',loop:'<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2M19 4v5h-5M5 20v-5h5"/>',play:'<path d="M8 5l11 7-11 7z"/>',prev:'<path d="M9 6l6 6-6 6"/>',next:'<path d="M15 6l-6 6 6 6"/>',list:'<path d="M9 7h11M9 12h11M9 17h11M4 7h1M4 12h1M4 17h1"/>',moon:'<path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const num=v=>+String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-const tabs=[['home',ic('home'),'الرئيسية'],['quran',ic('book'),'المصحف'],['adhkar',ic('adhkar'),'الأذكار'],['prayer',ic('bell'),'الصلاة'],['more',ic('menu'),'المزيد']];const NAVOF={library:'more',audio:'more',tasbeeh:'more',qibla:'more',settings:'more',stats:'more',search:'more',plan:'more',hadith:'more',sources:'more',downloads:'more',bookmarks:'more',notifications:'more',profile:'more',groups:'more',ramadan:'more',tajweed:'more',tafsirlib:'more'};
+const tabs=[['more',ic('menu'),'المزيد'],['library',ic('library'),'المكتبة'],['home',ic('home'),'الرئيسية'],['notifications',ic('bell'),'التنبيهات']];const NAVOF={quran:'library',adhkar:'more',prayer:'notifications',library:'library',audio:'more',tasbeeh:'more',qibla:'more',settings:'more',stats:'more',search:'more',plan:'more',hadith:'more',sources:'more',downloads:'more',bookmarks:'more',notifications:'notifications',profile:'more',groups:'more',ramadan:'more',tajweed:'more',tafsirlib:'more'};
 $('#nav').innerHTML=tabs.map(t=>`<button data-t="${t[0]}"><i>${t[1]}</i>${t[2]}</button>`).join('');
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 function go(t){tab=t;view=null;if(t!=='quran')selectedMushafAyah=null;document.body.classList.remove('qfocus');app.onclick=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');document.body.classList.toggle('night',t==='tasbeeh'||t==='audio');document.querySelectorAll('.mtools,.mrail,.mushaf-panel').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}$('#sheet').style.display='none';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===(NAVOF[t]||t)));R_[t]();app.scrollTop=0}
@@ -645,32 +645,41 @@ async function homePrayer(){
 }
 function home(){
   document.body.classList.add('hm');
-  const l=LS.get('log',{})[today()]||{p:[],t:0,a:0},g=LS.get('goal',2),n=Math.min(l.p.length,g),left=g-n;
+  const l=LS.get('log',{})[today()]||{p:[],t:0,a:0},g=LS.get('goal',2),n=Math.min(l.p.length,g),left=Math.max(0,g-n);
   const F=o=>new Intl.DateTimeFormat(o[0],o[1]).format(new Date());
   const wd=F(['ar-EG',{weekday:'long'}]),gr=F(['ar-EG',{day:'numeric',month:'long'}]);
   const hj=F(['ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}]).replace(/\s*هـ/,'');
   const S=Q.surahs,ld=LS.get('last',null),sv=ld&&S[ld.s-1],su=sv||S[0],ay=Q.ayahs[su.first+(sv?ld.a:1)-1];
   const plain=x=>x.normalize('NFD').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g,'').normalize('NFC').replace(/ٱ/g,'ا');
   const name=plain(sname(su));
-  let vd='';const VL=[[94,6],[2,152],[13,28],[65,3]];
-  for(let k=0;k<VL.length&&!vd;k++){const [vs,va]=VL[(Math.floor(Date.now()/864e5)+k)%VL.length],sx=S[vs-1],ax=sx&&Q.ayahs[sx.first+va-1];if(ax&&ax[0]===vs&&ax[1]===va){const verseText=ax[4];vd=`<div class="verse"><div class="mu">آية اليوم · ${plain(sname(sx))} ${ar(va)}</div><div class="vs" lang="ar" dir="rtl">${verseText}</div></div>`}}
-  const c=A.categories[0],st=LS.get('ad:'+today()+':'+c.id,{}),full=c.items.every((x,i)=>(st[i]||0)>=(x.r||1)),am=new Date().getHours()<12;
-  const state=on=>full?'اكتملت':on?'حان وقتها':'لم تبدأ بعد';
-  const done=LS.get('duaDone',false);
-  const scene=`<svg class="scene" viewBox="0 0 412 429" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M58.5 377V232C58.5 160 150 140 206 78c56 62 147.500 82 147.500 154v145z" fill="#175140" fill-opacity=".9" stroke="#C6A15B" stroke-opacity=".5" stroke-width="1.5"/><path d="M71 377V234C71 172 154 152 206 96c52 56 135 76 135 138v143" fill="none" stroke="#C6A15B" stroke-opacity=".35"/><path d="M0 377H26V316L34 299L42 316V377H63V353C73 332 96 332 106 353V377H306V353C316 332 339 332 349 353V377H370V316L378 299L386 316V377H412V429H0Z" fill="#0C2B23"/></svg>`;
-  app.innerHTML=`<div class="hero">${scene}
-    <button class="hbtn" data-g="notifications" aria-label="التذكيرات">${ic('bell')}</button>
-    <div class="gr"><b>السلام عليكم</b><span>${wd} ${hj} · ${gr}</span></div>
-    <div class="count"><div id="plabel">مواقيت الصلاة</div><div id="cd">--:--:--</div><div id="psub">القليوبية</div></div></div>
-  <div class="strip times" data-g="prayer">${PN.map((p,i)=>`<div>${ic(i===1||i===2?'sun':'moon')}<span>${p}</span><b>--:--</b></div>`).join('')}</div>
-  <div class="cont" data-g="quran"><div class="cover"><span>${name}</span></div><div><b>سورة ${name}</b><div class="mu">صفحة ${ar(ay?ay[2]:1)} · الجزء ${ar(ay?ay[3]:1)}</div><button class="btn" data-g="quran">أكمل القراءة</button></div></div>
-  <div class="grid">${[['quran','book','المصحف'],['adhkar','adhkar','الأذكار'],['tasbeeh','tsb','التسبيح'],['qibla','qibla','القبلة']].map(x=>`<button class="tile" data-g="${x[0]}"><i>${ic(x[1])}</i>${x[2]}</button>`).join('')}</div>
-  <div class="wird" data-g="${left?'quran':'stats'}"><div><b>وِرد اليوم</b><span class="mu">${ar(n)} من ${ar(g)} صفحات · ${left===0?'اكتمل':left===1?'بقيت صفحة':left===2?'بقيت صفحتان':'بقيت '+ar(left)+' صفحات'}</span></div><i style="--p:${Math.round(n/g*100)}"></i></div>
-  ${vd}
-  <div class="times2"><button class="am" data-g="adhkar">${ic('sun')}<b>أذكار الصباح</b><span>${state(am)}</span></button><button class="pm" data-g="adhkar">${ic('moon')}<b>أذكار المساء</b><span>${state(!am)}</span></button></div>
-  <div class="dua"><h3>دعوة بظهر الغيب</h3><p>صمّم هذا التطبيق زياد اكرامي، ولا يرجو منك إلا دعوة صالحة له ولوالديه.</p><button class="gb" data-dua="1" ${done?'disabled':''}>${done?'جزاك الله خيرًا':'دعوتُ له'}</button></div>`;
-  app.onclick=async e=>{const d=e.target.closest('[data-dua]');if(d){if(d.disabled)return;d.disabled=true;d.textContent='جارٍ تسجيل الدعوة…';try{let anon=LS.get('duaAnonymousId','');if(!anon){anon=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2);LS.set('duaAnonymousId',anon)}const response=await authFetch('/api/dua',{anonymousId:anon});const result=await response.json();if(!response.ok)throw new Error(result.error||'تعذّر تسجيل الدعوة');LS.set('duaDone',true);d.textContent='جزاك الله خيرًا';}catch(err){d.disabled=false;d.textContent='دعوتُ له';alert(err.message||'تعذّر تسجيل الدعوة. حاول مجددًا.')}return}const b=e.target.closest('[data-g]');if(b){if(b.dataset.g==='adhkar'){ac=0;ai=0}go(b.dataset.g)}};
+  const page=ay?ay[2]:1;
+  const duaStamp=LS.get('duaPromptLastAt',0),showDua=Date.now()-duaStamp>=2*864e5;
+  const hiddenClock='<span id="plabel" hidden></span><span id="cd" hidden></span><span id="psub" hidden></span>';
+  app.innerHTML=`<section class="home-shell">
+    <div class="home-masthead"><button class="home-head-icon" data-g="notifications" aria-label="التنبيهات">${ic('bell')}</button><div class="home-brand"><b>وِرد</b><small>رفيقك في القرآن والعبادة</small></div><button class="home-head-icon" data-g="profile" aria-label="حسابي">${ic('user')}</button></div>
+    <div class="home-date">${wd} · ${hj} هـ · ${gr}</div>
+    <section class="home-prayer card" data-g="prayer"><div class="home-section-title"><b>مواقيت الصلاة</b>${ic('mosque')}</div><div class="home-prayer-grid times">${PN.map((p,i)=>`<div><span>${p}</span><b>--:--</b></div>`).join('')}</div><div class="home-prayer-location">${ic('info')} ${LS.get('prayerCity','القليوبية')}</div>${hiddenClock}</section>
+    <section class="home-continue" data-g="quran"><div class="home-quran-art">${ic('book')}</div><div class="home-continue-copy"><span class="home-eyebrow">أكمل قراءتك</span><b>سورة ${name}</b><small>آخر موضع: الصفحة ${ar(page)}</small><button class="btn" data-g="quran">متابعة القراءة ${ic('next')}</button></div></section>
+    <section class="home-feature-section"><div class="home-section-heading"><span></span><b>عباداتك اليومية</b><span></span></div><div class="home-feature-grid">
+      ${[['quran','book','المصحف'],['tasbeeh','tsb','التسبيح'],['adhkar','adhkar','الأذكار'],['plan','target','خطة الورد']].map(x=>`<button class="home-feature" data-g="${x[0]}"><i>${ic(x[1])}</i><b>${x[2]}</b></button>`).join('')}
+    </div></section>
+    <section class="home-feature-section"><div class="home-section-heading"><span></span><b>اكتشف المزيد</b><span></span></div><div class="home-feature-grid home-more-grid">
+      ${[['library','library','المكتبة'],['audio','audio','الاستماع'],['qibla','qibla','القبلة'],['stats','stats','إحصائياتي'],['search','search','البحث'],['notifications','bell','التنبيهات']].map(x=>`<button class="home-feature" data-g="${x[0]}"><i>${ic(x[1])}</i><b>${x[2]}</b></button>`).join('')}
+    </div></section>
+    <section class="home-daily-progress" data-g="${left?'quran':'stats'}"><div><b>وِرد اليوم</b><small>${ar(n)} من ${ar(g)} صفحات · ${left===0?'أتممت وردك اليوم، تقبّل الله':`متبقي ${ar(left)} صفحة`}</small></div><div class="home-progress-ring" style="--p:${Math.round(n/g*100)}%"><b>${ar(Math.round(n/g*100))}٪</b></div></section>
+    <div class="home-dua-note">اللهم اجعل القرآن ربيع قلوبنا ونور صدورنا.</div>
+  </section>`;
+  app.onclick=async e=>{const b=e.target.closest('[data-g]');if(b){go(b.dataset.g)}};
   homePrayer();
+  if(showDua)showDuaPrompt();
+}
+function showDuaPrompt(){
+  const layer=document.createElement('div');layer.className='dua-prompt-backdrop';layer.innerHTML=`<section class="dua-prompt" role="dialog" aria-modal="true" aria-label="دعوة بظهر الغيب"><button class="dua-prompt-close" aria-label="إغلاق">×</button><div class="dua-prompt-mark">${ic('star')}</div><h2>دعوة بظهر الغيب</h2><p>صمّم هذا التطبيق زياد إكرامي، ولا يرجو منك إلا دعوة صالحة له ولوالديه.</p><div class="dua-prompt-actions"><button class="btn" data-dua-ok>دعوتُ له</button><button class="btn l" data-dua-later>لاحقًا</button></div></section>`;
+  document.body.appendChild(layer);
+  const close=()=>{LS.set('duaPromptLastAt',Date.now());layer.remove()};
+  layer.querySelector('.dua-prompt-close').onclick=close;
+  layer.querySelector('[data-dua-later]').onclick=close;
+  layer.querySelector('[data-dua-ok]').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='جزاك الله خيرًا';try{let anon=LS.get('duaAnonymousId','');if(!anon){anon=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2);LS.set('duaAnonymousId',anon)}await authFetch('/api/dua',{anonymousId:anon})}catch(err){console.warn('Dua acknowledgement could not sync',err)}close()};
 }
 
 /* ---------- الإحصائيات ---------- */
@@ -746,12 +755,12 @@ function tafsirlib(){app.innerHTML=`${pageTitle('التفسير','المحتوى
 function tajweed(){app.innerHTML=`${pageTitle('دليل التجويد','تعلم القراءة')}
  <div class="note">التشكيل وعلامات الضبط جزء من الرسم القرآني ويجب عرضها بخط يدعم Unicode القرآني. بعض العلامات الصغيرة مثل ۭ ليست حرف ميم زائدًا يُنطق، بل علامة ضبط في النص العثماني؛ لا نحذفها من النص المصدر. بيانات ألوان التجويد الحالية تحتاج مطابقة علمية قبل اعتمادها كمرجع نهائي.</div>
  <div class="action-grid grow">${[[0,'المدود','أحكام المد ومقاديره'],[6,'الغنة','مواضع الغنة'],[2,'الإخفاء','الإخفاء وأمثلته'],[4,'القلقلة','حروف القلقلة'],[3,'الإدغام','أنواع الإدغام'],[null,'تطبيق عملي','الانتقال إلى المصحف']].map((x,i)=>`<div class="action-tile"><span class="ico">${x[0]===null?ic('book'):`<i class="dot" style="background:${TJ[x[0]]}"></i>`}</span><b>${x[1]}</b><small>${x[2]}</small></div>`).join('')}</div><button class="btn wide" id="tajgo">تطبيق على صفحات المصحف</button>`;$('#tajgo').onclick=()=>go('quran')}
-function plan(){const goal=LS.get('goal',2),days=LS.get('planDays',30),pages=604,per=Math.ceil(pages/days),done=Object.values(LS.get('log',{})).reduce((n,x)=>n+(x.p||[]).length,0);app.innerHTML=`${pageTitle('خطة ختم القرآن','خطتك الشخصية')}
- <div class="card"><div class="row"><b>هدفك اليومي</b><b>${ar(goal)} صفحة</b></div><input id="pggoal" type="range" min="1" max="30" value="${goal}"><div class="mu">عدّل عدد الصفحات بما يناسب وقتك.</div></div>
+function plan(){const goal=LS.get('goal',2),days=LS.get('planDays',30),pages=604,per=Math.ceil(pages/days),done=Object.values(LS.get('log',{})).reduce((n,x)=>n+(x.p||[]).length,0);const durationLabel=n=>n%30===0?`ختمة في ${ar(n/30)} ${n===30?'شهر':'أشهر'} بإذن الله`:`ختمة في ${ar(n)} يوم إن شاء الله`;app.innerHTML=`${pageTitle('خطة ختم القرآن','خطتك الشخصية')}
+ <div class="card"><div class="row"><b>هدفك اليومي</b><b id="pggoalLabel">${ar(goal)} صفحة</b></div><input id="pggoal" type="range" min="1" max="30" value="${goal}"><div class="mu">عدّل عدد الصفحات بما يناسب وقتك.</div></div>
  <div class="grid2"><div class="card"><div class="mu">إجمالي الصفحات المسجلة</div><b style="font-size:25px">${ar(done)}</b></div><div class="card"><div class="mu">الصفحات يوميًا للختم</div><b style="font-size:25px">${ar(per)}</b></div></div>
- <div class="card grow"><b>مدة الختم</b><select id="pdays">${[7,15,30,60,90,120].map(n=>`<option value="${n}" ${n===days?'selected':''}>${ar(n)} يوم</option>`).join('')}</select><div class="progress-line"><i style="width:${Math.min(100,done/604*100)}%"></i></div><div class="mu" style="margin-top:7px">${ar(Math.round(done/604*100))}٪ من ٦٠٤ صفحة بحسب سجل القراءة.</div><button class="btn" id="saveplan" style="width:100%;margin-top:12px">حفظ الخطة</button></div>
- <div class="note">الخطة أداة تنظيم شخصية وليست حكمًا دينيًا أو التزامًا شرعيًا.</div>`;
- $('#pggoal').oninput=e=>{$('#pggoal').previousElementSibling.lastElementChild.textContent=ar(e.target.value)+' صفحة'};$('#saveplan').onclick=()=>{LS.set('goal',+$('#pggoal').value);LS.set('planDays',+$('#pdays').value);syncDevice().catch(()=>{});alert('تم حفظ هدفك على هذا الجهاز');plan()};}
+ <div class="card grow"><b>اختر مدة الختم</b><select id="pdays">${[7,15,30,60,90,120,150,180,210,240,270,300,330,360].map(n=>`<option value="${n}" ${n===days?'selected':''}>${durationLabel(n)}</option>`).join('')}</select><div class="plan-promise" id="planPromise">${durationLabel(days)}</div><div class="progress-line"><i style="width:${Math.min(100,done/604*100)}%"></i></div><div class="mu" style="margin-top:7px">${ar(Math.round(done/604*100))}٪ من ٦٠٤ صفحة بحسب سجل القراءة.</div><button class="btn" id="saveplan" style="width:100%;margin-top:12px">حفظ الخطة</button></div>
+ <div class="note">الخطة أداة تنظيم شخصية تساعدك على الاستمرار، ويمكنك تعديلها في أي وقت.</div>`;
+ $('#pggoal').oninput=e=>{$('#pggoalLabel').textContent=ar(e.target.value)+' صفحة'};$('#pdays').onchange=e=>{$('#planPromise').textContent=durationLabel(+e.target.value)};$('#saveplan').onclick=()=>{LS.set('goal',+$('#pggoal').value);LS.set('planDays',+$('#pdays').value);syncDevice().catch(()=>{});alert('تم حفظ خطتك بإذن الله');plan()};}
 function ramadan(){app.innerHTML=`${pageTitle('رمضان والحج والعمرة','مواسم وعبادات')}
  <div class="card grow"><div class="mu">${ic('moon')}</div><h3>خطة رمضان</h3><p>أنشئ جدولًا للقراءة والأذكار والعبادات، وحدد أهدافك اليومية بنفسك.</p><button class="btn" style="margin-top:10px" id="ramplan">إنشاء خطة قراءة</button></div>
  <div class="card grow"><div class="mu">${ic('mosque')}</div><h3>دليل الحج والعمرة</h3><p>هيكل إرشادي للمناسك مع ضرورة إرفاق المصادر الشرعية المعتمدة ومراجعتها قبل النشر.</p><a href="https://www.haj.gov.sa/" target="_blank" rel="noopener">وزارة الحج والعمرة</a></div>
