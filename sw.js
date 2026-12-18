@@ -1,8 +1,8 @@
-const VERSION='wird-offline-v21';
+const VERSION='wird-offline-v22';
 const KEEP=['wird-audio','wird-fonts','wird-ayah'];
 // البيانات الأساسية كاملة ومحلية: المصحف، الأذكار، البحث، التفسير، والخطوط.
 const SHELL=[
-  './','index.html','styles.css','manifest.webmanifest','icon-192.png','icon-512.png','img/header_bg.jpg',
+  './','index.html','styles.css','manifest.webmanifest','icon-192.png','icon-512.png','img/header_bg.jpg','img/splash.webp',
   'data/quran.json','data/adhkar.json','data/reciters.json','data/tafsir_map.json','data/rub_starts.json','data/mushaf_pages.json','data/tajweed_words.json',
   'fonts/AmiriQuran-Regular.ttf','fonts/IBMPlexSansArabic-Regular.woff2','fonts/IBMPlexSansArabic-Bold.woff2',
   'fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2','fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2',

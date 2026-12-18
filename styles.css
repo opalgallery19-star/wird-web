@@ -428,3 +428,9 @@ body.hm .home-shell{display:flex;flex-direction:column;gap:14px;padding-bottom:1
 .dua-prompt-actions .btn{min-height:44px}
 @media(max-width:360px){.home-feature-grid{gap:5px}.home-feature b{font-size:10px}.home-continue{gap:9px;padding:10px}.home-quran-art{width:82px;height:90px}}
 :root[data-theme=dark] .home-prayer,:root[data-theme=dark] .home-continue,:root[data-theme=dark] .home-feature{filter:brightness(.88)}
+
+/* بوابة الدخول: تخفي كل ما عدا نموذج تسجيل الدخول */
+body.authgate header,body.authgate nav{display:none!important}
+body.authgate #app{justify-content:center;padding-top:18px}
+body.authgate #app .hd{text-align:center}
+body.authgate #app>.card.grow,body.authgate #app>.note,body.authgate #loggedPanel{display:none!important}

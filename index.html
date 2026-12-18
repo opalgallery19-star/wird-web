@@ -20,9 +20,12 @@
 <script>
 try{const savedTheme=JSON.parse(localStorage.getItem('th'));document.documentElement.dataset.theme=savedTheme==='dark'?'dark':'light'}catch{document.documentElement.dataset.theme='light'}
 </script>
+<link rel="preload" as="image" href="img/splash.webp">
+<style>#splash{position:fixed;inset:0;z-index:9999;background:#F3EAC9;display:flex;justify-content:center;transition:opacity .45s ease}#splash.out{opacity:0;pointer-events:none}#splash img{width:100%;max-width:430px;height:100%;object-fit:cover;object-position:center 40%;display:block}</style>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div id="splash" aria-hidden="true"><img src="img/splash.webp" alt="ورد — رفيقك في القرآن والعبادة" decoding="async" fetchpriority="high"></div>
 <header><span>ورد</span><span id="st"></span></header>
 <main id="app">جارٍ التحميل…</main>
 <div id="sheet"></div>
@@ -820,7 +823,8 @@ function profile(){
    <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><b>تغيير كلمة المرور</b><label>كلمة المرور الجديدة</label><input id="changePassword" type="password" minlength="10" maxlength="64" autocomplete="new-password" placeholder="١٠ أحرف على الأقل"><label>تأكيد كلمة المرور</label><input id="changePasswordConfirm" type="password" minlength="10" maxlength="64" autocomplete="new-password" placeholder="أعد كتابة كلمة المرور"><button class="btn l wide" id="savePassword" type="button">تحديث كلمة المرور</button></div>
    <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><b>كود استرداد الحساب</b><p class="mu">احتفظ بالكود في مكان آمن. يمكنك استخدامه لتغيير كلمة المرور إذا نسيتها. لن نعرضه مرة أخرى بعد إغلاق الرسالة.</p><div id="recoveryStatus" class="mu">جارٍ التحقق من وجود كود استرداد…</div><button class="btn l wide" id="issueRecoveryCode" type="button">إنشاء / استبدال كود الاسترداد</button></div>
   </div>
-  <div id="recoveryCodeBox" hidden style="margin-top:14px;border:1px solid var(--gold);border-radius:14px;padding:14px;background:var(--paper)"><b>كود الاسترداد الجديد — يظهر الآن فقط</b><p class="mu">انسخه واكتبه في مكان آمن. لا تشاركه مع أي شخص.</p><div id="recoveryCodeValue" dir="ltr" style="font:700 18px/1.8 monospace;letter-spacing:1px;text-align:center;overflow-wrap:anywhere"></div><button class="btn wide" id="copyRecoveryCode" type="button">نسخ كود الاسترداد</button><button class="btn l wide" id="hideRecoveryCode" type="button" style="margin-top:7px">حفظته، إخفاء الكود</button></div>
+  <button class="btn wide" id="gateContinue" type="button" hidden style="margin-top:12px">متابعة إلى ورد</button>
+   <div id="recoveryCodeBox" hidden style="margin-top:14px;border:1px solid var(--gold);border-radius:14px;padding:14px;background:var(--paper)"><b>كود الاسترداد الجديد — يظهر الآن فقط</b><p class="mu">انسخه واكتبه في مكان آمن. لا تشاركه مع أي شخص.</p><div id="recoveryCodeValue" dir="ltr" style="font:700 18px/1.8 monospace;letter-spacing:1px;text-align:center;overflow-wrap:anywhere"></div><button class="btn wide" id="copyRecoveryCode" type="button">نسخ كود الاسترداد</button><button class="btn l wide" id="hideRecoveryCode" type="button" style="margin-top:7px">حفظته، إخفاء الكود</button></div>
  </div>
  <div class="card grow"><label>الورد اليومي بالصفحات</label><select id="pgoal">${[1,2,3,5,10,15,20].map(n=>`<option value="${n}" ${n===goal?'selected':''}>${ar(n)}</option>`).join('')}</select><button class="btn wide" id="psave">حفظ هدف الورد</button></div>
  <div class="note">تسجيل الدخول مجاني برقم الهاتف وكلمة المرور، ولا يتم إرسال رسائل SMS. رقم الهاتف لا يكون موثّقًا من شركة اتصالات؛ لا تشارك رقمك في المجموعات إلا إذا كنت موافقًا على ذلك.</div>`;
@@ -837,7 +841,7 @@ function profile(){
   if(!session){$('#authForms').hidden=false;$('#loggedPanel').hidden=true;return false;}
   const response=await fetch('/api/profile',{headers:{Authorization:'Bearer '+session.access_token}});const profileData=await response.json();if(!response.ok)throw new Error(profileData.error||'تعذّر تحميل بيانات الحساب.');
   $('#authForms').hidden=true;$('#forgotPanel').hidden=true;$('#loggedPanel').hidden=false;$('#profileFullName').value=profileData.fullName||'';$('#profilePhone').value=profileData.phone||'';$('#sharePhonePrivate').checked=profileData.sharePhonePrivate===true;$('#allowGroupReminders').checked=profileData.allowGroupReminders!==false;LS.set('profileName',profileData.fullName||'');
-  status.textContent='';await updateRecoveryStatus();return true;
+  status.textContent='';if(document.body.classList.contains('authgate'))$('#gateContinue').hidden=false;await updateRecoveryStatus();return true;
  };
  const setMode=mode=>{authMode=mode;$('#loginMode').classList.toggle('l',mode!=='login');$('#signupMode').classList.toggle('l',mode!=='signup');$('#signupNameWrap').hidden=mode!=='signup';$('#confirmPasswordWrap').hidden=mode!=='signup';$('#authPassword').autocomplete=mode==='login'?'current-password':'new-password';$('#authSubmit').textContent=mode==='login'?'تسجيل الدخول':'إنشاء الحساب';$('#authStatus').textContent=mode==='login'?'أدخل رقم الهاتف وكلمة المرور.':'أدخل اسمك ورقم الهاتف وأنشئ كلمة مرور قوية.';};
  $('#loginMode').onclick=()=>setMode('login');$('#signupMode').onclick=()=>setMode('signup');setMode('login');
@@ -864,7 +868,7 @@ function profile(){
     const response=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,password})});const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error((result.error||'تعذّر تسجيل الدخول.')+(Number.isInteger(result.remainingAttempts)?' · المحاولات المتبقية: '+ar(result.remainingAttempts):''));
     const {error}=await SB.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw error;
-    await loadLoggedIn();await syncAllActivity().catch(()=>{});await syncDevice().catch(()=>{});status.textContent='تم تسجيل الدخول بنجاح.';if(new URLSearchParams(location.search).get('join'))setTimeout(()=>go('groups'),350);
+    await loadLoggedIn();await syncAllActivity().catch(()=>{});await syncDevice().catch(()=>{});status.textContent='تم تسجيل الدخول بنجاح.';if(document.body.classList.contains('authgate')){setTimeout(enterApp,350)}else if(new URLSearchParams(location.search).get('join'))setTimeout(()=>go('groups'),350);
    }
   }catch(e){status.textContent=/already registered|phone_exists|already been registered/i.test(e.message)?'رقم الهاتف مستخدم بالفعل. سجّل الدخول بدل إنشاء حساب جديد.':e.message||'تعذّر إكمال العملية.';}
   finally{button.disabled=false;}
@@ -885,7 +889,8 @@ function profile(){
  $('#issueRecoveryCode').onclick=async()=>{const button=$('#issueRecoveryCode');if(!confirm('إنشاء كود جديد سيُبطل الكود القديم. هل تريد المتابعة؟'))return;button.disabled=true;try{const result=await recoveryRequest({action:'issue',rotate:true});showCode(result.recoveryCode);$('#recoveryStatus').textContent='تم إنشاء كود جديد. احتفظ به الآن.';}catch(e){status.textContent=e.message;}finally{button.disabled=false;}};
  $('#copyRecoveryCode').onclick=async()=>{try{await navigator.clipboard.writeText(currentRecoveryCode);$('#copyRecoveryCode').textContent='تم النسخ';}catch{prompt('انسخ كود الاسترداد واحفظه في مكان آمن:',currentRecoveryCode)}};
  $('#hideRecoveryCode').onclick=()=>{currentRecoveryCode='';$('#recoveryCodeValue').textContent='';$('#recoveryCodeBox').hidden=true;};
- $('#logout').onclick=async()=>{await SB.auth.signOut();$('#loggedPanel').hidden=true;$('#authForms').hidden=false;$('#recoveryCodeBox').hidden=true;status.textContent='تم تسجيل الخروج.';setMode('login');};
+ $('#gateContinue').onclick=enterApp;
+ $('#logout').onclick=async()=>{await SB.auth.signOut();enterGate();return;$('#loggedPanel').hidden=true;$('#authForms').hidden=false;$('#recoveryCodeBox').hidden=true;status.textContent='تم تسجيل الخروج.';setMode('login');};
  $('#saveProfile').onclick=async()=>{const fullName=$('#profileFullName').value.trim();if(fullName.length<2){alert('اكتب اسمًا صحيحًا.');return;}try{const token=await authToken();const response=await fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({fullName,sharePhonePrivate:$('#sharePhonePrivate').checked,allowGroupReminders:$('#allowGroupReminders').checked})});const result=await response.json();if(!response.ok)throw new Error(result.error||'تعذّر حفظ البيانات.');LS.set('profileName',fullName);alert('تم حفظ بياناتك.');}catch(e){alert(e.message);}};
  $('#savePassword').onclick=async()=>{const password=$('#changePassword').value,confirmPassword=$('#changePasswordConfirm').value;if(password.length<10||password.length>64){alert('كلمة المرور يجب أن تكون من ١٠ إلى ٦٤ حرفًا.');return;}if(password!==confirmPassword){alert('كلمتا المرور غير متطابقتين.');return;}const button=$('#savePassword');button.disabled=true;try{const {error}=await SB.auth.updateUser({password});if(error)throw error;$('#changePassword').value='';$('#changePasswordConfirm').value='';alert('تم تحديث كلمة المرور. احتفظ بكود الاسترداد في مكان آمن.');}catch(e){alert(e.message||'تعذّر تحديث كلمة المرور.');}finally{button.disabled=false;}};
  $('#psave').onclick=()=>{LS.set('goal',+$('#pgoal').value);syncDevice().catch(()=>{});alert('تم حفظ هدف الورد اليومي.');};
@@ -1030,6 +1035,27 @@ function sources(){app.innerHTML=`${pageTitle('المصادر والمراجع',
  <div class="source-row"><div class="source-mark">${ic('mosque')}</div><div><b>مواقيت الصلاة</b><div class="mu">تُجلب عند الطلب من خدمة AlAdhan وفق المدينة وطريقة الحساب التي يحددها المستخدم.</div><a href="https://aladhan.com/prayer-times-api" target="_blank" rel="noopener">توثيق واجهة المواقيت</a></div></div>
  <div class="source-row"><div class="source-mark">${ic('library')}</div><div><b>الحديث</b><div class="mu">لا توجد قاعدة أحاديث محلية موثقة ضمن الملفات الحالية؛ البحث يحيل إلى الموسوعة الحديثية.</div><a href="https://dorar.net/hadith" target="_blank" rel="noopener">الموسوعة الحديثية — الدرر السنية</a></div></div>`}
 
+
+/* ---------- الشاشة الافتتاحية + بوابة الدخول ---------- */
+const SPLASH_T0=performance.now();
+async function hideSplash(min=2200){
+  const left=Math.max(0,min-(performance.now()-SPLASH_T0));
+  await new Promise(r=>setTimeout(r,left));
+  const el=document.getElementById('splash');if(!el)return;
+  el.classList.add('out');setTimeout(()=>el.remove(),500);
+}
+function enterApp(){
+  document.body.classList.remove('authgate');
+  const params=new URLSearchParams(location.search);
+  go(params.has('join')||params.has('groups')?'groups':'home');
+  setTimeout(showWelcomeWizard,650);
+}
+function enterGate(){
+  document.body.classList.add('authgate');
+  tab='profile';view=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');
+  profile();
+  const h=document.querySelector('#app .hd');if(h){h.querySelector('h1').textContent='أهلًا بك في ورد';h.querySelector('p').textContent='سجّل الدخول لتبدأ رحلتك'}
+}
 const R_={home,quran,audio,adhkar,tasbeeh,qibla,prayer,stats,more,settings,groups,library,search,hadith,tafsirlib,tajweed,plan,ramadan,downloads,bookmarks,notifications,profile,sources};
 (async()=>{
   // انتظر اكتمال تحميل الصفحة والمكتبات المؤجلة، ثم جهّز التخزين المحلي قبل قراءة البيانات.
@@ -1053,11 +1079,14 @@ const R_={home,quran,audio,adhkar,tasbeeh,qibla,prayer,stats,more,settings,group
     const f=R.findIndex(r=>/العفاسي/.test(r.reciter));if(LS.get('rec',null)===null&&f>=0)LS.set('rec',f);
     if(/light/.test(location.hash))LS.set('th','light');
     if(/dark/.test(location.hash))LS.set('th','dark');
-    theme();const params=new URLSearchParams(location.search);go(params.has('join')||params.has('groups')?'groups':'home');const mm=(location.hash||'').match(/p=(\d+)/);if(mm)setTimeout(()=>mushaf(+mm[1]),250)}
+    theme();let hasSession=true;try{if(SB){const {data:sd}=await SB.auth.getSession();hasSession=!!sd?.session}}catch{hasSession=true}
+    if(hasSession){const params=new URLSearchParams(location.search);go(params.has('join')||params.has('groups')?'groups':'home')}else enterGate();
+    const mm=(location.hash||'').match(/p=(\d+)/);if(mm)setTimeout(()=>mushaf(+mm[1]),250)}
   catch{app.textContent='محتاج نت أول مرة لتحميل البيانات.'}
   addEventListener('hashchange',()=>{const m=(location.hash||'').match(/p=(\d+)/);if(m)mushaf(+m[1])});
   if(SB){const {data:sessionData}=await SB.auth.getSession();if(sessionData?.session){syncDevice().catch(()=>{});syncAllActivity().catch(()=>{});fetch('/api/groups',{headers:{Authorization:'Bearer '+sessionData.session.access_token}}).catch(()=>{})}else if(LS.get('wirdCoords',null))syncDevice().catch(()=>{})}else if(LS.get('wirdCoords',null))syncDevice().catch(()=>{});
-  setTimeout(showWelcomeWizard,650);
+  await hideSplash();
+  if(!document.body.classList.contains('authgate'))setTimeout(showWelcomeWizard,650);
   const u=()=>$('#st').textContent=navigator.onLine?'':'أوفلاين';addEventListener('online',u);addEventListener('offline',u);u();
 })();
 </script>
