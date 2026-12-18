@@ -199,7 +199,7 @@ async function mushaf(p){
   requestAnimationFrame(()=>{sheet.classList.add(motionClass);setTimeout(()=>sheet.classList.remove(motionClass),240)});
   sheet.style.touchAction='pan-y';
   sheet.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(e.target.closest('button,input,select,textarea,a'))return;mushafSwipeStart={x:e.clientX,y:e.clientY,pointerId:e.pointerId};try{sheet.setPointerCapture(e.pointerId)}catch{}};
-  sheet.onpointerup=e=>{if(!mushafSwipeStart)return;const dx=e.clientX-mushafSwipeStart.x,dy=e.clientY-mushafSwipeStart.y;mushafSwipeStart=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25){ignoreMushafClick=true;setTimeout(()=>{ignoreMushafClick=false},350);if(dx>0)turnMushaf(p-1);else {bump(d=>{if(!d.p.includes(p))d.p.push(p)});turnMushaf(p+1)}}};
+  sheet.onpointerup=e=>{if(!mushafSwipeStart)return;const dx=e.clientX-mushafSwipeStart.x,dy=e.clientY-mushafSwipeStart.y;mushafSwipeStart=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25){ignoreMushafClick=true;setTimeout(()=>{ignoreMushafClick=false},350);if(dx>0){bump(d=>{if(!d.p.includes(p))d.p.push(p)});turnMushaf(p+1)}else{turnMushaf(p-1)}}};
   sheet.onpointercancel=()=>{mushafSwipeStart=null};
   window.onresize=fitPage;
   const tools=document.createElement('div');tools.className='mtools';tools.id='mtools';
