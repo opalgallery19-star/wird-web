@@ -15,7 +15,6 @@
 <meta name="theme-color" content="#123C32">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preload" href="fonts/AmiriQuran-Regular.ttf" as="font" type="font/ttf" crossorigin>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <script>
@@ -101,18 +100,26 @@ addEventListener('pagehide',()=>{try{LS.set('wirdScroll',app.scrollTop)}catch{}}
 const sname=s=>s.name.replace(/^سُورَةُ\s*/,'');
 
 /* ---------- المصحف ---------- */
-const FU='https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/ttf/p',FC='wird-fonts';
-let QP,FB,TW,fl={};
-const TJ=['#14309A','#2F5FC4','#86288F','#12724A','#B5122B','#7F8C86','#A85A00','#14707F'],TN=['#8FB0FF','#8FB0FF','#D99BE0','#6FD3A5','#FF8A96','#7F8C86','#F0B25C','#14707F'];
-const TL=['المد الواجب','المد الطبيعي','الإخفاء','الإدغام','القلقلة','لا يُلفظ','الغنّة','الإقلاب'];
+const UTHMANIC_FONT_URL='https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2';
+let FB,TW,fl={};
+const TJ=['#B5122B','#A85A00','#86288F','#12724A','#2F5FC4','#7F8C86','#A85A00','#14707F'],TN=['#FF8A96','#F0B25C','#D99BE0','#6FD3A5','#8FB0FF','#7F8C86','#F0B25C','#72C9D1'];
+const TL=['المد اللازم','المد الطبيعي/الجائز','الإخفاء','الإدغام','القلقلة','حروف لا تُلفظ','الغنّة','الإقلاب'];
 const TC={madda_necessary:0,madda_obligatory:0,madda_permissible:1,madda_normal:1,ikhafa:2,ghunnah:6,ikhafa_shafawi:2,idgham_ghunnah:3,idgham_wo_ghunnah:3,idgham_shafawi:3,idgham_mutajanisayn:3,idgham_mutaqaribah:3,idgham_mutaqaribayn:3,iqlab:7,qalaqah:4,slnt:5,ham_wasl:5,laam_shamsiyah:5};
 const dark=()=>{const t=document.documentElement.dataset.theme;return t==='dark'||(!t&&matchMedia('(prefers-color-scheme:dark)').matches)};
-const pal=!!(window.CSS&&CSS.supports&&CSS.supports('font-palette','normal'));
-const ps=document.createElement('style');document.head.appendChild(ps);const pr={};
-function loadFont(p){if(p>604)return Promise.resolve(false);return fl[p]||(fl[p]=new FontFace('QP'+p,`url(${FU}${p}.ttf)`).load().then(f=>{document.fonts.add(f);return true}).catch(()=>{delete fl[p];return false}))}
+const FONT_DB='wird-uthmanic-font-v1',FONT_STORE='fonts',FONT_KEY='uthmanic-hafs';
+function fontDb(){return new Promise((resolve,reject)=>{const r=indexedDB.open(FONT_DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(FONT_STORE))r.result.createObjectStore(FONT_STORE)};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+async function getStoredFont(key=FONT_KEY){const db=await fontDb();return new Promise((resolve,reject)=>{const r=db.transaction(FONT_STORE).objectStore(FONT_STORE).get(key);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error)})}
+async function putStoredFont(blob,key=FONT_KEY){const db=await fontDb();return new Promise((resolve,reject)=>{const tx=db.transaction(FONT_STORE,'readwrite');tx.objectStore(FONT_STORE).put(blob,key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error)})}
+async function deleteStoredFont(key){const db=await fontDb();return new Promise((resolve,reject)=>{const tx=db.transaction(FONT_STORE,'readwrite');tx.objectStore(FONT_STORE).delete(key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error)})}
+async function loadFont(){if(fl.loaded)return true;if(fl.loading)return fl.loading;fl.loading=(async()=>{try{const blob=await getStoredFont();if(!blob)return false;const url=URL.createObjectURL(blob),face=new FontFace('QuranUthmani',`url(${url})`);await face.load();document.fonts.add(face);fl.loaded=true;return true}catch{return false}})();const ok=await fl.loading;fl.loading=null;return ok}
+function fontProgress(loaded,total){const el=document.getElementById('mushafFontProgress');if(!el)return;const pct=total?Math.min(100,Math.floor(loaded/total*100)):0;el.querySelector('.mushaf-font-progress-fill').style.width=pct+'%';el.querySelector('.mushaf-font-progress-count').textContent=total?`${(loaded/1048576).toFixed(1)} من ${(total/1048576).toFixed(1)} ميجابايت`:`${(loaded/1048576).toFixed(1)} ميجابايت تم تنزيلها`;el.querySelector('.mushaf-font-progress-note').textContent='يُحفظ الخط على جهازك بعد اكتمال تنزيله.'}
+async function prepareUthmanicFont(){try{if(navigator.storage?.persist)await navigator.storage.persist()}catch{}const show=()=>{app.innerHTML=`<section class="mushaf-font-setup"><div class="mushaf-font-setup-mark">${ic('book')}</div><h2>تجهيز المصحف العثماني</h2><p>يتم تنزيل خط حفص العثماني المخصص للمصحف وحفظه على جهازك. الخط الواحد يدعم صفحات المصحف الـ٦٠٤ كلها، وبيانات الصفحات والنص محفوظة داخل التطبيق؛ وبعد اكتمال التنزيل ستعمل القراءة دون اتصال بالإنترنت.</p><div class="mushaf-font-progress" id="mushafFontProgress"><div class="mushaf-font-progress-track"><i class="mushaf-font-progress-fill" style="width:0%"></i></div><b class="mushaf-font-progress-count">بانتظار بدء التنزيل</b><small class="mushaf-font-progress-note">يُحفظ الخط على جهازك بعد اكتمال تنزيله.</small></div><button class="btn" id="mushafFontRetry">تنزيل الخط</button><small>قد يستغرق التنزيل الأول بعض الوقت حسب سرعة اتصالك.</small></section>`;document.getElementById('mushafFontRetry').onclick=run};
+ async function run(){const b=document.getElementById('mushafFontRetry');if(b){b.disabled=true;b.textContent='جارٍ التنزيل…'}try{const partialKey='uthmanic-hafs-partial';let partial=await getStoredFont(partialKey),offset=partial?.size||0;const response=await fetch(UTHMANIC_FONT_URL,{mode:'cors',cache:'no-store',...(offset?{headers:{Range:`bytes=${offset}-`}}:{})});if(!response.ok)throw new Error('تعذّر تنزيل الخط');if(offset&&response.status!==206){offset=0;partial=null;await deleteStoredFont(partialKey)}const range=response.headers.get('content-range')||'',rangeTotal=Number((range.match(/\/(\d+)$/)||[])[1])||0;const contentLength=Number(response.headers.get('content-length'))||0,total=rangeTotal||(contentLength?contentLength+offset:0);let loaded=offset,checkpoint=0;const chunks=offset&&partial?[partial]:[];if(response.body?.getReader){const reader=response.body.getReader();while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);loaded+=value.byteLength;checkpoint+=value.byteLength;fontProgress(loaded,total);if(checkpoint>=262144){await putStoredFont(new Blob(chunks,{type:'font/woff2'}),partialKey);checkpoint=0}}}else{const blob=await response.blob();chunks.push(blob);loaded+=blob.size}const blob=new Blob(chunks,{type:'font/woff2'});if(!blob.size)throw new Error('ملف الخط فارغ');await putStoredFont(blob);await deleteStoredFont(partialKey);if(await loadFont())mushaf(view||1);else throw new Error('تعذّر تشغيل الخط بعد تنزيله')}catch(err){show();const note=document.querySelector('.mushaf-font-progress-note');if(note)note.textContent=(err.message||'تعذّر تنزيل الخط.')+' اضغط إعادة المحاولة؛ سيحاول التطبيق استكمال الجزء المحفوظ إن كان الخادم يدعم الاستئناف.';const retry=document.getElementById('mushafFontRetry');if(retry)retry.textContent='إعادة المحاولة'}}
+ show();await run();}
+const renderMushafWord=(w,rules,P)=>{const text=String(w[0]??'');if(/^[٠-٩۰-۹0-9]+$/.test(text))return `<span class="ayah-end" data-k="${w[1]}" aria-label="نهاية الآية ${text}"><span>${text}</span></span>`;return `<span data-k="${w[1]}">${col(text,rules,P)}</span>`};
 const sst=(L,i)=>{const k=L[i][0][1].split(':');return k[1]==='1'&&k[0]!=='1'&&(!i||L[i-1].at(-1)[1].split(':')[0]!==k[0])?+k[0]:0};
 const hdr=s=>`<div class="sh">${Q.surahs[s-1].name}</div>`+(s!==9?`<div class="bsm">${Q.basmala}</div>`:'');
-const renderMushafWord=w=>{const text=String(w[0]??'');if(/^[٠-٩۰-۹0-9]+$/.test(text))return `<span class="ayah-end" data-k="${w[1]}" aria-label="نهاية الآية ${text}"><span>${text}</span></span>`;return `<span data-k="${w[1]}">${text}</span>`};
+
 const col=(t,r,P)=>{let o='',c=0;(r||[]).slice().sort((a,b)=>a[0]-b[0]).forEach(([s,e,k])=>{const ci=TC[k];if(ci==null||s<c)return;o+=t.slice(c,s)+`<i style="color:${P[ci]}">${t.slice(s,e)}</i>`;c=e});return o+t.slice(c)};
 function quran(){if(view==='idx')return qidx();mushaf(view||LS.get('mp',1))}
 function qidx(){
@@ -171,7 +178,7 @@ function fitPage(){
   const W=Math.max(120,(sheet.clientWidth||window.innerWidth)-padX-8);
   const H=Math.max(160,outerH-8-padY);
   const bandH=30,legendH=28,footH=20,roomH=Math.max(80,H-bandH-legendH-footH-10);
-  const em=measurePage(box.dataset.page||0),LINES=15;
+  const em=measurePage(box.dataset.page||0),LINES=Math.max(1,box.querySelectorAll('.mline').length||15);
   const size=W/em,pitch=roomH/LINES;
   box.style.fontSize=size+'px';box.style.height=roomH+'px';
   box.querySelectorAll('.mline').forEach(r=>{r.style.height=pitch+'px';r.style.lineHeight=pitch+'px'});
@@ -187,25 +194,18 @@ async function mushaf(p){
   app.classList.add('mv');document.body.classList.add('mv');
   const txt=LS.get('mtxt',false),dk=dark();
   app.innerHTML=`<div class="mwrap"><div class="msheet" id="msheet"><div class="mu" style="text-align:center;padding:30px 0">جارٍ تحميل الصفحة ${ar(p)}…</div></div></div>`;
-  // المصحف المحلي هو المصدر الأساسي دائمًا؛ لا ننتظر خطوط صفحات من الإنترنت.
-  // ملفات النص والصفحات والخطوط تُخزّن مسبقًا بواسطة Service Worker.
-  const ok=false;
   try{FB=FB||await j('data/mushaf_pages.json')}catch{}
   try{TW=TW||await j('data/tajweed_words.json')}catch{TW={}}
-  if(!FB){app.innerHTML=`<div class="card"><b>تعذّر فتح بيانات المصحف المحفوظة.</b><div class="mu">اتصل بالإنترنت مرة واحدة لإكمال تجهيز النسخة الأوفلاين، ثم أعد فتح المصحف.</div><button class="btn" onclick="mushaf(${p})">إعادة المحاولة</button></div>`;app.classList.remove('mv');document.body.classList.remove('mv');return}
+  if(!FB){app.innerHTML=`<div class="card"><b>تعذّر فتح بيانات صفحات المصحف.</b><div class="mu">تحقق من اتصالك ثم أعد المحاولة.</div><button class="btn" onclick="mushaf(${p})">إعادة المحاولة</button></div>`;app.classList.remove('mv');document.body.classList.remove('mv');return}
+  if(!(await loadFont())){try{await prepareUthmanicFont()}catch{app.innerHTML=`<div class="card"><b>تعذّر تجهيز خط المصحف على هذا الجهاز.</b><div class="mu">تأكد من السماح بالتخزين المحلي وتوفر مساحة كافية، ثم أعد المحاولة.</div><button class="btn" onclick="mushaf(${p})">إعادة المحاولة</button></div>`}return}
   const a0=Q.ayahs[Q.pageStart[p]]||[1,1,1,1],surah=a0[0],juz=a0[3];
   const sheet=$('#msheet');
-  const body=(ok?QP[p]:null);
+  const L=FB[p],T=(TW&&TW[p])||{},P=dk?TN:TJ;
   let html='';
-  if(body){
-    html=body.map((l,i)=>`<div class="mline${p<3?' c':''}" data-l="${i}">${l.map(renderMushafWord).join('')}</div>`).join('');
-  }else{
-    const L=FB[p],T=(TW&&TW[p])||{},P=dk?TN:TJ;
-    html=L.map((l,i)=>`<div class="mline fb" data-l="${i}" style="justify-content:center">`+l.map(renderMushafWord).join(' ')+`</div>`).join('');
-  }
+  html=L.map((line,i)=>`<div class="mline fb${p<3?' c':''}" data-l="${i}" style="justify-content:center">${line.map((w,j)=>renderMushafWord(w,txt?null:(T[i]||{})[j],P)).join(' ')}</div>`).join('');
   sheet.innerHTML=`<div class="mblock" id="mblock"><div class="mband" id="mband">سورة ${sname(Q.surahs[surah-1])}</div>`
-    +`<div class="mpage ${ok?'qcf-page':'text-page'}" id="mpage" data-page="${p}" style="font-family:${ok?'QP'+p:'Q'},serif">${html}</div>`
-    +`<div class="mlegend">${(ok?LEGEND:TL.map((t,i)=>[(dk?TN:TJ)[i],t])).map(([c,t])=>`<b><i style="background:${c}"></i>${t}</b>`).join('')}</div>`
+    +`<div class="mpage qpc-page" id="mpage" data-page="${p}" style="font-family:QuranUthmani,serif">${html}</div>`
+    +`<div class="mlegend" style="display:${txt?'none':'flex'}">${TL.map((t,i)=>[(dk?TN:TJ)[i],t]).map(([c,t])=>`<b><i style="background:${c}"></i>${t}</b>`).join('')}</div>`
     +`<div class="mfoot"><span>سورة ${sname(Q.surahs[surah-1])}</span><span>الجزء ${ar(juz)}</span><span class="pn">${ar(p)}</span></div></div>`;
   fitPage();
   const motionClass=mushafDirection==='next'?'mushaf-enter-next':'mushaf-enter-prev';
@@ -220,7 +220,7 @@ async function mushaf(p){
   tools.innerHTML=`<button data-a="prev">${ic('prev')}السابق</button><button data-a="idx">${ic('list')}الفهرس</button><button data-a="bookmark">${ic('star')}حفظ الصفحة</button><button data-a="listen">${ic('play')}الاستماع</button><button data-a="next">${ic('next')}التالي</button>`;
   document.body.appendChild(tools);
   const rail=document.createElement('div');rail.className='mrail';rail.id='mrail';
-  rail.innerHTML=`<button data-r="qcf" class="${txt?'':'on'}">${ic('book')}مصحف</button>`
+  rail.innerHTML=`<button data-r="mushaf" class="${txt?'':'on'}">${ic('book')}مصحف</button>`
     +`<button data-r="txt" class="${txt?'on':''}">${ic('page')}نص</button>`
     +`<button data-r="tafsir">${ic('info')}تفسير</button>`
     +`<button data-r="search">${ic('search')}بحث</button><div class="sep"></div>`
@@ -233,7 +233,7 @@ async function mushaf(p){
   const panel=document.createElement('aside');panel.id='mushafPanel';panel.className='mushaf-panel';panel.setAttribute('aria-label','أدوات الآية');document.body.appendChild(panel);
   rail.onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;e.stopPropagation();
     const r=b.dataset.r,sel=selectedVerseForPage(p)||{s:surah,a:1};
-    if(r==='qcf'||r==='txt'){LS.set('mtxt',r==='txt');reopenSelectedVerse(p,sel.s,sel.a)}
+    if(r==='mushaf'||r==='txt'){LS.set('mtxt',r==='txt');reopenSelectedVerse(p,sel.s,sel.a)}
     else if(r==='tafsir'){if(selectedVerseForPage(p))openTafsir(sel.s,sel.a);else openActionSurface(`<div class="row"><b>التفسير</b><button class="btn l" data-panel-close>إغلاق</button></div><p class="mu">اضغط على آية في صفحة المصحف أولًا لعرض تفسيرها.</p>`)}
     else if(r==='search')mushafSearchPanel();
     else if(r==='listen'){const v=selectedVerseForPage(p);if(v){LS.set('lis',{...LS.get('lis',{}),scope:'custom'});LS.set('cus',{s1:v.s,a1:v.a,s2:v.s,a2:v.a})}listenSheet()}
@@ -314,12 +314,7 @@ async function mushafSearchPanel(){
 }
 
 
-async function dlFonts(btn){
-  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
-  const c=await caches.open(FC),q=[...Array(604)].map((_,i)=>i+1);let n=0,bad=0;
-  const w=async()=>{while(q.length){const p=q.shift(),u=FU+p+'.ttf';try{if(!(await c.match(u))){const r=await fetch(u);if(!r.ok)throw 0;await c.put(u,r)}}catch{bad++}btn.textContent=`جارٍ التحميل… ${ar(++n)} / ٦٠٤`}};
-  await Promise.all([w(),w(),w(),w()]);btn.textContent=bad?`اكتمل مع ${ar(bad)} صفحة فاشلة. اضغط للمحاولة تاني`:'✓ تم تحميل المصحف كاملًا';
-}
+async function dlFonts(){await prepareUthmanicFont()}
 
 
 /* ---------- الاستماع إلى؟ : تشغيل بالآية من everyayah ---------- */
@@ -666,7 +661,7 @@ function home(){
   app.innerHTML=`<section class="home-shell">
     <div class="home-masthead"><button class="home-head-icon" data-g="notifications" aria-label="التنبيهات">${ic('bell')}</button><div class="home-brand"><b>ورد</b><small>رفيقك في القرآن والعبادة</small></div><button class="home-head-icon" data-g="profile" aria-label="حسابي">${ic('user')}</button></div>
     <div class="home-date">${wd} · ${hj} هـ · ${gr}</div>
-    <section class="home-dua-banner" aria-label="دعوة لمصمم التطبيق"><span class="home-dua-icon">${ic('heart')}</span><div class="home-dua-copy"><b>نسألكم الدعاء لمصمم وِرد (زياد إكرامي) ولوالديه، جزاكم الله خيرًا.</b></div><button class="home-dua-button${LS.get('duaAcknowledged',false)?' is-done':''}" data-dua-ack ${LS.get('duaAcknowledged',false)?'disabled':''}>${LS.get('duaAcknowledged',false)?'تم تسجيل الدعاء':'دعوت لهم'}</button></section>
+    <section class="home-dua-banner" aria-label="دعوة لمصمم التطبيق"><span class="home-dua-icon">${ic('heart')}</span><div class="home-dua-copy"><b>نسألكم الدعاء لمصمم وِرد (زياد إكرامي) ولوالديه، جزاكم الله خيرًا.</b></div><button class="home-dua-button${LS.get('duaAcknowledged',false)?' is-done':''}" data-dua-ack ${LS.get('duaAcknowledged',false)?'disabled':''}>${LS.get('duaAcknowledged',false)?'جزاكم الله خيرًا':'دعوت لهم'}</button></section>
     <section class="home-prayer card" data-g="prayer"><div class="home-section-title"><b>مواقيت الصلاة</b>${ic('mosque')}</div><div class="home-prayer-grid times">${PN.map((p,i)=>`<div><span>${p}</span><b>--:--</b></div>`).join('')}</div><div class="home-prayer-location">${ic('info')} ${LS.get('prayerCity','القليوبية')}</div>${hiddenClock}</section>
     <section class="home-continue" data-g="quran"><div class="home-quran-art">${ic('book')}</div><div class="home-continue-copy"><span class="home-eyebrow">أكمل قراءتك</span><b>سورة ${name}</b><small>آخر موضع: الصفحة ${ar(page)}</small><button class="btn" data-g="quran">متابعة القراءة ${ic('next')}</button></div></section>
     <section class="home-feature-section"><div class="home-section-heading"><span></span><b>عباداتك اليومية</b><span></span></div><div class="home-feature-grid">
@@ -681,12 +676,12 @@ function home(){
   homePrayer();
 }
 function showDuaConsent(button){
-  const layer=document.createElement('div');layer.className='dua-prompt-backdrop';layer.innerHTML=`<section class="dua-prompt" role="dialog" aria-modal="true" aria-label="تأكيد تسجيل الدعاء"><button class="dua-prompt-close" aria-label="إغلاق">×</button><div class="dua-prompt-mark">${ic('heart')}</div><h2>جزاكم الله خيرًا</h2><p>إذا كنت مسجلًا، فسيُشارك اسمك ورقم هاتفك المسجلان مع صاحب التطبيق لتأكيد الدعاء، ولن يطّلع عليهما المستخدمون الآخرون. وإذا كنت زائرًا، فسيُسجّل الدعاء دون اسم أو رقم. هل توافق؟</p><div class="dua-prompt-actions"><button class="btn" data-dua-confirm>موافقة وتأكيد</button><button class="btn l" data-dua-cancel>إلغاء</button></div></section>`;
+  const layer=document.createElement('div');layer.className='dua-prompt-backdrop';layer.innerHTML=`<section class="dua-prompt" role="dialog" aria-modal="true" aria-label="تأكيد تسجيل الدعاء"><button class="dua-prompt-close" aria-label="إغلاق">×</button><div class="dua-prompt-mark">${ic('heart')}</div><h2>جزاكم الله خيرًا</h2><p>عند التأكيد، سيُحفظ اسمك ورقم هاتفك المسجلان لدى صاحب التطبيق فقط لتوثيق الدعاء، ولن يظهرا للمستخدمين الآخرين. هل توافق؟</p><div class="dua-prompt-actions"><button class="btn" data-dua-confirm>موافقة وتأكيد</button><button class="btn l" data-dua-cancel>إلغاء</button></div></section>`;
   document.body.appendChild(layer);
   const close=()=>layer.remove();
   layer.querySelector('.dua-prompt-close').onclick=close;
   layer.querySelector('[data-dua-cancel]').onclick=close;
-  layer.querySelector('[data-dua-confirm]').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='جارٍ التسجيل…';try{let anon=LS.get('duaAnonymousId','');if(!anon){anon=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2);LS.set('duaAnonymousId',anon)}const response=await authFetch('/api/dua',{anonymousId:anon});if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'تعذّر تسجيل الدعاء')}LS.set('duaAcknowledged',true);button.disabled=true;button.textContent='تم تسجيل الدعاء';button.classList.add('is-done');layer.querySelector('p').textContent='جزاكم الله خيرًا، تم تسجيل دعائكم.';b.textContent='تم';setTimeout(close,1100)}catch(err){b.disabled=false;b.textContent='موافقة وتأكيد';layer.querySelector('p').textContent=err.message||'تعذّر تسجيل الدعاء الآن. حاول مرة أخرى.'}};
+  layer.querySelector('[data-dua-confirm]').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='جارٍ التسجيل…';try{let anon=LS.get('duaAnonymousId','');if(!anon){anon=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2);LS.set('duaAnonymousId',anon)}const response=await authFetch('/api/dua',{anonymousId:anon});if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'تعذّر تسجيل الدعاء')}LS.set('duaAcknowledged',true);button.disabled=true;button.textContent='جزاكم الله خيرًا';button.classList.add('is-done');layer.querySelector('p').textContent='جزاكم الله خيرًا، تم تسجيل دعائكم.';b.textContent='تم';setTimeout(close,1100)}catch(err){b.disabled=false;b.textContent='موافقة وتأكيد';layer.querySelector('p').textContent=err.message||'تعذّر تسجيل الدعاء الآن. حاول مرة أخرى.'}};
 }
 
 /* ---------- الإحصائيات ---------- */
@@ -708,7 +703,7 @@ function settings(){
   app.innerHTML=`${pageTitle('الإعدادات','اضبط ورد على راحتك')}<div class="list"><div class="item"><b>المظهر</b><select id="th">${[['light','فاتح'],['dark','داكن']].map(x=>`<option value="${x[0]}" ${x[0]===th?'selected':''}>${x[1]}</option>`).join('')}</select></div>
   <div class="item"><b>ورد القراءة اليومي (صفحات)</b><select id="gl">${[1,2,5,10,20].map(x=>`<option value="${x}" ${x===g?'selected':''}>${ar(x)}</option>`).join('')}</select></div>
   <div class="item"><b>الاهتزاز</b><input type="checkbox" id="vb" ${LS.get('vib',true)?'checked':''}></div></div>
-  <div class="card grow"><b>المصحف أوفلاين</b><div class="mu" style="margin:4px 0 12px">الصفحات اللي بتفتحها بتتخزّن تلقائيًا. تقدر تحمّل المصحف كاملًا (حوالي ١٦٠ ميجا، يفضّل على الواي فاي).</div><button class="btn wide" id="dlf">تحميل المصحف كاملًا</button></div><div class="card grow"><b>النسخة الاحتياطية</b><div class="mu" style="margin:4px 0 12px">صدّر تقدّمك لملف، واستعده على أي جهاز.</div><button class="btn" id="ex">تصدير</button> <button class="btn l" id="im">استعادة</button><input type="file" id="fl" accept=".json" hidden></div>`;
+  <div class="card grow"><b>المصحف أوفلاين</b><div class="mu" style="margin:4px 0 12px">بيانات صفحات المصحف محفوظة داخل التطبيق. نزّل خط حفص العثماني مرة واحدة ليعمل المصحف كاملًا دون اتصال.</div><button class="btn wide" id="dlf">تنزيل خط المصحف العثماني</button></div><div class="card grow"><b>النسخة الاحتياطية</b><div class="mu" style="margin:4px 0 12px">صدّر تقدّمك لملف، واستعده على أي جهاز.</div><button class="btn" id="ex">تصدير</button> <button class="btn l" id="im">استعادة</button><input type="file" id="fl" accept=".json" hidden></div>`;
   $('#th').onchange=e=>{LS.set('th',e.target.value);theme()};$('#gl').onchange=e=>{LS.set('goal',+e.target.value);syncDevice().catch(()=>{})};$('#vb').onchange=e=>LS.set('vib',e.target.checked);
   $('#ex').onclick=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);o[k]=localStorage.getItem(k)}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='wirdy-backup.json';a.click()};
   $('#im').onclick=()=>$('#fl').click();$('#dlf').onclick=e=>dlFonts(e.target);
@@ -796,7 +791,7 @@ function ramadan(){app.innerHTML=`${pageTitle('رمضان والحج والعم�
  <div class="card grow"><div class="mu">${ic('mosque')}</div><h3>دليل الحج والعمرة</h3><p>هيكل إرشادي للمناسك مع ضرورة إرفاق المصادر الشرعية المعتمدة ومراجعتها قبل النشر.</p><a href="https://www.haj.gov.sa/" target="_blank" rel="noopener">وزارة الحج والعمرة</a></div>
  <div class="note">لن ننشر تفاصيل مناسك أو أدعية مخصوصة دون مصدر واضح ومراجعة المحتوى.</div>`;$('#ramplan').onclick=()=>go('plan')}
 function downloads(){app.innerHTML=`${pageTitle('التنزيلات','إدارة المحتوى دون إنترنت')}
- <div class="card"><b>المصحف</b><p class="mu">يمكن تخزين صفحات المصحف والخطوط على جهازك. تنزيل الخطوط الكامل متاح من إعدادات المصحف.</p><button class="btn" id="fontdl">تنزيل خطوط المصحف</button></div>
+ <div class="card"><b>المصحف</b><p class="mu">بيانات الصفحات محفوظة داخل التطبيق؛ نزّل خط حفص العثماني مرة واحدة لتعمل القراءة دون اتصال.</p><button class="btn" id="fontdl">تنزيل خط حفص العثماني</button></div>
  <div class="card"><b>التلاوات</b><p class="mu">يمكن تنزيل السور من صفحة الاستماع، بحسب توفرها وترخيص المصدر.</p><button class="btn l" id="audgo">إدارة التلاوات</button></div>
  <div class="card grow"><b>مساحة التخزين</b><p class="mu" id="storage">جارٍ فحص المساحة…</p><button class="btn l" id="refreshstorage">تحديث</button></div>`;
  const update=async()=>{try{const q=await navigator.storage.estimate();$('#storage').textContent=`المستخدم: ${ar(((q.usage||0)/1048576).toFixed(1)).replace('.','٫')} ميجابايت • الحد التقريبي: ${ar(((q.quota||0)/1048576).toFixed(0))} ميجابايت`}catch{$('#storage').textContent='معلومات التخزين غير متاحة في هذا المتصفح'}};update();$('#refreshstorage').onclick=update;$('#fontdl').onclick=e=>dlFonts(e.target);$('#audgo').onclick=()=>go('audio')}
@@ -1056,9 +1051,9 @@ function prayer(){
 function sources(){app.innerHTML=`${pageTitle('المصادر والمراجع','مصادر النصوص والرسم والقراءات والتجويد')}
  <div class="note">النص القرآني لا يُنشأ ولا يُصحَّح يدويًا داخل الواجهة. يُعرض كما ورد في ملف المصدر، وأي اختلاف يُراجع على نسخة موثقة قبل النشر.</div>
  <div class="source-row"><div class="source-mark">${ic('book')}</div><div><b>نص القرآن — رواية حفص عن عاصم</b><div class="mu">النص العثماني المرفق في <code>data/quran.json</code>، وبيانات تقسيم الصفحات والكلمات في <code>data/mushaf_pages.json</code>. المصدر المعتمد للنسخة الحالية: مشروع تنزيل Tanzil، النص العثماني إصدار 1.1. يُنقل حرفيًا دون حذف أو إضافة، مع إبقاء إشعار الحقوق والرابط.</div><a href="https://tanzil.net/pub/download/index.php" target="_blank" rel="noopener">تنزيل النص من مشروع تنزيل</a> · <a href="https://tanzil.net/docs/text_updates" target="_blank" rel="noopener">سجل تحديثات النص</a><div class="mu" style="margin-top:6px">الرسم المعروض افتراضيًا: حفص عن عاصم؛ لا تُمزج كلمات رواية أخرى داخل النص نفسه.</div></div></div>
- <div class="source-row"><div class="source-mark">${ic('book')}</div><div><b>خط المصحف وضبط العلامات</b><div class="mu">يعرض التطبيق نص الآيات بخط أميري قرآني مضمّن محليًا، وتُحفظ بيانات صفحات المصحف داخل التطبيق؛ لذلك تظل القراءة النصية متاحة دون اتصال بالإنترنت. روابط المراجع أدناه للاستزادة فقط.</div><a href="https://qurancomplex.gov.sa/fonts/hafs" target="_blank" rel="noopener">خط حفص — مجمع الملك فهد</a> · <a href="https://api-docs.quran.foundation/docs/tutorials/fonts/font-rendering/" target="_blank" rel="noopener">توثيق خطوط QPC وQCF V4</a></div></div>
+ <div class="source-row"><div class="source-mark">${ic('book')}</div><div><b>خط المصحف وضبط العلامات</b><div class="mu">يعرض المصحف نص حفص بالرسم العثماني باستخدام خط Uthmanic Hafs من Quran Foundation، مع تلوين أحكام التجويد اعتمادًا على بيانات القواعد المرفقة. يُنزّل الخط مرة واحدة ويُحفظ محليًا ليعمل على صفحات المصحف الـ٦٠٤ دون اتصال. خط أميري مخصص لعناصر الواجهة وليس لصفحات المصحف.</div><a href="https://qurancomplex.gov.sa/fonts/hafs" target="_blank" rel="noopener">خط حفص — مجمع الملك فهد</a> · <a href="https://api-docs.quran.foundation/docs/tutorials/fonts/font-rendering/" target="_blank" rel="noopener">توثيق خط حفص العثماني</a></div></div>
  <div class="source-row"><div class="source-mark">${ic('audio')}</div><div><b>القراءات والروايات والتلاوات</b><div class="mu">المصحف النصي في هذا الإصدار برواية حفص. بيانات القراء في <code>data/reciters.json</code> تتضمن اسم الرواية لكل تسجيل، ومنها حفص وورش وقالون والدوري. اختيار قارئ برواية أخرى يغيّر التلاوة الصوتية فقط ولا يغيّر نص المصحف المعروض. لن نضيف نص رواية أخرى إلا بملفها المعتمد وخطها وبياناتها المستقلة.</div><a href="https://qurancomplex.gov.sa/fonts?tab=readings" target="_blank" rel="noopener">روايات وقراءات مجمع الملك فهد</a></div></div>
- <div class="source-row"><div class="source-mark">${ic('shield')}</div><div><b>التجويد والتلوين</b><div class="mu">يعرض المصحف النص القرآني المحلي دون اشتراط تحميل خطوط من الإنترنت. لا تُفعّل ألوان التجويد تلقائيًا لعدم وجود سجل مصدر/طبعة واعتماد مراجعة مستقل في الحزمة. ملف <code>data/tajweed_words.json</code> محفوظ للتدقيق ولا يُستخدم لتلوين النص حاليًا لعدم وجود سجل مصدر/طبعة واعتماد مراجعة مستقل في الحزمة. ألوان التجويد طبقة تعليمية اختيارية ولا تعدّل نص الآية.</div><a href="https://api-docs.quran.foundation/docs/tutorials/fonts/font-rendering/" target="_blank" rel="noopener">شرح QCF V4 Tajweed — Quran Foundation</a> · <a href="https://quran.com/ash-sharh/6" target="_blank" rel="noopener">مراجعة الآية 94:6 على Quran.com</a></div></div>
+ <div class="source-row"><div class="source-mark">${ic('shield')}</div><div><b>التجويد والتلوين</b><div class="mu">تُعرض ألوان أحكام التجويد من بيانات <code>data/tajweed_words.json</code> كطبقة تعليمية مساعدة، ولا تغيّر نص الآيات. لم تُقدَّم هذه الألوان على أنها مراجعة علمية مستقلة أو اعتماد لطبعة المصحف؛ يُرجى الرجوع إلى معلّم متقن عند تعلّم الأحكام.</div><a href="https://api-docs.quran.foundation/docs/tutorials/fonts/font-rendering/" target="_blank" rel="noopener">توثيق خطوط المصحف وألوان التجويد — Quran Foundation</a> · <a href="https://quran.com/ash-sharh/6" target="_blank" rel="noopener">مراجعة الآية 94:6 على Quran.com</a></div></div>
  <div class="source-row"><div class="source-mark">${ic('library')}</div><div><b>التفسير</b><div class="mu">ملف <code>tafsir_map.json</code> موجود، لكن بيانات المؤلف والطبعة والترخيص غير مرفقة بصورة كافية؛ لا ننسبه إلى كتاب بعينه قبل استكمال التوثيق.</div><span class="tag">يحتاج استكمال بيانات المصدر</span></div></div>
  <div class="source-row"><div class="source-mark">${ic('adhkar')}</div><div><b>الأذكار</b><div class="mu">بيانات الملف تشير إلى حصن المسلم؛ يلزم مطابقة الطبعة والتخريج قبل اعتماد جميع العناصر.</div><span class="tag">مراجعة المصدر والتخريج</span></div></div>
  <div class="source-row"><div class="source-mark">${ic('mosque')}</div><div><b>مواقيت الصلاة</b><div class="mu">تُجلب عند الطلب من خدمة AlAdhan وفق المدينة وطريقة الحساب التي يحددها المستخدم.</div><a href="https://aladhan.com/prayer-times-api" target="_blank" rel="noopener">توثيق واجهة المواقيت</a></div></div>
