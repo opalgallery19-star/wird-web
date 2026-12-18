@@ -1,0 +1,14 @@
+Amiri Quran — local bundled font
+
+File: AmiriQuran-Regular.ttf
+Version: 1.003
+Family: Amiri Quran
+Authors: The Amiri Project Authors (2010–2022)
+
+The font file is included in this project and loaded from the local /fonts directory.
+It is not loaded from Google Fonts, a CDN, or the visitor’s installed system fonts.
+The font metadata identifies the SIL Open Font License, Version 1.1.
+
+Official project: https://github.com/aliftype/amiri
+Official Google Fonts source: https://github.com/google/fonts/tree/main/ofl/amiriquran
+License: https://github.com/google/fonts/blob/main/ofl/amiriquran/OFL.txt

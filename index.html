@@ -15,6 +15,7 @@
 <meta name="theme-color" content="#123C32">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preload" href="fonts/AmiriQuran-Regular.ttf" as="font" type="font/ttf" crossorigin>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <script>
@@ -268,7 +269,8 @@ async function mushaf(p){
   if(/picker/.test(location.hash))setTimeout(()=>pickerSheet(),1400);
   if(/advance/.test(location.hash))setTimeout(()=>{au.dispatchEvent(new Event('ended'));setTimeout(()=>{document.title='ADV i='+PL.i+' src='+au.src.slice(-20)+' done='+PL.done},2500)},3000);
   if(selectedMushafAyah){const v=selectedMushafAyah,ix=Q.surahs[v.s-1]?.first+v.a-1;if(Q.ayahs[ix]?.[2]===p){const target=sheet.querySelector(`[data-k="${v.s}:${v.a}"]`);if(target){target.closest('.mline')?.classList.add('sel');verseActions(v.s,v.a,p)}}}
-  if(!ok)$('#st').textContent='نص بديل (الخط محتاج نت)';
+  // يُعرض نص المصحف من البيانات والخطوط المحلية؛ لا حاجة لاتصال بالإنترنت.
+  $('#st').textContent='';
 }
 function saveBookmark(item){
  const all=LS.get('bookmarks',[]);const key=item.type==='page'?'p:'+item.page:'a:'+item.s+':'+item.a;
@@ -660,11 +662,11 @@ function home(){
   const plain=x=>x.normalize('NFD').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g,'').normalize('NFC').replace(/ٱ/g,'ا');
   const name=plain(sname(su));
   const page=ay?ay[2]:1;
-  const duaStamp=LS.get('duaPromptLastAt',0),showDua=Date.now()-duaStamp>=2*864e5;
   const hiddenClock='<span id="plabel" hidden></span><span id="cd" hidden></span><span id="psub" hidden></span>';
   app.innerHTML=`<section class="home-shell">
     <div class="home-masthead"><button class="home-head-icon" data-g="notifications" aria-label="التنبيهات">${ic('bell')}</button><div class="home-brand"><b>ورد</b><small>رفيقك في القرآن والعبادة</small></div><button class="home-head-icon" data-g="profile" aria-label="حسابي">${ic('user')}</button></div>
     <div class="home-date">${wd} · ${hj} هـ · ${gr}</div>
+    <section class="home-dua-banner" aria-label="دعوة لمصمم التطبيق"><span class="home-dua-icon">${ic('heart')}</span><div class="home-dua-copy"><b>نسألكم الدعاء لمصمم وِرد (زياد إكرامي) ولوالديه، جزاكم الله خيرًا.</b></div><button class="home-dua-button${LS.get('duaAcknowledged',false)?' is-done':''}" data-dua-ack ${LS.get('duaAcknowledged',false)?'disabled':''}>${LS.get('duaAcknowledged',false)?'تم تسجيل الدعاء':'دعوت لهم'}</button></section>
     <section class="home-prayer card" data-g="prayer"><div class="home-section-title"><b>مواقيت الصلاة</b>${ic('mosque')}</div><div class="home-prayer-grid times">${PN.map((p,i)=>`<div><span>${p}</span><b>--:--</b></div>`).join('')}</div><div class="home-prayer-location">${ic('info')} ${LS.get('prayerCity','القليوبية')}</div>${hiddenClock}</section>
     <section class="home-continue" data-g="quran"><div class="home-quran-art">${ic('book')}</div><div class="home-continue-copy"><span class="home-eyebrow">أكمل قراءتك</span><b>سورة ${name}</b><small>آخر موضع: الصفحة ${ar(page)}</small><button class="btn" data-g="quran">متابعة القراءة ${ic('next')}</button></div></section>
     <section class="home-feature-section"><div class="home-section-heading"><span></span><b>عباداتك اليومية</b><span></span></div><div class="home-feature-grid">
@@ -674,19 +676,17 @@ function home(){
       ${[['library','library','المكتبة'],['audio','audio','الاستماع'],['qibla','qibla','القبلة'],['stats','stats','إحصائياتي'],['search','search','البحث'],['notifications','bell','التنبيهات'],['groups','trophy','المسابقات والتحديات']].map(x=>`<button class="home-feature" data-g="${x[0]}"><i>${ic(x[1])}</i><b>${x[2]}</b></button>`).join('')}
     </div></section>
     <section class="home-daily-progress" data-g="${left?'quran':'stats'}"><div><b>ورد اليوم</b><small>${ar(n)} من ${ar(g)} صفحات · ${left===0?'أتممت وردك اليوم، تقبّل الله':`متبقي ${ar(left)} صفحة`}</small></div><div class="home-progress-ring" style="--p:${Math.round(n/g*100)}%"><b>${ar(Math.round(n/g*100))}٪</b></div></section>
-    <div class="home-dua-note">اللهم اجعل القرآن ربيع قلوبنا ونور صدورنا.</div>
   </section>`;
-  app.onclick=async e=>{const b=e.target.closest('[data-g]');if(b){go(b.dataset.g)}};
+  app.onclick=async e=>{const ack=e.target.closest('[data-dua-ack]');if(ack){e.preventDefault();e.stopPropagation();showDuaConsent(ack);return}const b=e.target.closest('[data-g]');if(b){go(b.dataset.g)}};
   homePrayer();
-  if(showDua)showDuaPrompt();
 }
-function showDuaPrompt(){
-  const layer=document.createElement('div');layer.className='dua-prompt-backdrop';layer.innerHTML=`<section class="dua-prompt" role="dialog" aria-modal="true" aria-label="دعوة بظهر الغيب"><button class="dua-prompt-close" aria-label="إغلاق">×</button><div class="dua-prompt-mark">${ic('star')}</div><h2>دعوة بظهر الغيب</h2><p>صمّم هذا التطبيق زياد إكرامي، ولا يرجو منك إلا دعوة صالحة له ولوالديه.</p><div class="dua-prompt-actions"><button class="btn" data-dua-ok>دعوتُ له</button><button class="btn l" data-dua-later>لاحقًا</button></div></section>`;
+function showDuaConsent(button){
+  const layer=document.createElement('div');layer.className='dua-prompt-backdrop';layer.innerHTML=`<section class="dua-prompt" role="dialog" aria-modal="true" aria-label="تأكيد تسجيل الدعاء"><button class="dua-prompt-close" aria-label="إغلاق">×</button><div class="dua-prompt-mark">${ic('heart')}</div><h2>جزاكم الله خيرًا</h2><p>إذا كنت مسجلًا، فسيُشارك اسمك ورقم هاتفك المسجلان مع صاحب التطبيق لتأكيد الدعاء، ولن يطّلع عليهما المستخدمون الآخرون. وإذا كنت زائرًا، فسيُسجّل الدعاء دون اسم أو رقم. هل توافق؟</p><div class="dua-prompt-actions"><button class="btn" data-dua-confirm>موافقة وتأكيد</button><button class="btn l" data-dua-cancel>إلغاء</button></div></section>`;
   document.body.appendChild(layer);
-  const close=()=>{LS.set('duaPromptLastAt',Date.now());layer.remove()};
+  const close=()=>layer.remove();
   layer.querySelector('.dua-prompt-close').onclick=close;
-  layer.querySelector('[data-dua-later]').onclick=close;
-  layer.querySelector('[data-dua-ok]').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='جزاك الله خيرًا';try{let anon=LS.get('duaAnonymousId','');if(!anon){anon=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2);LS.set('duaAnonymousId',anon)}await authFetch('/api/dua',{anonymousId:anon})}catch(err){console.warn('Dua acknowledgement could not sync',err)}close()};
+  layer.querySelector('[data-dua-cancel]').onclick=close;
+  layer.querySelector('[data-dua-confirm]').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='جارٍ التسجيل…';try{let anon=LS.get('duaAnonymousId','');if(!anon){anon=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2);LS.set('duaAnonymousId',anon)}const response=await authFetch('/api/dua',{anonymousId:anon});if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'تعذّر تسجيل الدعاء')}LS.set('duaAcknowledged',true);button.disabled=true;button.textContent='تم تسجيل الدعاء';button.classList.add('is-done');layer.querySelector('p').textContent='جزاكم الله خيرًا، تم تسجيل دعائكم.';b.textContent='تم';setTimeout(close,1100)}catch(err){b.disabled=false;b.textContent='موافقة وتأكيد';layer.querySelector('p').textContent=err.message||'تعذّر تسجيل الدعاء الآن. حاول مرة أخرى.'}};
 }
 
 /* ---------- الإحصائيات ---------- */
@@ -1056,9 +1056,9 @@ function prayer(){
 function sources(){app.innerHTML=`${pageTitle('المصادر والمراجع','مصادر النصوص والرسم والقراءات والتجويد')}
  <div class="note">النص القرآني لا يُنشأ ولا يُصحَّح يدويًا داخل الواجهة. يُعرض كما ورد في ملف المصدر، وأي اختلاف يُراجع على نسخة موثقة قبل النشر.</div>
  <div class="source-row"><div class="source-mark">${ic('book')}</div><div><b>نص القرآن — رواية حفص عن عاصم</b><div class="mu">النص العثماني المرفق في <code>data/quran.json</code>، وبيانات تقسيم الصفحات والكلمات في <code>data/mushaf_pages.json</code>. المصدر المعتمد للنسخة الحالية: مشروع تنزيل Tanzil، النص العثماني إصدار 1.1. يُنقل حرفيًا دون حذف أو إضافة، مع إبقاء إشعار الحقوق والرابط.</div><a href="https://tanzil.net/pub/download/index.php" target="_blank" rel="noopener">تنزيل النص من مشروع تنزيل</a> · <a href="https://tanzil.net/docs/text_updates" target="_blank" rel="noopener">سجل تحديثات النص</a><div class="mu" style="margin-top:6px">الرسم المعروض افتراضيًا: حفص عن عاصم؛ لا تُمزج كلمات رواية أخرى داخل النص نفسه.</div></div></div>
- <div class="source-row"><div class="source-mark">${ic('book')}</div><div><b>خط المصحف وضبط العلامات</b><div class="mu">آية اليوم تستخدم خط Uthmanic Hafs من مجمع الملك فهد عبر CDN الخاص بـ Quran Foundation، مع Amiri Quran كخط احتياطي. صفحات المصحف الأساسية تستخدم خطوط QCF V4 المخصصة للتجويد، وتُحمّل صفحةً بصفحة. مرجع الخط الرسمي من المجمع وشرح تكامل الخطوط من Quran Foundation موضحان أدناه.</div><a href="https://qurancomplex.gov.sa/fonts/hafs" target="_blank" rel="noopener">خط حفص — مجمع الملك فهد</a> · <a href="https://api-docs.quran.foundation/docs/tutorials/fonts/font-rendering/" target="_blank" rel="noopener">توثيق خطوط QPC وQCF V4</a></div></div>
+ <div class="source-row"><div class="source-mark">${ic('book')}</div><div><b>خط المصحف وضبط العلامات</b><div class="mu">يعرض التطبيق نص الآيات بخط أميري قرآني مضمّن محليًا، وتُحفظ بيانات صفحات المصحف داخل التطبيق؛ لذلك تظل القراءة النصية متاحة دون اتصال بالإنترنت. روابط المراجع أدناه للاستزادة فقط.</div><a href="https://qurancomplex.gov.sa/fonts/hafs" target="_blank" rel="noopener">خط حفص — مجمع الملك فهد</a> · <a href="https://api-docs.quran.foundation/docs/tutorials/fonts/font-rendering/" target="_blank" rel="noopener">توثيق خطوط QPC وQCF V4</a></div></div>
  <div class="source-row"><div class="source-mark">${ic('audio')}</div><div><b>القراءات والروايات والتلاوات</b><div class="mu">المصحف النصي في هذا الإصدار برواية حفص. بيانات القراء في <code>data/reciters.json</code> تتضمن اسم الرواية لكل تسجيل، ومنها حفص وورش وقالون والدوري. اختيار قارئ برواية أخرى يغيّر التلاوة الصوتية فقط ولا يغيّر نص المصحف المعروض. لن نضيف نص رواية أخرى إلا بملفها المعتمد وخطها وبياناتها المستقلة.</div><a href="https://qurancomplex.gov.sa/fonts?tab=readings" target="_blank" rel="noopener">روايات وقراءات مجمع الملك فهد</a></div></div>
- <div class="source-row"><div class="source-mark">${ic('shield')}</div><div><b>التجويد والتلوين</b><div class="mu">صفحات المصحف الأساسية تستخدم QCF V4 Tajweed من بنية Quran Foundation، وهي خطوط صفحات مخصصة لتلوين أحكام التجويد. عند تعذر تحميل خط الصفحة يعرض التطبيق النص الاحتياطي دون ألوان تجويد غير موثقة. ملف <code>data/tajweed_words.json</code> محفوظ للتدقيق ولا يُستخدم لتلوين النص حاليًا لعدم وجود سجل مصدر/طبعة واعتماد مراجعة مستقل في الحزمة. ألوان التجويد طبقة تعليمية اختيارية ولا تعدّل نص الآية.</div><a href="https://api-docs.quran.foundation/docs/tutorials/fonts/font-rendering/" target="_blank" rel="noopener">شرح QCF V4 Tajweed — Quran Foundation</a> · <a href="https://quran.com/ash-sharh/6" target="_blank" rel="noopener">مراجعة الآية 94:6 على Quran.com</a></div></div>
+ <div class="source-row"><div class="source-mark">${ic('shield')}</div><div><b>التجويد والتلوين</b><div class="mu">يعرض المصحف النص القرآني المحلي دون اشتراط تحميل خطوط من الإنترنت. لا تُفعّل ألوان التجويد تلقائيًا لعدم وجود سجل مصدر/طبعة واعتماد مراجعة مستقل في الحزمة. ملف <code>data/tajweed_words.json</code> محفوظ للتدقيق ولا يُستخدم لتلوين النص حاليًا لعدم وجود سجل مصدر/طبعة واعتماد مراجعة مستقل في الحزمة. ألوان التجويد طبقة تعليمية اختيارية ولا تعدّل نص الآية.</div><a href="https://api-docs.quran.foundation/docs/tutorials/fonts/font-rendering/" target="_blank" rel="noopener">شرح QCF V4 Tajweed — Quran Foundation</a> · <a href="https://quran.com/ash-sharh/6" target="_blank" rel="noopener">مراجعة الآية 94:6 على Quran.com</a></div></div>
  <div class="source-row"><div class="source-mark">${ic('library')}</div><div><b>التفسير</b><div class="mu">ملف <code>tafsir_map.json</code> موجود، لكن بيانات المؤلف والطبعة والترخيص غير مرفقة بصورة كافية؛ لا ننسبه إلى كتاب بعينه قبل استكمال التوثيق.</div><span class="tag">يحتاج استكمال بيانات المصدر</span></div></div>
  <div class="source-row"><div class="source-mark">${ic('adhkar')}</div><div><b>الأذكار</b><div class="mu">بيانات الملف تشير إلى حصن المسلم؛ يلزم مطابقة الطبعة والتخريج قبل اعتماد جميع العناصر.</div><span class="tag">مراجعة المصدر والتخريج</span></div></div>
  <div class="source-row"><div class="source-mark">${ic('mosque')}</div><div><b>مواقيت الصلاة</b><div class="mu">تُجلب عند الطلب من خدمة AlAdhan وفق المدينة وطريقة الحساب التي يحددها المستخدم.</div><a href="https://aladhan.com/prayer-times-api" target="_blank" rel="noopener">توثيق واجهة المواقيت</a></div></div>

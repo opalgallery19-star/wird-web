@@ -2,7 +2,6 @@
 
 /* ---------- الخطوط ---------- */
 @font-face{font-family:Q;src:url(fonts/AmiriQuran-Regular.ttf);font-display:swap}
-@font-face{font-family:QPC-Hafs;src:url('https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2') format('woff2');font-display:swap}
 @font-face{font-family:H;src:url(fonts/amiri-arabic-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:H;src:url(fonts/amiri-arabic-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
 @font-face{font-family:M;src:url(fonts/IBMPlexSansArabic-Regular.woff2) format('woff2');font-weight:400;font-display:swap}
@@ -156,7 +155,7 @@ body.hm #app{gap:0;padding:0 20px 34px}
 .wird b{display:block;font-size:18px;color:var(--head)}
 .wird i{width:56px;height:56px;border-radius:50%;background:conic-gradient(var(--gold) calc(var(--p)*1%),var(--tint) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))}
 .verse{text-align:center;margin-top:20px}
-.vs{font:400 32px/2.05 QPC-Hafs,Q,serif;color:var(--head);margin:4px auto 0;white-space:normal;direction:rtl;unicode-bidi:plaintext;text-wrap:pretty;letter-spacing:0}
+.vs{font:400 32px/2.05 Q,serif;color:var(--head);margin:4px auto 0;white-space:normal;direction:rtl;unicode-bidi:plaintext;text-wrap:pretty;letter-spacing:0}
 .times2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:26px}
 .times2 button{height:109px;border:0;border-radius:22px;padding:14px 16px;text-align:right;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
 .times2 svg{margin-bottom:8px;color:var(--gold)}
@@ -343,14 +342,14 @@ body.mv .mrail{display:flex}
 .mushaf-panel{position:fixed;top:50%;right:max(58px,calc(50% - 150px));width:min(320px,calc(100vw - 82px));max-height:82vh;overflow:auto;overscroll-behavior:contain;background:var(--card);color:var(--tx);border:1px solid var(--gold);border-radius:24px;padding:14px;box-shadow:0 14px 44px rgba(0,0,0,.28);z-index:39;opacity:0;pointer-events:none;transform:translate(12px,-50%);transition:opacity .18s ease,transform .18s ease}
 .mushaf-panel.open{opacity:1;pointer-events:auto;transform:translate(0,-50%)}
 .mushaf-panel .row{gap:8px;align-items:center}
-.mushaf-panel .selected-verse-text{font:24px/2 AmiriQuran,H,serif;text-align:center;padding:12px 8px;margin:10px 0;background:var(--bg);border-radius:16px;color:var(--head)}
+.mushaf-panel .selected-verse-text{font:24px/2 Q,H,serif;text-align:center;padding:12px 8px;margin:10px 0;background:var(--bg);border-radius:16px;color:var(--head)}
 .mushaf-action-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .mushaf-action-list .action-tile{min-height:74px;border:1px solid var(--line);background:var(--chip);color:var(--tx);border-radius:16px;text-align:center;padding:10px 6px;display:flex;flex-direction:column;justify-content:center;gap:3px}
 .mushaf-action-list .action-tile b{font-size:13px}
 .mushaf-action-list .action-tile small{font-size:10px;color:var(--mu)}
 .mushaf-search-results{display:flex;flex-direction:column;gap:7px}
 .mushaf-result{width:100%;text-align:start;display:flex;flex-direction:column;gap:5px;padding:10px 12px;border:1px solid var(--line);border-radius:15px;background:var(--bg);color:var(--tx)}
-.mushaf-result span{font:19px/1.9 AmiriQuran,H,serif;text-align:right;color:var(--head)}
+.mushaf-result span{font:19px/1.9 Q,H,serif;text-align:right;color:var(--head)}
 .mushaf-result small{color:var(--mu);font-size:11px}
 .pkrow-wrap{display:flex;align-items:stretch;gap:7px;border-bottom:1px solid var(--line);padding:6px 0}
 .pkrow.pkchoose{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;text-align:start;border:0;background:transparent;color:var(--tx);padding:8px 4px}
@@ -505,3 +504,15 @@ body.authgate #app>.card.grow,body.authgate #app>.note,body.authgate #loggedPane
 .ayah-end:after{inset:-1px;border-radius:38%;transform:rotate(45deg);opacity:.65}
 .ayah-end span{display:block;padding:0 .12em;font-size:.9em}
 :root[data-theme=dark] .ayah-end{color:#F7F0DE}
+
+/* بطاقة دعاء مصمم وِرد — مستقلة عن تذكيرات الأذكار */
+.home-dua-banner{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid #D9C58F;border-radius:17px;background:linear-gradient(110deg,#FFFDF6,#F3E9D1);color:#17392F;box-shadow:0 4px 13px rgba(18,60,50,.06)}
+.home-dua-icon{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;background:#E4EFE4;color:#176344}
+.home-dua-icon svg{width:18px;height:18px}
+.home-dua-copy{flex:1;min-width:0;font:600 12px/1.9 H,serif}
+.home-dua-button{flex:0 0 auto;border:1px solid #1D6B50;border-radius:11px;padding:8px 11px;background:#1D5B43;color:#fff;font:600 11px M,sans-serif;cursor:pointer}
+.home-dua-button:disabled{opacity:.7;cursor:default}
+.home-dua-button.is-done{background:#E4EFE4;color:#176344;border-color:#B9D0BD}
+:root[data-theme=dark] .home-dua-banner{background:linear-gradient(110deg,#1B2D25,#26382D);color:#F3EBDD;border-color:#78683F}
+:root[data-theme=dark] .home-dua-icon{background:#30483A;color:#D9C58F}
+@media(max-width:390px){.home-dua-banner{gap:7px;padding:9px}.home-dua-copy{font-size:11px}.home-dua-button{padding:7px 8px;font-size:10px}}
