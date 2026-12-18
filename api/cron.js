@@ -70,6 +70,19 @@ module.exports = async (req, res) => {
           }
         }
 
+        if (device.morning_adhkar_enabled !== false && device.morning_adhkar_time === local.time && device.last_morning_adhkar_date !== local.date) {
+          await notify(device.subscription, 'حان وقت أذكار الصباح', 'ابدأ يومك بذكر الله. افتح ورد لقراءة أذكار الصباح.', `adhkar-morning-${local.date}`);
+          await admin.from('wird_devices').update({ last_morning_adhkar_date: local.date }).eq('device_id', device.device_id);
+          device.last_morning_adhkar_date = local.date;
+          sent++;
+        }
+        if (device.evening_adhkar_enabled !== false && device.evening_adhkar_time === local.time && device.last_evening_adhkar_date !== local.date) {
+          await notify(device.subscription, 'حان وقت أذكار المساء', 'اختم يومك بذكر الله. افتح ورد لقراءة أذكار المساء.', `adhkar-evening-${local.date}`);
+          await admin.from('wird_devices').update({ last_evening_adhkar_date: local.date }).eq('device_id', device.device_id);
+          device.last_evening_adhkar_date = local.date;
+          sent++;
+        }
+
         const complete = device.completed_on === local.date;
         if (device.reminder_enabled && !complete && device.reminder_time === local.time && device.last_reminder_date !== local.date) {
           await notify(device.subscription, 'تذكير ورد اليوم', 'حان وقت وردك اليومي. افتح ورد وأكمل قراءتك.', `wird-${local.date}`);

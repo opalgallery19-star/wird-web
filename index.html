@@ -58,7 +58,7 @@ async function syncDevice(){
   const id=deviceIdentity(),log=LS.get('log',{})[today()]||{p:[]},goal=LS.get('goal',2),complete=(log.p||[]).length>=goal?today():null;
   const sub=await currentPushSubscription();
   const coords=LS.get('wirdCoords',null);
-  const body={...id,subscription:sub?sub.toJSON():null,coordinates:coords,city:LS.get('prayerCity',''),country:LS.get('prayerCountry','Egypt'),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'Africa/Cairo',method:LS.get('prayerMethod',5),school:LS.get('prayerSchool',0),reminderTime:LS.get('reminderTime','20:00'),reminderEnabled:LS.get('reminderEnabled',true),goal,completedOn:complete};
+  const body={...id,subscription:sub?sub.toJSON():null,coordinates:coords,city:LS.get('prayerCity',''),country:LS.get('prayerCountry','Egypt'),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'Africa/Cairo',method:LS.get('prayerMethod',5),school:LS.get('prayerSchool',0),reminderTime:LS.get('reminderTime','20:00'),reminderEnabled:LS.get('reminderEnabled',true),morningAdhkarEnabled:LS.get('morningAdhkarEnabled',true),morningAdhkarTime:LS.get('morningAdhkarTime','07:00'),eveningAdhkarEnabled:LS.get('eveningAdhkarEnabled',true),eveningAdhkarTime:LS.get('eveningAdhkarTime','17:00'),goal,completedOn:complete};
   const token=await authToken();
   const r=await fetch('/api/device',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)});
   if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||'تعذّر مزامنة الجهاز')}
@@ -94,7 +94,9 @@ const num=v=>+String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))
 const tabs=[['more',ic('menu'),'المزيد'],['library',ic('library'),'المكتبة'],['home',ic('home'),'الرئيسية'],['notifications',ic('bell'),'التنبيهات']];const NAVOF={quran:'library',adhkar:'more',prayer:'notifications',library:'library',audio:'more',tasbeeh:'more',qibla:'more',settings:'more',stats:'more',search:'more',plan:'more',hadith:'more',sources:'more',downloads:'more',bookmarks:'more',notifications:'notifications',profile:'more',groups:'more',ramadan:'more',tajweed:'more',tafsirlib:'more'};
 $('#nav').innerHTML=tabs.map(t=>`<button data-t="${t[0]}"><i>${t[1]}</i>${t[2]}</button>`).join('');
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
-function go(t){tab=t;view=null;if(t!=='quran')selectedMushafAyah=null;document.body.classList.remove('qfocus');app.onclick=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');document.body.classList.toggle('night',t==='tasbeeh'||t==='audio');document.querySelectorAll('.mtools,.mrail,.mushaf-panel').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}$('#sheet').style.display='none';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===(NAVOF[t]||t)));R_[t]();app.scrollTop=0}
+function go(t,opts={}){if(!opts.fromPop){try{const state={wird:true,tab:t};if(opts.replace)history.replaceState(state,'',location.pathname+location.search+location.hash);else history.pushState(state,'',location.pathname+location.search+location.hash)}catch{}}tab=t;LS.set('wirdLastTab',t);view=null;if(t!=='quran')selectedMushafAyah=null;document.body.classList.remove('qfocus');app.onclick=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');document.body.classList.toggle('night',t==='tasbeeh'||t==='audio');document.querySelectorAll('.mtools,.mrail,.mushaf-panel').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}$('#sheet').style.display='none';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===(NAVOF[t]||t)));R_[t]();app.scrollTop=0;LS.set('wirdScroll',0)}
+addEventListener('popstate',()=>{go('home',{replace:true,fromPop:true})});
+addEventListener('pagehide',()=>{try{LS.set('wirdScroll',app.scrollTop)}catch{}});
 const sname=s=>s.name.replace(/^سُورَةُ\s*/,'');
 
 /* ---------- المصحف ---------- */
@@ -109,6 +111,7 @@ const ps=document.createElement('style');document.head.appendChild(ps);const pr=
 function loadFont(p){if(p>604)return Promise.resolve(false);return fl[p]||(fl[p]=new FontFace('QP'+p,`url(${FU}${p}.ttf)`).load().then(f=>{document.fonts.add(f);return true}).catch(()=>{delete fl[p];return false}))}
 const sst=(L,i)=>{const k=L[i][0][1].split(':');return k[1]==='1'&&k[0]!=='1'&&(!i||L[i-1].at(-1)[1].split(':')[0]!==k[0])?+k[0]:0};
 const hdr=s=>`<div class="sh">${Q.surahs[s-1].name}</div>`+(s!==9?`<div class="bsm">${Q.basmala}</div>`:'');
+const renderMushafWord=w=>{const text=String(w[0]??'');if(/^[٠-٩۰-۹0-9]+$/.test(text))return `<span class="ayah-end" data-k="${w[1]}" aria-label="نهاية الآية ${text}"><span>${text}</span></span>`;return `<span data-k="${w[1]}">${text}</span>`};
 const col=(t,r,P)=>{let o='',c=0;(r||[]).slice().sort((a,b)=>a[0]-b[0]).forEach(([s,e,k])=>{const ci=TC[k];if(ci==null||s<c)return;o+=t.slice(c,s)+`<i style="color:${P[ci]}">${t.slice(s,e)}</i>`;c=e});return o+t.slice(c)};
 function quran(){if(view==='idx')return qidx();mushaf(view||LS.get('mp',1))}
 function qidx(){
@@ -194,10 +197,10 @@ async function mushaf(p){
   const body=(ok?QP[p]:null);
   let html='';
   if(body){
-    html=body.map((l,i)=>`<div class="mline${p<3?' c':''}" data-l="${i}">${l.map(w=>`<span data-k="${w[1]}">${w[0]}</span>`).join('')}</div>`).join('');
+    html=body.map((l,i)=>`<div class="mline${p<3?' c':''}" data-l="${i}">${l.map(renderMushafWord).join('')}</div>`).join('');
   }else{
     const L=FB[p],T=(TW&&TW[p])||{},P=dk?TN:TJ;
-    html=L.map((l,i)=>`<div class="mline fb" data-l="${i}" style="justify-content:center">`+l.map(w=>`<span data-k="${w[1]}">${w[0]}</span>`).join(' ')+`</div>`).join('');
+    html=L.map((l,i)=>`<div class="mline fb" data-l="${i}" style="justify-content:center">`+l.map(renderMushafWord).join(' ')+`</div>`).join('');
   }
   sheet.innerHTML=`<div class="mblock" id="mblock"><div class="mband" id="mband">سورة ${sname(Q.surahs[surah-1])}</div>`
     +`<div class="mpage ${ok?'qcf-page':'text-page'}" id="mpage" data-page="${p}" style="font-family:${ok?'QP'+p:'Q'},serif">${html}</div>`
@@ -668,7 +671,7 @@ function home(){
       ${[['quran','book','المصحف'],['tasbeeh','tsb','التسبيح'],['adhkar','adhkar','الأذكار'],['plan','target','خطة الورد']].map(x=>`<button class="home-feature" data-g="${x[0]}"><i>${ic(x[1])}</i><b>${x[2]}</b></button>`).join('')}
     </div></section>
     <section class="home-feature-section"><div class="home-section-heading"><span></span><b>اكتشف المزيد</b><span></span></div><div class="home-feature-grid home-more-grid">
-      ${[['library','library','المكتبة'],['audio','audio','الاستماع'],['qibla','qibla','القبلة'],['stats','stats','إحصائياتي'],['search','search','البحث'],['notifications','bell','التنبيهات']].map(x=>`<button class="home-feature" data-g="${x[0]}"><i>${ic(x[1])}</i><b>${x[2]}</b></button>`).join('')}
+      ${[['library','library','المكتبة'],['audio','audio','الاستماع'],['qibla','qibla','القبلة'],['stats','stats','إحصائياتي'],['search','search','البحث'],['notifications','bell','التنبيهات'],['groups','trophy','المسابقات والتحديات']].map(x=>`<button class="home-feature" data-g="${x[0]}"><i>${ic(x[1])}</i><b>${x[2]}</b></button>`).join('')}
     </div></section>
     <section class="home-daily-progress" data-g="${left?'quran':'stats'}"><div><b>ورد اليوم</b><small>${ar(n)} من ${ar(g)} صفحات · ${left===0?'أتممت وردك اليوم، تقبّل الله':`متبقي ${ar(left)} صفحة`}</small></div><div class="home-progress-ring" style="--p:${Math.round(n/g*100)}%"><b>${ar(Math.round(n/g*100))}٪</b></div></section>
     <div class="home-dua-note">اللهم اجعل القرآن ربيع قلوبنا ونور صدورنا.</div>
@@ -759,12 +762,35 @@ function tafsirlib(){app.innerHTML=`${pageTitle('التفسير','المحتوى
 function tajweed(){app.innerHTML=`${pageTitle('دليل التجويد','تعلم القراءة')}
  <div class="note">التشكيل وعلامات الضبط جزء من الرسم القرآني ويجب عرضها بخط يدعم Unicode القرآني. بعض العلامات الصغيرة مثل ۭ ليست حرف ميم زائدًا يُنطق، بل علامة ضبط في النص العثماني؛ لا نحذفها من النص المصدر. بيانات ألوان التجويد الحالية تحتاج مطابقة علمية قبل اعتمادها كمرجع نهائي.</div>
  <div class="action-grid grow">${[[0,'المدود','أحكام المد ومقاديره'],[6,'الغنة','مواضع الغنة'],[2,'الإخفاء','الإخفاء وأمثلته'],[4,'القلقلة','حروف القلقلة'],[3,'الإدغام','أنواع الإدغام'],[null,'تطبيق عملي','الانتقال إلى المصحف']].map((x,i)=>`<div class="action-tile"><span class="ico">${x[0]===null?ic('book'):`<i class="dot" style="background:${TJ[x[0]]}"></i>`}</span><b>${x[1]}</b><small>${x[2]}</small></div>`).join('')}</div><button class="btn wide" id="tajgo">تطبيق على صفحات المصحف</button>`;$('#tajgo').onclick=()=>go('quran')}
-function plan(){const goal=LS.get('goal',2),days=LS.get('planDays',30),pages=604,per=Math.ceil(pages/days),done=Object.values(LS.get('log',{})).reduce((n,x)=>n+(x.p||[]).length,0);const durationLabel=n=>n%30===0?`ختمة في ${ar(n/30)} ${n===30?'شهر':'أشهر'} بإذن الله`:`ختمة في ${ar(n)} يوم إن شاء الله`;app.innerHTML=`${pageTitle('خطة ختم القرآن','خطتك الشخصية')}
- <div class="card"><div class="row"><b>هدفك اليومي</b><b id="pggoalLabel">${ar(goal)} صفحة</b></div><input id="pggoal" type="range" min="1" max="30" value="${goal}"><div class="mu">عدّل عدد الصفحات بما يناسب وقتك.</div></div>
+function plan(){
+ const kind=LS.get('planKind','read'),goal=LS.get('goal',2),days=LS.get('planDays',30),hgoal=LS.get('hifzGoal',3),hdays=LS.get('hifzDays',180),pages=604,verses=6236;
+ const done=Object.values(LS.get('log',{})).reduce((n,x)=>n+(x.p||[]).length,0),hifzDone=LS.get('hifzDone',0),dailyHifz=LS.get('hifzDailyLog',{})[today()]||0;
+ const durationLabel=n=>n%30===0?`ختمة في ${ar(n/30)} ${n===30?'شهر':'أشهر'} بإذن الله`:`ختمة في ${ar(n)} يوم إن شاء الله`;
+ const per=Math.ceil(pages/days),hper=Math.ceil(verses/hdays);
+ app.innerHTML=`${pageTitle('خطة الورد','اختر خطة القراءة أو الحفظ')}
+ <div style="display:flex;gap:8px;margin-bottom:14px"><button class="btn ${kind==='read'?'':'l'}" id="readPlan" style="flex:1">قراءة صفحات</button><button class="btn ${kind==='hifz'?'':'l'}" id="hifzPlan" style="flex:1">حفظ آيات</button></div>
+ ${kind==='read'?`
+ <div class="card"><div class="row"><b>هدف القراءة اليومي</b><b id="pggoalLabel">${ar(goal)} صفحة</b></div><input id="pggoal" type="range" min="1" max="604" value="${goal}"><div class="mu">حدد عدد صفحات القراءة التي تناسب وقتك كل يوم.</div></div>
  <div class="grid2"><div class="card"><div class="mu">إجمالي الصفحات المسجلة</div><b style="font-size:25px">${ar(done)}</b></div><div class="card"><div class="mu">الصفحات يوميًا للختم</div><b style="font-size:25px">${ar(per)}</b></div></div>
- <div class="card grow"><b>اختر مدة الختم</b><select id="pdays">${[7,15,30,60,90,120,150,180,210,240,270,300,330,360].map(n=>`<option value="${n}" ${n===days?'selected':''}>${durationLabel(n)}</option>`).join('')}</select><div class="plan-promise" id="planPromise">${durationLabel(days)}</div><div class="progress-line"><i style="width:${Math.min(100,done/604*100)}%"></i></div><div class="mu" style="margin-top:7px">${ar(Math.round(done/604*100))}٪ من ٦٠٤ صفحة بحسب سجل القراءة.</div><button class="btn" id="saveplan" style="width:100%;margin-top:12px">حفظ الخطة</button></div>
- <div class="note">الخطة أداة تنظيم شخصية تساعدك على الاستمرار، ويمكنك تعديلها في أي وقت.</div>`;
- $('#pggoal').oninput=e=>{$('#pggoalLabel').textContent=ar(e.target.value)+' صفحة'};$('#pdays').onchange=e=>{$('#planPromise').textContent=durationLabel(+e.target.value)};$('#saveplan').onclick=()=>{LS.set('goal',+$('#pggoal').value);LS.set('planDays',+$('#pdays').value);syncDevice().catch(()=>{});alert('تم حفظ خطتك بإذن الله');plan()};}
+ <div class="card grow"><b>مدة ختم القرآن قراءةً</b><select id="pdays">${[7,15,30,60,90,120,150,180,210,240,270,300,330,360].map(n=>`<option value="${n}" ${n===days?'selected':''}>${durationLabel(n)}</option>`).join('')}</select><div class="plan-promise" id="planPromise">${durationLabel(days)}</div><div class="progress-line"><i style="width:${Math.min(100,done/604*100)}%"></i></div><div class="mu" style="margin-top:7px">${ar(Math.round(done/604*100))}٪ من ٦٠٤ صفحة بحسب سجل القراءة.</div><button class="btn" id="saveplan" style="width:100%;margin-top:12px">حفظ خطة القراءة</button></div>
+ `:`
+ <div class="card"><div class="row"><b>هدف الحفظ اليومي</b><b id="hgoalLabel">${ar(hgoal)} آيات</b></div><input id="hgoal" type="range" min="1" max="6236" value="${hgoal}"><div class="mu">الحفظ بالآيات، ويمكنك تعديل العدد في أي وقت.</div></div>
+ <div class="grid2"><div class="card"><div class="mu">إجمالي الآيات التي سجلت حفظها</div><b style="font-size:25px">${ar(hifzDone)}</b></div><div class="card"><div class="mu">المطلوب يوميًا للختم حفظًا</div><b style="font-size:25px">${ar(hper)} آية</b></div></div>
+ <div class="card grow"><b>مدة ختم القرآن حفظًا</b><select id="hdays">${[30,60,90,120,150,180,210,240,270,300,330,360,540,720].map(n=>`<option value="${n}" ${n===hdays?'selected':''}>حفظ القرآن في ${n%30===0?ar(n/30)+' أشهر':ar(n)+' يوم'} بإذن الله</option>`).join('')}</select><div class="plan-promise">${ar(hper)} آية يوميًا بإذن الله</div><div class="progress-line"><i style="width:${Math.min(100,hifzDone/6236*100)}%"></i></div><div class="mu" style="margin-top:7px">${ar(Math.round(hifzDone/6236*100))}٪ من ٦٢٣٦ آية بحسب تسجيلك.</div><div class="mu" style="margin-top:10px">إنجاز اليوم: ${ar(dailyHifz)} من ${ar(hgoal)} آيات</div><button class="btn l wide" id="hifzDoneBtn" style="margin-top:10px">تسجيل إنجاز الحفظ اليوم</button><button class="btn wide" id="saveHifz" style="margin-top:8px">حفظ خطة الحفظ</button></div>
+ <div class="note">تسجيل الحفظ ذاتي للتشجيع والتنظيم، ولا يعني أن التطبيق تحقّق من إتقان الحفظ.</div>
+ `}
+ <div class="note">الخطة أداة تنظيم شخصية، ويمكنك تعديلها في أي وقت. جعل الله وردك مباركًا.</div>`;
+ $('#readPlan').onclick=()=>{LS.set('planKind','read');plan()};$('#hifzPlan').onclick=()=>{LS.set('planKind','hifz');plan()};
+ if(kind==='read'){
+  $('#pggoal').oninput=e=>{$('#pggoalLabel').textContent=ar(e.target.value)+' صفحة'};
+  $('#pdays').onchange=e=>{const next=Math.ceil(604/+e.target.value);$('#pggoal').value=next;$('#pggoalLabel').textContent=ar(next)+' صفحة';$('#planPromise').textContent=durationLabel(+e.target.value)};
+  $('#saveplan').onclick=()=>{LS.set('goal',+$('#pggoal').value);LS.set('planDays',+$('#pdays').value);LS.set('planKind','read');syncDevice().catch(()=>{});wirdToast('تم حفظ خطة القراءة بإذن الله.');plan()};
+ }else{
+  $('#hgoal').oninput=e=>{$('#hgoalLabel').textContent=ar(e.target.value)+' آيات'};$('#hdays').onchange=e=>{const next=Math.ceil(6236/+e.target.value);$('#hgoal').value=next;$('#hgoalLabel').textContent=ar(next)+' آيات'};
+  $('#saveHifz').onclick=()=>{LS.set('hifzGoal',+$('#hgoal').value);LS.set('hifzDays',+$('#hdays').value);LS.set('planKind','hifz');wirdToast('تم حفظ خطة الحفظ بإذن الله.');plan()};
+  $('#hifzDoneBtn').onclick=()=>{const logs=LS.get('hifzDailyLog',{}),already=logs[today()]||0,n=Math.min(+$('#hgoal').value,Math.max(0,+$('#hgoal').value-already));if(!n){wirdToast('أتممت هدف الحفظ اليوم، تقبّل الله منك.');return}logs[today()]=already+n;LS.set('hifzDailyLog',logs);LS.set('hifzDone',hifzDone+n);wirdToast(`تم تسجيل حفظ ${ar(n)} آيات. تقبّل الله.`);plan()};
+ }
+}
 function ramadan(){app.innerHTML=`${pageTitle('رمضان والحج والعمرة','مواسم وعبادات')}
  <div class="card grow"><div class="mu">${ic('moon')}</div><h3>خطة رمضان</h3><p>أنشئ جدولًا للقراءة والأذكار والعبادات، وحدد أهدافك اليومية بنفسك.</p><button class="btn" style="margin-top:10px" id="ramplan">إنشاء خطة قراءة</button></div>
  <div class="card grow"><div class="mu">${ic('mosque')}</div><h3>دليل الحج والعمرة</h3><p>هيكل إرشادي للمناسك مع ضرورة إرفاق المصادر الشرعية المعتمدة ومراجعتها قبل النشر.</p><a href="https://www.haj.gov.sa/" target="_blank" rel="noopener">وزارة الحج والعمرة</a></div>
@@ -777,12 +803,15 @@ function downloads(){app.innerHTML=`${pageTitle('التنزيلات','إدارة
 const PERM={granted:'مسموح',denied:'مرفوض',default:'لم يُحدد بعد'};
 function notifications(){
  const enabled=LS.get('reminderEnabled',true),time=LS.get('reminderTime','20:00'),coords=LS.get('wirdCoords',null);
- app.innerHTML=`${pageTitle('التذكيرات','تنبيهات الصلاة ووردك اليومي')}
- <div class="card grow"><b>إشعارات الصلاة</b><p class="mu">ستصلك إشعارات عند دخول وقت كل صلاة حسب الموقع المحفوظ، حتى عند إغلاق الموقع، متى كان المتصفح والجهاز يدعمان Web Push.</p><div class="row"><span>تفعيل إشعارات الجهاز</span><button class="btn" id="notif">${'Notification'in window&&Notification.permission==='granted'?'تحديث الاشتراك':'تفعيل الإشعارات'}</button></div><div class="mu" id="nstatus" style="margin-top:8px">حالة الإذن: ${'Notification' in window?PERM[Notification.permission]:'غير مدعوم'}${coords?' · الموقع محفوظ':' · لم يتم تحديد موقع بعد'}</div></div>
- <div class="card"><b>تذكير الورد اليومي</b><label class="row" style="margin:10px 0"><span>تفعيل التذكير اليومي</span><input id="remEnabled" type="checkbox" ${enabled?'checked':''} style="width:22px"></label><label>موعد التذكير</label><input id="remTime" type="time" value="${esc(time)}"><button class="btn wide" id="saveRem">حفظ إعدادات التذكير</button><div class="mu" style="margin-top:8px">لن يصلك تذكير اليوم إذا أتممت عدد صفحات الورد الذي حددته.</div></div>
- <div class="note">على iPhone وiPad يلزم تثبيت ورد على الشاشة الرئيسية والسماح بالإشعارات من التطبيق المثبّت. لا تعمل الإشعارات الخلفية على كل إصدارات المتصفحات القديمة.</div>`;
- $('#notif').onclick=async()=>{const b=$('#notif');b.disabled=true;try{await enablePush();LS.set('wirdPushDone',true);refreshWelcomeChecks();$('#nstatus').textContent='تم تفعيل إشعارات الجهاز بنجاح.';b.textContent='الإشعارات مفعّلة'}catch(e){$('#nstatus').textContent=e.message;alert(e.message)}finally{b.disabled=false}};
- $('#saveRem').onclick=async()=>{LS.set('reminderEnabled',$('#remEnabled').checked);LS.set('reminderTime',$('#remTime').value||'20:00');try{await syncDevice();alert('تم حفظ موعد تذكير الورد.')}catch(e){alert('حُفظ الإعداد على الجهاز، لكن تعذرت مزامنته: '+e.message)}};
+ const me=LS.get('morningAdhkarEnabled',true),mt=LS.get('morningAdhkarTime','07:00'),ee=LS.get('eveningAdhkarEnabled',true),et=LS.get('eveningAdhkarTime','17:00');
+ app.innerHTML=`${pageTitle('التذكيرات','اختر ما يناسب يومك')}
+ <div class="card grow"><b>إشعارات الجهاز</b><p class="mu">فعّل الإشعارات لتصلك التذكيرات حتى عندما يكون ورد مغلقًا، إذا كان جهازك يدعم Web Push.</p><div class="row"><span>تفعيل إشعارات الجهاز</span><button class="btn" id="notif">${'Notification'in window&&Notification.permission==='granted'?'تحديث الاشتراك':'تفعيل الإشعارات'}</button></div><div class="mu" id="nstatus" style="margin-top:8px">حالة الإذن: ${'Notification' in window?PERM[Notification.permission]:'غير مدعوم'}${coords?' · الموقع محفوظ':' · لم يتم تحديد موقع بعد'}</div></div>
+ <div class="card"><b>أذكار الصباح</b><label class="row" style="margin:10px 0"><span>تذكيري بأذكار الصباح</span><input id="morningEnabled" type="checkbox" ${me?'checked':''} style="width:22px"></label><label>موعد التذكير</label><input id="morningTime" type="time" value="${esc(mt)}"></div>
+ <div class="card"><b>أذكار المساء</b><label class="row" style="margin:10px 0"><span>تذكيري بأذكار المساء</span><input id="eveningEnabled" type="checkbox" ${ee?'checked':''} style="width:22px"></label><label>موعد التذكير</label><input id="eveningTime" type="time" value="${esc(et)}"></div>
+ <div class="card"><b>تذكير الورد اليومي</b><label class="row" style="margin:10px 0"><span>تفعيل التذكير اليومي</span><input id="remEnabled" type="checkbox" ${enabled?'checked':''} style="width:22px"></label><label>موعد التذكير</label><input id="remTime" type="time" value="${esc(time)}"><button class="btn wide" id="saveRem" style="margin-top:12px">حفظ جميع التذكيرات</button><div class="mu" style="margin-top:8px">تذكير الورد يتوقف تلقائيًا عند إتمام هدف القراءة اليومي.</div></div>
+ <div class="note">تحتاج الإشعارات إلى إذن منك واتصال أولي لإعداد Web Push. قد يتأثر وقت وصولها بقيود المتصفح ونظام التشغيل.</div>`;
+ $('#notif').onclick=async()=>{const b=$('#notif');b.disabled=true;try{await enablePush();LS.set('wirdPushDone',true);refreshWelcomeChecks();$('#nstatus').textContent='تم تفعيل إشعارات الجهاز بنجاح.';b.textContent='الإشعارات مفعّلة'}catch(e){$('#nstatus').textContent=e.message;wirdToast(e.message,'err')}finally{b.disabled=false}};
+ $('#saveRem').onclick=async()=>{LS.set('reminderEnabled',$('#remEnabled').checked);LS.set('reminderTime',$('#remTime').value||'20:00');LS.set('morningAdhkarEnabled',$('#morningEnabled').checked);LS.set('morningAdhkarTime',$('#morningTime').value||'07:00');LS.set('eveningAdhkarEnabled',$('#eveningEnabled').checked);LS.set('eveningAdhkarTime',$('#eveningTime').value||'17:00');try{await syncDevice();wirdToast('تم حفظ مواعيد الأذكار والورد بإذن الله.')}catch(e){wirdToast('حُفظت الإعدادات على الجهاز، لكن تعذرت مزامنتها: '+e.message,'err')}};
 }
 function profile(){
  const name=LS.get('profileName',''),goal=LS.get('goal',2);
@@ -1093,6 +1122,7 @@ function wirdToast(msg,type){
   const t=document.createElement('div');t.className='wtoast'+(type==='err'?' err':'');t.setAttribute('role','status');t.textContent=msg;
   document.body.appendChild(t);setTimeout(()=>t.remove(),type==='err'?4200:2600);
 }
+window.alert=(message)=>wirdToast(String(message));
 function closeLogin(){document.getElementById('loginGate')?.remove()}
 function showLogin(){
   closeLogin();
@@ -1152,12 +1182,12 @@ const R_={home,quran,audio,adhkar,tasbeeh,qibla,prayer,stats,more,settings,group
     }catch(e){console.warn('Offline package setup unavailable:',e)}
   }
   await initRemote();
-  try{[Q,A,R]=await Promise.all([j('data/quran.json'),j('data/adhkar.json'),j('data/reciters.json')]);R=R.rows.filter(r=>r.surahs===114);
+  try{[Q,A,R,FB,TW]=await Promise.all([j('data/quran.json'),j('data/adhkar.json'),j('data/reciters.json'),j('data/mushaf_pages.json'),j('data/tajweed_words.json').catch(()=>({}))]);R=R.rows.filter(r=>r.surahs===114);
     const f=R.findIndex(r=>/العفاسي/.test(r.reciter));if(LS.get('rec',null)===null&&f>=0)LS.set('rec',f);
     if(/light/.test(location.hash))LS.set('th','light');
     if(/dark/.test(location.hash))LS.set('th','dark');
-    theme();let hasSession=true;try{if(SB){const {data:sd}=await SB.auth.getSession();hasSession=!!sd?.session}}catch{hasSession=true}
-    if(hasSession){const params=new URLSearchParams(location.search);go(params.has('join')||params.has('groups')?'groups':'home')}else enterGate();
+    theme();let hasSession=false;try{if(SB){const {data:sd}=await SB.auth.getSession();hasSession=!!sd?.session}else{const authKey=Object.keys(localStorage).find(k=>/^sb-.+-auth-token$/.test(k));if(authKey){const cached=JSON.parse(localStorage.getItem(authKey)||'{}');hasSession=!!cached.access_token&&(!cached.expires_at||cached.expires_at*1000>Date.now())}}}catch{hasSession=false}
+    if(hasSession){const params=new URLSearchParams(location.search),saved=LS.get('wirdLastTab','home');go(params.has('join')||params.has('groups')?'groups':(R_[saved]?saved:'home'),{replace:true});const savedScroll=LS.get('wirdScroll',0);requestAnimationFrame(()=>{app.scrollTop=savedScroll||0})}else enterGate();
     const mm=(location.hash||'').match(/p=(\d+)/);if(mm)setTimeout(()=>mushaf(+mm[1]),250)}
   catch{app.textContent='محتاج نت أول مرة لتحميل البيانات.'}
   addEventListener('hashchange',()=>{const m=(location.hash||'').match(/p=(\d+)/);if(m)mushaf(+m[1])});

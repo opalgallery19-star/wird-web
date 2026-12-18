@@ -498,3 +498,10 @@ body.authgate #app>.card.grow,body.authgate #app>.note,body.authgate #loggedPane
 
 
 #loginGate .ls .lg-stage{position:absolute;left:50%;top:50%;width:calc(390*var(--u));height:calc(844*var(--u));transform:translate(-50%,-50%)}
+
+/* علامات نهاية الآيات: رقم داخل إطار قرآني زخرفي بدل رقم عادي منفصل */
+.ayah-end{display:inline-grid;place-items:center;position:relative;vertical-align:middle;min-width:1.55em;height:1.55em;margin:0 .12em;color:var(--ink);font-family:Q,serif;font-size:.78em;line-height:1;isolation:isolate}
+.ayah-end:before,.ayah-end:after{content:"";position:absolute;inset:2px;border:1px solid currentColor;border-radius:50%;z-index:-1}
+.ayah-end:after{inset:-1px;border-radius:38%;transform:rotate(45deg);opacity:.65}
+.ayah-end span{display:block;padding:0 .12em;font-size:.9em}
+:root[data-theme=dark] .ayah-end{color:#F7F0DE}

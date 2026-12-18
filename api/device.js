@@ -45,6 +45,10 @@ module.exports = async (req, res) => {
       school: Number.isInteger(+body.school) ? +body.school : 0,
       reminder_time: /^([01]\d|2[0-3]):[0-5]\d$/.test(body.reminderTime) ? body.reminderTime : '20:00',
       reminder_enabled: body.reminderEnabled !== false,
+      morning_adhkar_enabled: body.morningAdhkarEnabled !== false,
+      morning_adhkar_time: /^([01]\d|2[0-3]):[0-5]\d$/.test(body.morningAdhkarTime) ? body.morningAdhkarTime : '07:00',
+      evening_adhkar_enabled: body.eveningAdhkarEnabled !== false,
+      evening_adhkar_time: /^([01]\d|2[0-3]):[0-5]\d$/.test(body.eveningAdhkarTime) ? body.eveningAdhkarTime : '17:00',
       goal: Math.max(1, Math.min(100, Number(body.goal) || 2)),
       completed_on: /^\d{4}-\d{2}-\d{2}$/.test(body.completedOn || '') ? body.completedOn : null,
       updated_at: new Date().toISOString()

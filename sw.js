@@ -1,12 +1,12 @@
-const VERSION='wird-offline-v24';
+const VERSION='wird-offline-v25';
 const KEEP=['wird-audio','wird-fonts','wird-ayah'];
 // البيانات الأساسية كاملة ومحلية: المصحف، الأذكار، البحث، التفسير، والخطوط.
 const SHELL=[
   './','index.html','styles.css','manifest.webmanifest','icon-192.png','icon-512.png','img/header_bg.jpg','img/splash.webp','img/login/arch-crown.png','img/login/wordmark.png','img/login/sprig.png','img/login/leaves-top-left.png','img/login/leaves-top-right.png','img/login/leaves-bottom-left.png','img/login/leaves-bottom-right.png','img/login/mosque.png','img/login/google-g.png',
-  'data/quran.json','data/adhkar.json','data/reciters.json','data/tafsir_map.json','data/rub_starts.json','data/mushaf_pages.json','data/tajweed_words.json',
+  'data/quran.json','data/adhkar.json','data/reciters.json','data/tafsir_map.json','data/rub_starts.json','data/mushaf_pages.json','data/qcf_pages.json','data/tajweed_words.json',
   'fonts/AmiriQuran-Regular.ttf','fonts/IBMPlexSansArabic-Regular.woff2','fonts/IBMPlexSansArabic-Bold.woff2',
   'fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2','fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2',
-  'fonts/amiri-arabic-400-normal.woff2','fonts/amiri-arabic-700-normal.woff2','fonts/Almarai-Regular.ttf','fonts/Almarai-Bold.ttf'
+  'fonts/amiri-arabic-400-normal.woff2','fonts/amiri-arabic-700-normal.woff2','fonts/Almarai-Regular.ttf','fonts/Almarai-Bold.ttf','icons/reciters/abdulbasit.jpg','icons/reciters/alafasy.jpg','icons/reciters/husary.jpg','icons/reciters/minshawi.jpg','icons/reciters/shatri.jpg'
 ];
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
