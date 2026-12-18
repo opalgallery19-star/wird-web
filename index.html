@@ -793,9 +793,10 @@ function notifications(){
  $('#saveRem').onclick=async()=>{LS.set('reminderEnabled',$('#remEnabled').checked);LS.set('reminderTime',$('#remTime').value||'20:00');try{await syncDevice();alert('تم حفظ موعد تذكير الورد.')}catch(e){alert('حُفظ الإعداد على الجهاز، لكن تعذرت مزامنته: '+e.message)}};
 }
 function profile(){
+ document.body.classList.toggle('auth-login-screen',!isAuthenticated);
  const name=LS.get('profileName',''),goal=LS.get('goal',2);
  app.innerHTML=`${pageTitle('ملفي الشخصي','حسابك وبياناتك في ورد')}
- <div class="auth-hero"><img src="img/ref/login-header.jpg" alt="ورد — مرحبًا بك"></div>
+ <div class="auth-hero"><img src="assets/design/canva-login-background.png" alt="تصميم ورد الأصلي"></div>
  <div class="card" id="accountCard">
   <div id="authForms">
    <div class="row" style="gap:8px;margin-bottom:14px"><button class="btn" id="loginMode" type="button">تسجيل الدخول</button><button class="btn l" id="signupMode" type="button">إنشاء حساب</button></div>

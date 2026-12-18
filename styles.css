@@ -455,3 +455,67 @@ nav button.on i{background:#176344;color:#fff;width:50px;height:50px;border-radi
 body.auth-locked #nav{display:none!important}
 body.auth-locked header,body.auth-locked #sheet{display:none}
 body.auth-locked #app{min-height:calc(100dvh - 24px)}
+
+
+/* ---------- Original Canva login artwork integration ---------- */
+body.auth-locked.auth-login-screen{
+  background:#f5edda;
+}
+body.auth-locked.auth-login-screen #app{
+  position:relative;
+  min-height:100dvh;
+  height:100dvh;
+  overflow-y:auto;
+  padding:0 16px calc(18px + env(safe-area-inset-bottom,0px));
+  gap:12px;
+  background:#f5edda url("assets/design/canva-login-background.png") center center / cover no-repeat;
+}
+body.auth-locked.auth-login-screen .auth-hero{display:none}
+body.auth-locked.auth-login-screen #accountCard{
+  margin-top:auto;
+  margin-bottom:10px;
+  width:min(100%,460px);
+  align-self:center;
+  background:rgba(255,250,235,.94);
+  border:1px solid rgba(181,139,54,.7);
+  box-shadow:0 12px 34px rgba(18,60,50,.2);
+  backdrop-filter:blur(8px);
+}
+body.auth-locked.auth-login-screen #accountCard #authForms{
+  padding-top:2px;
+}
+body.auth-locked.auth-login-screen #accountCard label{
+  color:#173f31;
+  font-weight:700;
+}
+body.auth-locked.auth-login-screen #accountCard input{
+  background:rgba(255,255,255,.9);
+  border-color:#c9b47e;
+}
+body.auth-locked.auth-login-screen #accountCard .btn{
+  background:#174b38;
+  border-color:#b58b36;
+  color:#fff;
+}
+body.auth-locked.auth-login-screen #accountCard .btn.l{
+  background:transparent;
+  color:#174b38;
+  border-color:#b58b36;
+}
+body.auth-locked.auth-login-screen #app>.card.grow,
+body.auth-locked.auth-login-screen #app>.note{display:none}
+@media(min-width:700px){
+  body.auth-locked.auth-login-screen #app{
+    background-size:auto 100%;
+    background-position:center;
+  }
+  body.auth-locked.auth-login-screen #accountCard{
+    margin-top:auto;
+    margin-bottom:clamp(18px,4vh,44px);
+  }
+}
+@media(max-height:700px){
+  body.auth-locked.auth-login-screen #accountCard{margin-top:36vh}
+}
+
+body.auth-locked.auth-login-screen #app>.hd{display:none}
