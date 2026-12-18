@@ -437,21 +437,21 @@ body.authgate #app>.card.grow,body.authgate #app>.note,body.authgate #loggedPane
 
 /* ===== شاشة تسجيل الدخول (ورد) ===== */
 /* كل المقاسات نسبية لعرض 390: --u = عرض الشاشة ÷ 390 */
-#loginGate .ls{--u:calc(min(100vw,430px)/390);position:relative;width:100%;max-width:430px;margin:0 auto;min-height:100vh;min-height:100dvh;overflow:hidden;
+#loginGate .ls{--w:calc(min(100vw,430px)/390);--u:min(var(--w),calc(100dvh/844));position:relative;width:100%;max-width:430px;margin:0 auto;min-height:100vh;min-height:100dvh;overflow:hidden;
   background:linear-gradient(180deg,#FDF4DC 0%,#FBF0D3 38%,#F8EACB 72%,#F5E4C1 100%)}
 #loginGate .ls img{display:block;position:absolute;pointer-events:none;user-select:none}
 #loginGate .ls .lg-abs{position:absolute}
 
 /* الخلفية */
-#loginGate .ls .lg-mosque{left:0;width:100%;bottom:calc(-25*var(--u));opacity:.36}
-#loginGate .ls .lg-rail{top:calc(166*var(--u));bottom:0;width:calc(2*var(--u));background:#E8C588}
-#loginGate .ls .lg-rail.lg-r{left:calc(12*var(--u))}
-#loginGate .ls .lg-rail.lg-l{left:calc(378*var(--u) - 2*var(--u))}
+#loginGate .ls .lg-mosque{left:0;width:100%;bottom:calc(-25*var(--w));opacity:.36}
+#loginGate .ls .lg-rail{top:calc(166*var(--w));bottom:0;width:calc(2*var(--w));background:#E8C588}
+#loginGate .ls .lg-rail.lg-r{left:calc(12*var(--w))}
+#loginGate .ls .lg-rail.lg-l{left:calc(378*var(--w) - 2*var(--w))}
 #loginGate .ls .lg-arch{top:0;left:0;width:100%;height:auto}
-#loginGate .ls .lg-lf-tl{top:calc(-10*var(--u));left:calc(-19*var(--u));width:calc(206*var(--u))}
-#loginGate .ls .lg-lf-tr{top:calc(-8*var(--u));right:calc(-8*var(--u));width:calc(176.5*var(--u))}
-#loginGate .ls .lg-lf-bl{left:calc(-148*var(--u));bottom:calc(-90*var(--u));width:calc(176.5*var(--u))}
-#loginGate .ls .lg-lf-br{right:calc(-139*var(--u));bottom:calc(-5*var(--u));width:calc(167*var(--u))}
+#loginGate .ls .lg-lf-tl{top:calc(-10*var(--w));left:calc(-19*var(--w));width:calc(206*var(--w))}
+#loginGate .ls .lg-lf-tr{top:calc(-8*var(--w));right:calc(-8*var(--w));width:calc(176.5*var(--w))}
+#loginGate .ls .lg-lf-bl{left:calc(-148*var(--w));bottom:calc(-90*var(--w));width:calc(176.5*var(--w))}
+#loginGate .ls .lg-lf-br{right:calc(-139*var(--w));bottom:calc(-5*var(--w));width:calc(167*var(--w))}
 
 /* الشعار والعناوين */
 #loginGate .ls .lg-sprig{top:calc(184*var(--u));left:50%;transform:translateX(-50%);width:calc(130*var(--u))}
@@ -496,3 +496,5 @@ body.authgate #app>.card.grow,body.authgate #app>.note,body.authgate #loggedPane
 .wtoast.err{background:#7A1F1F;border-color:#E8B4B4;color:#FFECEC}
 @keyframes wt{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
 
+
+#loginGate .ls .lg-stage{position:absolute;left:50%;top:50%;width:calc(390*var(--u));height:calc(844*var(--u));transform:translate(-50%,-50%)}
