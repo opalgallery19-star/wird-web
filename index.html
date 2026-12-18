@@ -184,6 +184,7 @@ async function mushaf(p){
   // ملفات النص والصفحات والخطوط تُخزّن مسبقًا بواسطة Service Worker.
   const ok=false;
   try{FB=FB||await j('data/mushaf_pages.json')}catch{}
+  try{TW=TW||await j('data/tajweed_words.json')}catch{TW={}}
   if(!FB){app.innerHTML=`<div class="card"><b>تعذّر فتح بيانات المصحف المحفوظة.</b><div class="mu">اتصل بالإنترنت مرة واحدة لإكمال تجهيز النسخة الأوفلاين، ثم أعد فتح المصحف.</div><button class="btn" onclick="mushaf(${p})">إعادة المحاولة</button></div>`;app.classList.remove('mv');document.body.classList.remove('mv');return}
   const a0=Q.ayahs[Q.pageStart[p]]||[1,1,1,1],surah=a0[0],juz=a0[3];
   const sheet=$('#msheet');
@@ -192,7 +193,7 @@ async function mushaf(p){
   if(body){
     html=body.map((l,i)=>`<div class="mline${p<3?' c':''}" data-l="${i}">${l.map(w=>`<span data-k="${w[1]}">${w[0]}</span>`).join('')}</div>`).join('');
   }else{
-    const L=FB[p],T=TW[p]||{},P=dk?TN:TJ;
+    const L=FB[p],T=(TW&&TW[p])||{},P=dk?TN:TJ;
     html=L.map((l,i)=>`<div class="mline fb" data-l="${i}" style="justify-content:center">`+l.map(w=>`<span data-k="${w[1]}">${w[0]}</span>`).join(' ')+`</div>`).join('');
   }
   sheet.innerHTML=`<div class="mblock" id="mblock"><div class="mband" id="mband">سورة ${sname(Q.surahs[surah-1])}</div>`
