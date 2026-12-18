@@ -541,3 +541,36 @@ body.authgate #app>.card.grow,body.authgate #app>.note,body.authgate #loggedPane
 .step-state.is-complete{color:var(--bar)}
 .welcome-step .btn{background:var(--btn);color:var(--btn-tx);border-color:var(--gold)}
 .welcome-step .btn.l{background:var(--warm);color:var(--head)}
+
+
+/* =====================================================================
+   ورد — الصفحة الرئيسية والتنقل السفلي (مطابقة للتصميم المرجعي)
+   القياسات كلها نسبة إلى عرض التصميم الأصلي 852 بكسل
+   ===================================================================== */
+@font-face{font-family:AL;src:url(fonts/Almarai-Regular.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:AL;src:url(fonts/Almarai-Bold.ttf);font-weight:700;font-display:swap}
+
+/* --- التنقل السفلي: أخضر بحافة ذهبية، أيقونات وعناوين من التصميم --- */
+nav{display:block;flex:none;padding:0 0 env(safe-area-inset-bottom,0px);background:#115321;position:relative;z-index:30}
+nav .navin{position:relative;width:100%;aspect-ratio:852/160;background:linear-gradient(180deg,#17692C,#11521F);border-radius:22px 22px 0 0;box-shadow:inset 0 3px 0 #D9B24F}
+body.hm nav .navin{background:url(img/home/nav-bg.webp) center/100% 100% no-repeat;border-radius:0;box-shadow:none}
+nav button{position:absolute;top:0;bottom:0;width:20%;min-height:0;margin:0;padding:0;border:0;background:none;font-size:0;color:inherit;font-weight:400}
+nav button img{position:absolute;display:block;height:auto;pointer-events:none;-webkit-user-drag:none}
+nav button.on .off,nav button:not(.on) .on{display:none}
+nav .nav-dot{position:absolute;display:none;aspect-ratio:1;border-radius:50%;background:#F23932;pointer-events:none}
+nav.has-n .nav-dot{display:block}
+
+/* --- الصفحة الرئيسية --- */
+body.hm{padding-top:0;background:#E1E6AF}
+body.hm #app{padding:0;gap:0;background:#E1E6AF;overscroll-behavior:contain}
+.hs{position:relative;width:100%;aspect-ratio:852/1640;flex:none;container-type:inline-size;overflow:hidden;-webkit-user-select:none;user-select:none}
+.hs-bg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
+.hs-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hs-t{direction:ltr;unicode-bidi:isolate;font-family:AL,M,sans-serif;fill:#16501F}
+.hs-d{fill:#163F1E}
+.hs-b{position:absolute;margin:0;padding:0;border:0;background:transparent;border-radius:18px;cursor:pointer;-webkit-appearance:none;appearance:none}
+.hs-b:active{background:rgba(20,100,40,.10)}
+.hs-b:focus-visible{outline:2px solid #C6A15B;outline-offset:-2px}
+.hs-ico{border-radius:50%}
+.hs-ico img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
+.hs-badge{position:absolute;aspect-ratio:1;border-radius:50%;background:#EB3630;color:#fff;display:grid;place-items:center;font:700 calc(100cqw*19/852)/1 AL,M,sans-serif;pointer-events:none}
