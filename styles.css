@@ -428,3 +428,20 @@ body.hm .home-shell{display:flex;flex-direction:column;gap:14px;padding-bottom:1
 .dua-prompt-actions .btn{min-height:44px}
 @media(max-width:360px){.home-feature-grid{gap:5px}.home-feature b{font-size:10px}.home-continue{gap:9px;padding:10px}.home-quran-art{width:82px;height:90px}}
 :root[data-theme=dark] .home-prayer,:root[data-theme=dark] .home-continue,:root[data-theme=dark] .home-feature{filter:brightness(.88)}
+
+/* ---------- أصول التصميم المرجعي ---------- */
+#splash{position:fixed;inset:0;z-index:500;background:#F6EFD9 url(img/ref/splash.jpg) center/cover no-repeat;transition:opacity .45s ease}
+#splash.out{opacity:0;pointer-events:none}
+#splash .sp-load{position:absolute;left:12%;right:12%;bottom:calc(6% + env(safe-area-inset-bottom,0px));text-align:center;color:#23402F;font-size:13px}
+#splash .sp-load i{display:block;height:6px;margin-top:8px;border-radius:3px;background:rgba(18,60,50,.15);overflow:hidden;position:relative}
+#splash .sp-load i:after{content:"";position:absolute;inset:0 auto 0 0;width:40%;border-radius:3px;background:#1D6B50;animation:spl 1.1s ease-in-out infinite alternate}
+@keyframes spl{to{inset-inline-start:60%}}
+.home-quran-art{padding:0;overflow:hidden;background:#DCE6D2}
+.home-quran-art img{width:100%;height:100%;object-fit:cover;display:block}
+body.ad #app{background:#F6EFD9 url(img/ref/adhkar-bg.jpg) center bottom/cover no-repeat}
+.auth-hero{margin:-4px -4px 12px;border-radius:22px;overflow:hidden}
+.auth-hero img{display:block;width:100%;height:auto}
+.dua-prompt.morning .dome{display:block;width:112px;height:112px;margin:2px auto 6px;border-radius:50%;object-fit:cover;box-shadow:0 6px 18px rgba(18,60,50,.25)}
+nav{margin:0 10px calc(8px + env(safe-area-inset-bottom,0px));padding:8px 6px 6px;border-radius:26px;box-shadow:0 -2px 18px rgba(18,60,50,.14)}
+nav button.on i{background:#176344;color:#fff;width:50px;height:50px;border-radius:50%;margin-top:-18px;box-shadow:0 6px 14px rgba(23,99,68,.35)}
+@media(prefers-reduced-motion:reduce){#splash,#splash .sp-load i:after{transition:none;animation:none}}
