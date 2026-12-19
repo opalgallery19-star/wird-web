@@ -26,6 +26,7 @@
   .do-who{min-width:0}
   .do-name{font-family:M;font-size:15px;font-weight:600;color:var(--tx);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .do-meta{font-family:M;font-size:12px;color:var(--mu);margin-top:2px}
+  .do-phone{direction:ltr;unicode-bidi:isolate;display:inline-block;font-variant-numeric:tabular-nums;letter-spacing:.2px;color:var(--tx)}
   .do-badge{font-family:M;font-size:11px;font-weight:600;color:var(--gold-ink);background:var(--gold-soft);border-radius:999px;padding:4px 9px;white-space:nowrap}
   .do-time{font-family:M;font-size:12px;color:var(--mu);white-space:nowrap}
   .do-state{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center;font-family:M;font-size:14px;color:var(--mu)}
@@ -107,7 +108,7 @@ function rows(items){
     <div class="do-row">
       <span class="do-who">
         <span class="do-name">${escapeHtml(item.name)}</span>
-        <span class="do-meta">${item.anonymous ? 'دعوة بلا اسم' : (item.phone ? escapeHtml(item.phone) : 'حساب بلا ملف')}</span>
+        <span class="do-meta">${item.anonymous ? 'دعوة بلا اسم' : (item.phone ? `<bdi class="do-phone" dir="ltr">${escapeHtml(item.phone)}</bdi>` : 'حساب بلا ملف')}</span>
       </span>
       <span class="do-time">${whenText(item.at)}</span>
     </div>`).join('');

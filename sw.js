@@ -1,4 +1,4 @@
-const VERSION='wird-offline-v78';
+const VERSION='wird-offline-v79';
 const KEEP=['wird-audio','wird-fonts','wird-ayah','wird-data'];
 // البيانات الأساسية كاملة ومحلية: المصحف، الأذكار، البحث، التفسير، والخطوط.
 const SHELL=[

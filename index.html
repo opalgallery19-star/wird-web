@@ -176,10 +176,13 @@ function colourTajweed(box,rules,palette,prefix=''){
   if(!registry||typeof Highlight!=='function')return 'unsupported';
   const ranges=palette.map(()=>new Highlight());
   let total=0,invalid=0;
-  box.querySelectorAll('.mline').forEach((line,i)=>{
+  // الفهرس من data-l (رقم السطر في ملف الصفحة)، لا من ترتيب العناصر:
+  // سطر البسملة المُدخل ليس سطرًا في البيانات، ووجوده كان يزحزح الفهرسة فيفشل تلوين الصفحة كلها.
+  box.querySelectorAll('.mline[data-l]').forEach(line=>{
+    const li=Number(line.dataset.l);
     [...line.children].forEach((word,j)=>{
       const text=word.firstChild;if(!text||word.classList.contains('ayah-end'))return;
-      for(const [start,end,key] of rules?.[i]?.[j]||[]){
+      for(const [start,end,key] of rules?.[li]?.[j]||[]){
         total++;
         const ri=TC[key];
         if(ri==null||!(start>=0)||!(end>start)||end>text.length){invalid++;continue}
