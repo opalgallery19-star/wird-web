@@ -1,8 +1,8 @@
-const VERSION='wird-offline-v40';
+const VERSION='wird-offline-v55';
 const KEEP=['wird-audio','wird-fonts','wird-ayah','wird-data'];
 // البيانات الأساسية كاملة ومحلية: المصحف، الأذكار، البحث، التفسير، والخطوط.
 const SHELL=[
-  './','index.html','styles.css?v=40','manifest.webmanifest','icon-192.png','icon-512.png','img/header_bg.jpg','img/home/hero-art.webp','img/home/reading-art.webp','img/home/home-stage.webp','img/home/nav-bg.webp','img/home/hd-bell.png','img/home/hd-user.png','img/home/nav-home-i-on.png','img/home/nav-home-i-off.png','img/home/nav-home-l-on.png','img/home/nav-home-l-off.png','img/home/nav-quran-i-on.png','img/home/nav-quran-i-off.png','img/home/nav-quran-l-on.png','img/home/nav-quran-l-off.png','img/home/nav-library-i-on.png','img/home/nav-library-i-off.png','img/home/nav-library-l-on.png','img/home/nav-library-l-off.png','img/home/nav-bell-i-on.png','img/home/nav-bell-i-off.png','img/home/nav-bell-l-on.png','img/home/nav-bell-l-off.png','img/home/nav-more-i-on.png','img/home/nav-more-i-off.png','img/home/nav-more-l-on.png','img/home/nav-more-l-off.png','img/splash.webp','img/login/arch-crown.png','img/login/wordmark.png','img/login/sprig.png','img/login/leaves-top-left.png','img/login/leaves-top-right.png','img/login/leaves-bottom-left.png','img/login/leaves-bottom-right.png','img/login/mosque.png','img/login/google-g.png',
+  './','index.html','styles.css?v=52','manifest.webmanifest','icon-192.png','icon-512.png','img/badge-96.png','img/header_bg.jpg','img/home/hero-art.webp','img/home/reading-art.webp','img/home/home-stage.webp','img/home/nav-bg.webp','img/home/dua-card-plate.png','img/home/hd-bell.png','img/home/hd-user.png','img/home/nav-home-i-on.png','img/home/nav-home-i-off.png','img/home/nav-home-l-on.png','img/home/nav-home-l-off.png','img/home/nav-quran-i-on.png','img/home/nav-quran-i-off.png','img/home/nav-quran-l-on.png','img/home/nav-quran-l-off.png','img/home/nav-library-i-on.png','img/home/nav-library-i-off.png','img/home/nav-library-l-on.png','img/home/nav-library-l-off.png','img/home/nav-bell-i-on.png','img/home/nav-bell-i-off.png','img/home/nav-bell-l-on.png','img/home/nav-bell-l-off.png','img/home/nav-more-i-on.png','img/home/nav-more-i-off.png','img/home/nav-more-l-on.png','img/home/nav-more-l-off.png','img/splash.webp','img/login/arch-crown.png','img/login/wordmark.png','img/login/sprig.png','img/login/leaves-top-left.png','img/login/leaves-top-right.png','img/login/leaves-bottom-left.png','img/login/leaves-bottom-right.png','img/login/mosque.png','img/login/google-g.png',
   'data/quran.json','data/adhkar.json','data/reciters.json','data/tafsir_map.json','data/rub_starts.json','data/mushaf_pages.json','data/tajweed_words.json',
   'fonts/AmiriQuran-Regular.ttf','fonts/IBMPlexSansArabic-Regular.woff2','fonts/IBMPlexSansArabic-Bold.woff2',
   'fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2','fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2',
@@ -26,10 +26,20 @@ self.addEventListener('activate',event=>{
 self.addEventListener('push',event=>{
   let data={};
   try{data=event.data?event.data.json():{}}catch{data={body:event.data?.text?.()||''}}
-  event.waitUntil(self.registration.showNotification(data.title||'ورد',{
-    body:data.body||'لديك تذكير من ورد.',icon:'/icon-192.png',badge:'/icon-192.png',
-    tag:data.tag||'wird-notification',renotify:false,data:{url:data.url||'/'}
-  }));
+  const root=self.location.origin;
+  const icon=data.icon||root+'/icon-192.png';
+  const badge=data.badge||root+'/img/badge-96.png';
+  const title=data.title||'وِرد';
+  const body=data.body||'لديك تذكير من وِرد.';
+  const url=data.url||'/';
+  event.waitUntil((async()=>{
+    await self.registration.showNotification(title,{
+      body,icon,badge,tag:data.tag||'wird-notification',renotify:false,data:{url}
+    });
+    // نفس الإشعار يظهر داخل التطبيق إن كان مفتوحًا.
+    const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    clients.forEach(client=>{try{client.postMessage({type:'wird-push',payload:{title,body,url}})}catch{}});
+  })());
 });
 self.addEventListener('notificationclick',event=>{
   event.notification.close();

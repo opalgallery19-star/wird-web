@@ -1,5 +1,6 @@
 const webpush = require('web-push');
 const { getAdminClient, send } = require('../lib/supabase.cjs');
+const { buildPushPayload, adviceFor } = require('../lib/push-payload.cjs');
 
 const PRAYERS = [
   ['Fajr', 'الفجر'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']
@@ -28,8 +29,15 @@ async function getTimings(device, date) {
   if (!json?.data?.timings) throw new Error('Prayer timings missing');
   return Object.fromEntries(PRAYERS.map(([key]) => [key, String(json.data.timings[key]).split(' ')[0].slice(0, 5)]));
 }
-async function notify(subscription, title, body, tag) {
-  return webpush.sendNotification(subscription, JSON.stringify({ title, body, tag, url: '/' }));
+function requestOrigin(req) {
+  if (process.env.APP_ORIGIN) return process.env.APP_ORIGIN;
+  const host = req.headers['x-forwarded-host'] || req.headers.host || '';
+  const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0];
+  return host ? proto + '://' + host : '';
+}
+async function notify(subscription, title, body, tag, origin, url) {
+  const payload = buildPushPayload({ title, body, tag, origin, url });
+  return webpush.sendNotification(subscription, JSON.stringify(payload));
 }
 
 module.exports = async (req, res) => {
@@ -62,7 +70,7 @@ module.exports = async (req, res) => {
           for (const [key, arabic] of PRAYERS) {
             const eventKey = `${local.date}:${key}`;
             if (timings[key] === local.time && device.last_prayer_key !== eventKey) {
-              await notify(device.subscription, 'حان الآن وقت الصلاة', `حان الآن وقت صلاة ${arabic}.`, `prayer-${eventKey}`);
+              await notify(device.subscription, 'وِرد', `حان الآن وقت الصلاة\n${adviceFor(eventKey)}`, `prayer-${eventKey}`, requestOrigin(req));
               await admin.from('wird_devices').update({ last_prayer_key: eventKey }).eq('device_id', device.device_id);
               device.last_prayer_key = eventKey;
               sent++;
@@ -71,13 +79,13 @@ module.exports = async (req, res) => {
         }
 
         if (device.morning_adhkar_enabled !== false && device.morning_adhkar_time === local.time && device.last_morning_adhkar_date !== local.date) {
-          await notify(device.subscription, 'حان وقت أذكار الصباح', 'ابدأ يومك بذكر الله. افتح ورد لقراءة أذكار الصباح.', `adhkar-morning-${local.date}`);
+          await notify(device.subscription, 'حان وقت أذكار الصباح', 'ابدأ يومك بذكر الله. افتح وِرد لقراءة أذكار الصباح.', `adhkar-morning-${local.date}`, requestOrigin(req));
           await admin.from('wird_devices').update({ last_morning_adhkar_date: local.date }).eq('device_id', device.device_id);
           device.last_morning_adhkar_date = local.date;
           sent++;
         }
         if (device.evening_adhkar_enabled !== false && device.evening_adhkar_time === local.time && device.last_evening_adhkar_date !== local.date) {
-          await notify(device.subscription, 'حان وقت أذكار المساء', 'اختم يومك بذكر الله. افتح ورد لقراءة أذكار المساء.', `adhkar-evening-${local.date}`);
+          await notify(device.subscription, 'حان وقت أذكار المساء', 'اختم يومك بذكر الله. افتح وِرد لقراءة أذكار المساء.', `adhkar-evening-${local.date}`, requestOrigin(req));
           await admin.from('wird_devices').update({ last_evening_adhkar_date: local.date }).eq('device_id', device.device_id);
           device.last_evening_adhkar_date = local.date;
           sent++;
@@ -85,7 +93,7 @@ module.exports = async (req, res) => {
 
         const complete = device.completed_on === local.date;
         if (device.reminder_enabled && !complete && device.reminder_time === local.time && device.last_reminder_date !== local.date) {
-          await notify(device.subscription, 'تذكير ورد اليوم', 'حان وقت وردك اليومي. افتح ورد وأكمل قراءتك.', `wird-${local.date}`);
+          await notify(device.subscription, 'تذكير ورد اليوم', 'حان وقت وردك اليومي. افتح وِرد وأكمل قراءتك.', `wird-${local.date}`, requestOrigin(req));
           await admin.from('wird_devices').update({ last_reminder_date: local.date }).eq('device_id', device.device_id);
           sent++;
         }

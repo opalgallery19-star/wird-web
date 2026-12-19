@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ورد</title>
-<meta name="application-name" content="ورد">
-<meta name="apple-mobile-web-app-title" content="ورد">
+<title>وِرد</title>
+<meta name="application-name" content="وِرد">
+<meta name="apple-mobile-web-app-title" content="وِرد">
 <meta name="description" content="ورد — رفيقك في القرآن والعبادة: المصحف والأذكار والورد اليومي.">
 <meta name="keywords" content="ورد, وِرد, المصحف, القرآن الكريم, الأذكار, الورد اليومي">
-<meta property="og:site_name" content="ورد">
-<meta property="og:title" content="ورد">
+<meta property="og:site_name" content="وِرد">
+<meta property="og:title" content="وِرد">
 <meta property="og:description" content="رفيقك في القرآن والعبادة">
-<meta name="twitter:title" content="ورد">
+<meta name="twitter:title" content="وِرد">
 <meta name="theme-color" content="#0E3A21">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -23,12 +24,12 @@ try{const savedTheme=JSON.parse(localStorage.getItem('th'));document.documentEle
 <link rel="preload" as="image" href="img/splash.webp">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-<style>#splash{position:fixed;inset:0;z-index:9999;background:#FBEDC9;background:var(--cream,#FBEDC9);display:flex;justify-content:center;transition:opacity .45s ease}#splash.out{opacity:0;pointer-events:none}#splash img{width:100%;max-width:430px;height:100%;object-fit:cover;object-position:center 40%;display:block}</style>
-<link rel="stylesheet" href="styles.css?v=40">
+<style>#splash{position:fixed;inset:0;z-index:9999;background:#FBEDC9;background:var(--cream,#FBEDC9);display:flex;justify-content:center;transition:opacity .45s ease}#splash.out{opacity:0;pointer-events:none}#splash img{width:100%;max-width:430px;height:100%;object-fit:cover;object-position:center 40%;display:block}#splash .splash-word{position:absolute;inset-inline:0;top:35.7%;transform:translateY(-50%);text-align:center;font:700 120px/1 H,serif;font-size:14.3vh;color:#0E7742;pointer-events:none}#splash .splash-word .kw{position:relative;display:inline-block;top:-.235em;right:-.10em}</style>
+<link rel="stylesheet" href="styles.css?v=52">
 </head>
 <body>
-<div id="splash" aria-hidden="true"><img src="img/splash.webp" alt="ورد — رفيقك في القرآن والعبادة" decoding="async" fetchpriority="high"></div>
-<header><span>ورد</span><span id="st"></span></header>
+<div id="splash" aria-hidden="true"><img src="img/splash.webp" alt="وِرد — رفيقك في القرآن والعبادة" decoding="async" fetchpriority="high"><span class="splash-word">و<span class="kw">ِ</span>رد</span></div>
+<header><span>وِرد</span><span id="st"></span></header>
 <main id="app">جارٍ التحميل…</main>
 <div id="sheet"></div>
 <nav id="nav"></nav>
@@ -90,7 +91,7 @@ async function syncAllActivity(){const log=LS.get('log',{}),cutoff=new Date();cu
 function bump(f){const l=LS.get('log',{}),d=l[today()]||(l[today()]={p:[],t:0,a:0}),before=(d.p||[]).length;f(d);LS.set('log',l);if((d.p||[]).length!==before){syncDevice().catch(()=>{});syncActivityDate(today()).catch(()=>{})}}
 let Q,A,R,T,tab='quran',view=null;
 const IC={home:'<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',book:'<path d="M12 6.5C10 5 7 4.500 3 5v13c4-.5 7 0 9 1.500 2-1.500 5-2 9-1.500V5c-4-.5-7 0-9 1.500zM12 6.500v13"/>',adhkar:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',stats:'<path d="M5 20V10M12 20V4M19 20v-7"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',tasbeeh:'<circle cx="12" cy="5" r="2"/><circle cx="5.5" cy="10" r="2"/><circle cx="18.5" cy="10" r="2"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="18" r="2"/>',qibla:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',audio:'<path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 0 1-1z"/>',
-sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',tsb:'<circle cx="12" cy="6" r="2.6"/><path d="M7 10a2.6 2.6 0 1 0 0 5M17 10a2.6 2.6 0 1 1 0 5M9.5 17a2.6 2.6 0 0 0 5 0"/>',library:'<path d="M5 4h4v16H5zM9 4h4v16H9zM14.5 5l3.8-1 3 15.5-3.8 1z"/>',mosque:'<path d="M4 20v-7h16v7M6 13c0-4 3-5 6-8 3 3 6 4 6 8M10 20v-3a2 2 0 0 1 4 0v3M3 20h18"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>',download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',star:'<path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.8 5.4-.7z"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',flame:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 1 1 2 2 2 3 2-2 2-5 2-8z"/>',pen:'<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',page:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',focus:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',loop:'<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2M19 4v5h-5M5 20v-5h5"/>',play:'<path d="M8 5l11 7-11 7z"/>',prev:'<path d="M9 6l6 6-6 6"/>',next:'<path d="M15 6l-6 6 6 6"/>',list:'<path d="M9 7h11M9 12h11M9 17h11M4 7h1M4 12h1M4 17h1"/>',moon:'<path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2.5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/>'};
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',tsb:'<circle cx="12" cy="6" r="2.6"/><path d="M7 10a2.6 2.6 0 1 0 0 5M17 10a2.6 2.6 0 1 1 0 5M9.5 17a2.6 2.6 0 0 0 5 0"/>',library:'<path d="M5 4h4v16H5zM9 4h4v16H9zM14.5 5l3.8-1 3 15.5-3.8 1z"/>',mosque:'<path d="M4 20v-7h16v7M6 13c0-4 3-5 6-8 3 3 6 4 6 8M10 20v-3a2 2 0 0 1 4 0v3M3 20h18"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>',download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',star:'<path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.8 5.4-.7z"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',flame:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 1 1 2 2 2 3 2-2 2-5 2-8z"/>',pen:'<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',page:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',focus:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',loop:'<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2M19 4v5h-5M5 20v-5h5"/>',play:'<path d="M8 5l11 7-11 7z"/>',prev:'<path d="M9 6l6 6-6 6"/>',next:'<path d="M15 6l-6 6 6 6"/>',list:'<path d="M9 7h11M9 12h11M9 17h11M4 7h1M4 12h1M4 17h1"/>',moon:'<path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2.5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/>',pin:'<path d="M12 21s6.5-6 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const num=v=>+String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const tabs=[['home','home','الرئيسية'],['quran','book','المصحف'],['library','library','الأقسام'],['more','menu','المزيد']];
@@ -99,6 +100,7 @@ const remCount=()=>[LS.get('reminderEnabled',true),LS.get('morningAdhkarEnabled'
 $('#nav').innerHTML='<div class="navin">'+tabs.map(([t,k,label])=>`<button type="button" data-t="${t}">${ic(k)}<span>${label}</span>${k==='bell'?'<span class="nav-dot" aria-hidden="true"></span>':''}</button>`).join('')+'</div>';
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 function go(t,opts={}){clearTajweed();$('#nav').classList.toggle('has-n',remCount()>0);if(!opts.fromPop){try{const state={wird:true,tab:t};if(opts.replace)history.replaceState(state,'',location.pathname+location.search+location.hash);else history.pushState(state,'',location.pathname+location.search+location.hash)}catch{}}tab=t;LS.set('wirdLastTab',t);view=null;if(t!=='quran')selectedMushafAyah=null;document.body.classList.remove('qfocus');app.onclick=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');document.body.classList.toggle('night',t==='tasbeeh'||t==='audio');document.querySelectorAll('.mplaybar,.mrail,.mushaf-panel,#radialMenu,#mpbHint,#mlegendPanel').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}$('#sheet').style.display='none';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===(NAVOF[t]||t)));R_[t]();app.scrollTop=0;LS.set('wirdScroll',0)}
+function openMushafPage(p){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==='quran'));LS.set('wirdLastTab','quran');mushaf(p)}
 addEventListener('popstate',()=>{go('home',{replace:true,fromPop:true})});
 addEventListener('pagehide',()=>{try{LS.set('wirdScroll',app.scrollTop)}catch{}});
 const sname=s=>s.name.replace(/^سُورَةُ\s*/,'');
@@ -1215,19 +1217,32 @@ async function prayerDay(d){
 }
 const PN=['الفجر','الظهر','العصر','المغرب','العشاء'];
 const t12=d=>ar((d.getHours()%12||12)+':'+p2(d.getMinutes()));
+const t12ap=d=>t12(d)+(d.getHours()<12?' ص':' م');
+const arU=(n,one,two,many)=>n===1?one:n===2?two:(n>=3&&n<=10?ar(n)+' '+many:ar(n)+' '+one);
+function leftWords(s){
+  const h=Math.floor(s/3600),m=Math.floor(s%3600/60);
+  if(!h&&!m)return 'باقي أقل من دقيقة';
+  const p=[];
+  if(h)p.push(arU(h,'ساعة','ساعتين','ساعات'));
+  if(m)p.push(arU(m,'دقيقة','دقيقتين','دقائق'));
+  return 'باقي '+p.join(' و');
+}
 async function homePrayer(){
   clearInterval(HT);
   const root=app.querySelector('.hs'),coords=LS.get('wirdCoords',null),city=coords?'موقعك':(LS.get('prayerCity','')||'القليوبية'),key=[city,coords?.lat,coords?.lon,LS.get('prayerMethod',5),LS.get('prayerSchool',0),today()].join('|');
   let times=PT;
   try{
     if(!times||times.key!==key){const d=new Date(),t=new Date(d);t.setDate(d.getDate()+1);const [list,next]=await Promise.all([prayerDay(d),prayerDay(t)]);times=PT={key,list,next}}
-  }catch{if(root?.isConnected)root.querySelector('.hs-clock').textContent='تعذّر جلب المواقيت';return}
+  }catch{if(root?.isConnected){const c=root.querySelector('.hs-count');if(c)c.textContent='تعذّر جلب المواقيت'}return}
   if(!root?.isConnected)return;
   const tick=()=>{
     if(!root.isConnected){clearInterval(HT);return}
     const now=new Date(),i=times.list.findIndex(x=>x>now),t=i<0?times.next[0]:times.list[i],n=Math.max(0,Math.round((t-now)/1000));
-    root.querySelector('.hs-clock').textContent=PN[i<0?0:i]+' بعد '+ar(Math.floor(n/3600)+':'+p2(Math.floor(n%3600/60))+':'+p2(n%60));
-    root.querySelectorAll('[data-pt]').forEach((e,j)=>{e.parentElement.classList.toggle('now',j===i);e.textContent=t12(times.list[j])+' '+(times.list[j].getHours()<12?'ص':'م')});
+    const nm=root.querySelector('.hs-next-name'),c=root.querySelector('.hs-count'),nt=root.querySelector('.hs-next-time');
+    if(nm)nm.textContent=PN[i<0?0:i];
+    if(c)c.textContent=leftWords(n);
+    if(nt)nt.textContent=t12ap(t);
+    root.querySelectorAll('[data-pt]').forEach((e,j)=>{e.parentElement.classList.toggle('now',i<0?j===0:j===i);e.textContent=t12ap(times.list[j])});
   };
   tick();HT=setInterval(tick,1000);
 }
@@ -1241,20 +1256,30 @@ function home(){
   const city=coords?'موقعك':(pc?(CA[pc.toLowerCase()]||pc):'القليوبية'),n=remCount();
   const row=items=>`<div class="hs-grid">${items.map(([key,icon,label])=>`<button type="button" data-g="${key}">${ic(icon)}<span>${label}</span></button>`).join('')}</div>`;
   app.innerHTML=`<section class="hs" aria-label="الرئيسية">
-    <div class="hs-hero"><h1 class="hs-visually-hidden">ورد، رفيقك في القرآن والعبادة</h1><img src="img/home/hero-art.webp" width="852" height="391" alt="">
+    <div class="hs-hero"><h1 class="hs-visually-hidden">وِرد، رفيقك في القرآن والعبادة</h1><img src="img/home/hero-art.webp" width="852" height="391" alt=""><span class="hs-word" aria-hidden="true">و<span class="kw">ِ</span>رد</span>
     <button type="button" class="hs-profile" data-g="profile" aria-label="حسابي">${ic('user')}</button>
     <button type="button" class="hs-bell" data-g="notifications" aria-label="التنبيهات">${ic('bell')}${n?`<span aria-hidden="true">${ar(n)}</span>`:''}</button></div>
     <div class="hs-content">
       <button type="button" class="hs-prayer" data-g="prayer">
-        <span class="hs-title">${ic('mosque')}<b>مواقيت الصلاة</b><small>${esc(city)}</small></span>
-        <span class="hs-times">${PN.map((label,i)=>`<span><b>${label}</b><span data-pt="${i}">--:--</span></span>`).join('')}</span>
-        <small class="hs-clock">جارٍ تحميل المواقيت…</small>
+        <span class="hs-pt-head"><span class="hs-pt-mark">${ic('mosque')}</span><b>مواقيت الصلاة</b><span class="hs-pt-city">${ic('pin')}<small>${esc(city)}</small></span></span>
+        <span class="hs-pt-count"><span class="hs-pt-count-top">متبقٍ لصلاة <b class="hs-next-name">—</b><i class="hs-next-time"></i></span><span class="hs-count">جارٍ تحميل المواقيت…</span></span>
+        <span class="hs-pt-row">${PN.map((label,i)=>`<span class="hs-pt-col"><b>${label}</b><span data-pt="${i}">--:--</span></span>`).join('')}</span>
       </button>
       <div class="hs-reading"><div><h2>أكمل قراءتك</h2><p>سورة ${esc(name)} <span>• آية ${ar(ayN)}</span></p><button type="button" data-g="quran" class="btn" id="hsContinue">${ic('book')} متابعة القراءة</button></div><img src="img/home/reading-art.webp" width="373" height="273" alt=""></div>
       <section><h2>عبادتك اليومية</h2>${row([['quran','book','المصحف'],['adhkar','adhkar','الأذكار'],['tasbeeh','tasbeeh','التسبيح'],['plan','target','خطة الورد']])}</section>
       <section><h2>اكتشف المزيد</h2>${row([['library','library','المكتبة'],['audio','audio','الاستماع'],['qibla','qibla','القبلة'],['stats','stats','إحصائياتي'],['settings','gear','الإعدادات'],['notifications','bell','التنبيهات'],['groups','star','المسابقات'],['search','search','البحث']])}</section>
+      <section class="hs-dua-card" aria-label="دعاء لصاحب التطبيق">
+        <h3 class="hdc-t">دعاء لصاحب التطبيق</h3>
+        <p class="hdc-s">ولا تنسوا صاحب التطبيق بدعوة له ولوالديه</p>
+        <div class="hdc-row">
+          <button type="button" id="duaBtn" class="hdc-pill hdc-gold"><span class="hdc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span>دعاء بظهر الغيب</span></button>
+          <button type="button" id="duaShare" class="hdc-pill hdc-ghost"><span>شارك بدعوة</span><span class="hdc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.3 10.8 15.7 6.3M8.3 13.2l7.4 4.5"/></svg></span></button>
+        </div>
+      </section>
     </div></section>`;
   app.onclick=e=>{const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)};
+  const dua=$('#duaBtn');if(dua)dua.onclick=e=>showDuaConsent(e.currentTarget);
+  const dshare=$('#duaShare');if(dshare)dshare.onclick=async()=>{const url=location.origin+'/',text='وِرد — رفيقك في القرآن والعبادة';try{if(navigator.share){await navigator.share({title:'وِرد',text,url});return}}catch(err){if(err&&err.name==='AbortError')return}try{await navigator.clipboard.writeText(url);wirdToast('تم نسخ رابط وِرد.')}catch{prompt('انسخ رابط وِرد:',url)}};
   homePrayer();
 }
 function showDuaConsent(button){
@@ -1278,7 +1303,7 @@ function stats(){
 }
 
 /* ---------- المزيد والإعدادات ---------- */
-function more(){app.innerHTML=`${pageTitle('المزيد','أدواتك وإعداداتك')}<div class="list grow">${[['library','library','المكتبة','القرآن والتفسير والحديث'],['audio','audio','الاستماع','التلاوات والقراء'],['tasbeeh','tasbeeh','السبحة','عداد التسبيح'],['qibla','qibla','القبلة','اتجاه القبلة'],['stats','stats','إحصائياتي','سجل التقدم'],['plan','target','خطة الختم','هدف القراءة'],['search','search','البحث الشامل','الآيات والتفسير والأذكار'],['downloads','download','التنزيلات','خط المصحف والتلاوات'],['bookmarks','star','علاماتي','العلامات والملاحظات'],['notifications','bell','التذكيرات','أذكار الصباح والمساء'],['profile','user','حسابي','الاسم ورقم الهاتف'],['groups','stats','المجموعات والتحديات','مجموعات الأهل والأصدقاء'],['settings','gear','الإعدادات','المظهر والتذكيرات'],['sources','shield','المصادر','مراجع النص والرسم']].map(x=>`<button class="item" data-g="${x[0]}">${ic(x[1])}<span class="t"><b>${x[2]}</b><small>${x[3]}</small></span>${ic('next')}</button>`).join('')}</div><button class="btn wide" id="duaBtn" type="button">دعاء لصاحب التطبيق</button>`;app.onclick=e=>{const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)};$('#duaBtn').onclick=e=>showDuaConsent(e.currentTarget)}
+function more(){app.innerHTML=`${pageTitle('المزيد','أدواتك وإعداداتك')}<div class="list grow">${[['library','library','المكتبة','القرآن والتفسير والحديث'],['audio','audio','الاستماع','التلاوات والقراء'],['tasbeeh','tasbeeh','السبحة','عداد التسبيح'],['qibla','qibla','القبلة','اتجاه القبلة'],['stats','stats','إحصائياتي','سجل التقدم'],['plan','target','خطة الختم','هدف القراءة'],['search','search','البحث الشامل','الآيات والتفسير والأذكار'],['downloads','download','التنزيلات','خط المصحف والتلاوات'],['bookmarks','star','علاماتي','العلامات والملاحظات'],['notifications','bell','التذكيرات','أذكار الصباح والمساء'],['profile','user','حسابي','الاسم ورقم الهاتف'],['groups','stats','المجموعات والتحديات','مجموعات الأهل والأصدقاء'],['settings','gear','الإعدادات','المظهر والتذكيرات'],['sources','shield','المصادر','مراجع النص والرسم']].map(x=>`<button class="item" data-g="${x[0]}">${ic(x[1])}<span class="t"><b>${x[2]}</b><small>${x[3]}</small></span>${ic('next')}</button>`).join('')}</div>`;app.onclick=e=>{const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)}}
 function theme(){let t=LS.get('th','light');if(t==='auto'||!['light','dark'].includes(t)){t='light';LS.set('th','light')}document.documentElement.dataset.theme=t}
 function remindersCard(){
  const me=LS.get('morningAdhkarEnabled',true),mt=LS.get('morningAdhkarTime','07:00'),ee=LS.get('eveningAdhkarEnabled',true),et=LS.get('eveningAdhkarTime','17:00'),en=LS.get('reminderEnabled',true),rt=LS.get('reminderTime','20:00');
@@ -1304,7 +1329,7 @@ function settings(){
  <div class="item"><b>الاهتزاز</b><input type="checkbox" id="vb" ${LS.get('vib',true)?'checked':''}></div></div>
  ${remindersCard()}
  <div class="list">
- <button class="item" id="setupOpen">${ic('download')}<span class="t"><b>إعداد ورد على جهازك</b><small>الإشعارات والموقع والتثبيت</small></span>${ic('next')}</button>
+ <button class="item" id="setupOpen">${ic('download')}<span class="t"><b>إعداد وِرد على جهازك</b><small>الإشعارات والموقع والتثبيت</small></span>${ic('next')}</button>
  <button class="item" id="offlineBtn">${ic('book')}<span class="t"><b>خط المصحف</b><small id="fontState">جارٍ الفحص…</small></span>${ic('next')}</button></div>
  <div class="card"><b>النسخة الاحتياطية</b><div class="row" style="margin-top:10px"><button class="btn" id="ex">تصدير</button><button class="btn l" id="im">استعادة</button></div><input type="file" id="fl" accept=".json" hidden></div>`;
  $('#th').onchange=e=>{LS.set('th',e.target.value);theme()};$('#gl').onchange=e=>{LS.set('goal',+e.target.value);syncDevice().catch(()=>{})};$('#vb').onchange=e=>LS.set('vib',e.target.checked);
@@ -1405,7 +1430,7 @@ function notifications(){
 }
 function profile(){
  const name=LS.get('profileName',''),goal=LS.get('goal',2);
- app.innerHTML=`${pageTitle('ملفي الشخصي','حسابك وبياناتك في ورد')}
+ app.innerHTML=`${pageTitle('ملفي الشخصي','حسابك وبياناتك في وِرد')}
  <div class="card" id="accountCard">
   <div id="authForms">
    <div class="row" style="gap:8px;margin-bottom:14px"><button class="btn" id="loginMode" type="button">تسجيل الدخول</button><button class="btn l" id="signupMode" type="button">إنشاء حساب</button></div>
@@ -1425,7 +1450,7 @@ function profile(){
    <button class="btn l wide" id="supportToggle" type="button" style="margin-top:8px">فقدت كود الاسترداد أيضًا؟ اطلب مساعدة الإدارة</button>
   </div>
   <div id="supportPanel" hidden style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
-   <b>طلب مساعدة إدارة ورد</b>   <label>الاسم</label><input id="supportName" maxlength="100" placeholder="اسمك">
+   <b>طلب مساعدة إدارة وِرد</b>   <label>الاسم</label><input id="supportName" maxlength="100" placeholder="اسمك">
    <label>رقم الهاتف</label><input id="supportPhone" type="tel" inputmode="tel" placeholder="رقم الهاتف المستخدم في الحساب">
    <label>ملاحظة اختيارية</label><textarea id="supportReason" maxlength="500" rows="3" placeholder="أي تفاصيل تساعد الإدارة على مراجعة الطلب"></textarea>
    <button class="btn wide" id="sendSupportRequest" type="button">إرسال طلب المساعدة</button>
@@ -1439,7 +1464,7 @@ function profile(){
    <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><b>تغيير كلمة المرور</b><label>كلمة المرور الجديدة</label><input id="changePassword" type="password" minlength="10" maxlength="64" autocomplete="new-password" placeholder="١٠ أحرف على الأقل"><label>تأكيد كلمة المرور</label><input id="changePasswordConfirm" type="password" minlength="10" maxlength="64" autocomplete="new-password" placeholder="أعد كتابة كلمة المرور"><button class="btn l wide" id="savePassword" type="button">تحديث كلمة المرور</button></div>
    <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><b>كود استرداد الحساب</b><p class="mu">احتفظ بالكود في مكان آمن.</p><div id="recoveryStatus" class="mu">جارٍ التحقق من وجود كود استرداد…</div><button class="btn l wide" id="issueRecoveryCode" type="button">إنشاء / استبدال كود الاسترداد</button></div>
   </div>
-  <button class="btn wide" id="gateContinue" type="button" hidden style="margin-top:12px">متابعة إلى ورد</button>
+  <button class="btn wide" id="gateContinue" type="button" hidden style="margin-top:12px">متابعة إلى وِرد</button>
    <div id="recoveryCodeBox" hidden style="margin-top:14px;border:1px solid var(--gold);border-radius:14px;padding:14px;background:var(--paper)"><b>كود الاسترداد الجديد — يظهر الآن فقط</b><p class="mu">انسخه واكتبه في مكان آمن. لا تشاركه مع أي شخص.</p><div id="recoveryCodeValue" dir="ltr" style="font:700 18px/1.8 monospace;letter-spacing:1px;text-align:center;overflow-wrap:anywhere"></div><button class="btn wide" id="copyRecoveryCode" type="button">نسخ كود الاسترداد</button><button class="btn l wide" id="hideRecoveryCode" type="button" style="margin-top:7px">حفظته، إخفاء الكود</button></div>
  </div>
  <div class="card grow"><label>الورد اليومي بالصفحات</label><select id="pgoal">${[1,2,3,5,10,15,20].map(n=>`<option value="${n}" ${n===goal?'selected':''}>${ar(n)}</option>`).join('')}</select><button class="btn wide" id="psave">حفظ هدف الورد</button></div>`;
@@ -1523,7 +1548,7 @@ function groups(){
  selectedGroupId=null;
  app.innerHTML=`${pageTitle('المجموعات والتحديات','اقرأ واحفظ مع أهلك وأصدقائك')}<div class="card mu">جارٍ تحميل مجموعاتك…</div>`;
  (async()=>{
-  if(!SB){app.innerHTML=`${pageTitle('المجموعات والتحديات','ابدأ بحسابك')}<div class="card"><p>المجموعات تحتاج حسابًا في ورد.</p><button class="btn wide" id="groupsLogin">تسجيل الدخول</button></div>`;$('#groupsLogin').onclick=()=>go('profile');return}
+  if(!SB){app.innerHTML=`${pageTitle('المجموعات والتحديات','ابدأ بحسابك')}<div class="card"><p>المجموعات تحتاج حسابًا في وِرد.</p><button class="btn wide" id="groupsLogin">تسجيل الدخول</button></div>`;$('#groupsLogin').onclick=()=>go('profile');return}
   const {data}=await SB.auth.getSession();if(!data?.session){app.innerHTML=`${pageTitle('المجموعات والتحديات','مساحة تجمعك بأهلك وأصدقائك')}<div class="card"><b>سجّل الدخول للانضمام</b><p class="mu">أنشئ مجموعة خاصة وشارك رابط الدعوة، أو انضم إلى مجموعة تعرف كودها.</p><button class="btn wide" id="groupsLogin">تسجيل الدخول بالاسم ورقم الهاتف</button></div>`;$('#groupsLogin').onclick=()=>go('profile');return}
   const result=await groupApi('GET');renderGroupsList(result);
  })().catch(e=>{app.innerHTML=`${pageTitle('المجموعات','')}<div class="card"><p>${esc(e.message)}</p><button class="btn" id="groupsRetry">إعادة المحاولة</button></div>`;$('#groupsRetry').onclick=groups});
@@ -1531,7 +1556,7 @@ function groups(){
 function renderGroupsList(data){
  const pending=new URLSearchParams(location.search).get('join')||LS.get('pendingGroupJoin','');
  const pub=data.publicGroup;
- app.innerHTML=`${pageTitle('المجموعات والتحديات','نافس نفسك وشجّع أصحابك')}<div class="card public-group"><div class="row"><div><span class="tag">المجتمع العام</span><h3>${esc(pub?.name||'مجتمع ورد')}</h3></div><span class="group-mark">ورد</span></div><p class="mu">${esc(pub?.description||'مجتمع لجميع مستخدمي ورد.')}</p><button class="btn l wide" id="openPublicGroup" ${pub?.id?'':'disabled'}>فتح المجتمع العام</button></div>
+ app.innerHTML=`${pageTitle('المجموعات والتحديات','نافس نفسك وشجّع أصحابك')}<div class="card public-group"><div class="row"><div><span class="tag">المجتمع العام</span><h3>${esc(pub?.name||'مجتمع وِرد')}</h3></div><span class="group-mark">وِرد</span></div><p class="mu">${esc(pub?.description||'مجتمع لجميع مستخدمي وِرد.')}</p><button class="btn l wide" id="openPublicGroup" ${pub?.id?'':'disabled'}>فتح المجتمع العام</button></div>
  <div class="card"><h3>مجموعاتي الخاصة</h3><div id="privateGroups">${data.groups?.length?data.groups.map(g=>`<button class="group-list-row" data-open-group="${g.id}"><span><b>${esc(g.name)}</b><small>${ar(g.memberCount)} أعضاء · ${g.myRole==='owner'?'أنت المنشئ':'عضو'}</small></span><span>${ic('next')}</span></button>`).join(''):'<div class="mu">لم تنضم إلى مجموعة خاصة بعد.</div>'}</div></div>
  <div class="card"><h3>إنشاء مجموعة</h3><label>اسم المجموعة</label><input id="newGroupName" maxlength="60" placeholder="مثال: عائلة أحمد"><label>وصف اختياري</label><input id="newGroupDesc" maxlength="240" placeholder="ورد العائلة اليومي"><button class="btn wide" id="createGroup">إنشاء المجموعة ورابط الدعوة</button></div>
  <div class="card"><h3>الانضمام إلى مجموعة</h3><input id="joinGroupCode" value="${esc(pending)}" placeholder="كود الدعوة"><button class="btn l wide" id="joinGroup">انضمام للمجموعة</button></div>`;
@@ -1546,7 +1571,7 @@ async function openGroup(groupId){
 }
 function renderGroupDetail(data){
  const g=data.group;
- if(g.isPublic){app.innerHTML=`${pageTitle(g.name,'المجتمع العام لمستخدمي ورد')}<button class="btn l" id="backGroups">رجوع للمجموعات</button><div class="card public-group"><span class="tag">مجتمع عام</span><h2>${esc(g.name)}</h2><p>${esc(g.description||'مساحة عامة لكل مستخدمي ورد.')}</p><div class="public-privacy">خصوصية المجتمع العام: لا نعرض أرقام الصفحات أو الآيات المحفوظة، ولا ترتيب الأشخاص، ولا أرقام الهواتف. كل فرد يحتفظ بإحصائياته الخاصة في «إحصائياتي».</div></div>`;$('#backGroups').onclick=groups;return}
+ if(g.isPublic){app.innerHTML=`${pageTitle(g.name,'المجتمع العام لمستخدمي وِرد')}<button class="btn l" id="backGroups">رجوع للمجموعات</button><div class="card public-group"><span class="tag">مجتمع عام</span><h2>${esc(g.name)}</h2><p>${esc(g.description||'مساحة عامة لكل مستخدمي وِرد.')}</p><div class="public-privacy">خصوصية المجتمع العام: لا نعرض أرقام الصفحات أو الآيات المحفوظة، ولا ترتيب الأشخاص، ولا أرقام الهواتف. كل فرد يحتفظ بإحصائياته الخاصة في «إحصائياتي».</div></div>`;$('#backGroups').onclick=groups;return}
  const members=data.members||[],sortKey=groupMetric==='pages'?'pagesRead':'memorizedVerses',metricLabel=groupMetric==='pages'?'صفحة مقروءة':'آية محفوظة';
  const sorted=[...members].sort((a,b)=>(b[sortKey]||0)-(a[sortKey]||0));
  app.innerHTML=`${pageTitle(g.name,g.description||'مجموعة خاصة')}<div class="group-toolbar"><button class="btn l" id="backGroups">رجوع</button><span class="tag">${ar(g.memberCount)} أعضاء</span></div>
@@ -1609,7 +1634,7 @@ function showWelcomeWizard(force=false){
  if(!force&&(LS.get(welcomeKey(),false)||LS.get('wirdSetupSeen',false)))return;
  LS.set(welcomeKey(),true);LS.set('wirdSetupSeen',true);
  const overlay=document.createElement('div');overlay.id='welcomeOverlay';overlay.className='welcome-overlay';
- overlay.innerHTML=`<section class="welcome-panel" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle"><div class="welcome-top"><div><div class="eyebrow">أهلًا بك في ورد</div><h2 id="welcomeTitle">جهّز ورد على جهازك</h2></div><button class="btn l" id="welcomeLater">إغلاق</button></div>
+ overlay.innerHTML=`<section class="welcome-panel" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle"><div class="welcome-top"><div><div class="eyebrow">أهلًا بك في وِرد</div><h2 id="welcomeTitle">جهّز وِرد على جهازك</h2></div><button class="btn l" id="welcomeLater">إغلاق</button></div>
  <div class="welcome-step"><div class="row"><b>الإشعارات</b><span class="step-state" id="wcNotif">لم يكتمل</span></div><button class="btn wide" id="welcomePush">تفعيل الإشعارات</button></div>
  <div class="welcome-step"><div class="row"><b>الموقع</b><span class="step-state" id="wcLocation">لم يكتمل</span></div><div id="welcomeMap" class="location-map"></div><div class="row" style="margin-top:8px"><button class="btn l" id="welcomeLocate">موقعي الحالي</button><button class="btn" id="welcomeSaveLocation">حفظ</button></div><div id="welcomeMapStatus" class="mu" style="margin-top:6px"></div></div>
  <div class="welcome-step"><div class="row"><b>تثبيت التطبيق</b><span class="step-state" id="wcInstall">لم يكتمل</span></div><button class="btn wide" id="welcomeInstall">تثبيت</button><div id="welcomeInstallHelp" class="mu" style="margin-top:7px"></div></div>
@@ -1621,7 +1646,7 @@ function showWelcomeWizard(force=false){
  $('#welcomePush').onclick=async()=>{const b=$('#welcomePush');b.disabled=true;try{await enablePush();LS.set('wirdPushDone',true);$('#welcomeMapStatus').textContent='';;b.textContent='الإشعارات مفعّلة'}catch(e){wirdToast(e.message,'err')}finally{b.disabled=false;refreshWelcomeChecks()}};
  $('#welcomeLocate').onclick=()=>locateOnMap('welcomeMap','welcomeMapStatus');
  $('#welcomeSaveLocation').onclick=async()=>{const c=WMAPS.welcomeMap?.getSelected();if(!c){$('#welcomeMapStatus').textContent='حدّد موقعك على الخريطة.';return}await saveCoordinates(c);LS.set('wirdLocationDone',true);refreshWelcomeChecks()};
- $('#welcomeInstall').onclick=async()=>{const help=$('#welcomeInstallHelp');if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone){LS.set('wirdInstallDone',true);help.textContent='ورد مثبّت بالفعل.';refreshWelcomeChecks();return}if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;if(choice?.outcome==='accepted')LS.set('wirdInstallDone',true);refreshWelcomeChecks();return}help.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)?'من Safari: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».':'من قائمة المتصفح: «تثبيت ورد».'};
+ $('#welcomeInstall').onclick=async()=>{const help=$('#welcomeInstallHelp');if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone){LS.set('wirdInstallDone',true);help.textContent='وِرد مثبّت بالفعل.';refreshWelcomeChecks();return}if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;if(choice?.outcome==='accepted')LS.set('wirdInstallDone',true);refreshWelcomeChecks();return}help.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)?'من Safari: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».':'من قائمة المتصفح: «تثبيت وِرد».'};
  refreshWelcomeChecks();
 }
 function prayer(){
@@ -1687,8 +1712,8 @@ const LOGIN_HTML=`<main class="ls">
   <div class="lg-stage">
 
   <img class="lg-sprig" src="img/login/sprig.png" alt="" aria-hidden="true">
-  <img class="lg-word" src="img/login/wordmark.png" alt="ورد">
-  <h1>مرحبًا بك في ورد</h1>
+  <span class="lg-word">و<span class="kw">ِ</span>رد</span>
+  <h1>مرحبًا بك في وِرد</h1>
   <p class="lg-sub">رفيقك في القرآن والعبادة</p>
 
   <div class="lg-field lg-f1">
@@ -1726,6 +1751,28 @@ function wirdToast(msg,type){
   t.style.top='auto';t.style.bottom=bottom+'px';
   setTimeout(()=>t.remove(),type==='err'?4200:2600);
 }
+function inAppNotice(title,body){
+  if(!LS.get('reminders',false))return;
+  document.querySelectorAll('.wnotice').forEach(x=>x.remove());
+  const CRESCENT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.9 2.6a9.4 9.4 0 1 0 5.5 12.6A7.7 7.7 0 0 1 15.9 2.6Z" fill="currentColor"/></svg>';
+  const SPARKLE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c.62 4.6 1.9 6.02 6.5 6.64-4.6.62-5.88 2.04-6.5 6.64-.62-4.6-1.9-6.02-6.5-6.64 4.6-.62 5.88-2.04 6.5-6.64Z" fill="currentColor"/><path d="M18.2 15.4c.3 2.24.93 2.93 3.17 3.23-2.24.3-2.87.99-3.17 3.23-.3-2.24-.93-2.93-3.17-3.23 2.24-.3 2.87-.99 3.17-3.23Z" fill="currentColor" opacity=".72"/></svg>';
+  const CLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.4V12l3.1 1.9"/></svg>';
+  const marks=[CRESCENT,SPARKLE];
+  const lines=String(body||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,2);
+  const el=document.createElement('div');el.className='wnotice';el.setAttribute('role','status');
+  el.innerHTML='<span class="wnotice-icon"><img src="icon-192.png" alt=""></span>'
+    +'<span class="wnotice-t"><b>'+esc(title||'وِرد')+'</b>'
+    +lines.map((l,i)=>'<span class="wnotice-line">'+esc(l)+(marks[i]||'')+'</span>').join('')
+    +'</span>'
+    +'<span class="wnotice-now"><span>الآن</span>'+CLOCK+'</span>';
+  document.body.appendChild(el);
+  const anchor=document.querySelector('#app .hd')||document.querySelector('#app .page-top')||document.querySelector('#app .hs-hero');
+  const top=anchor?Math.min(innerHeight-90,Math.max(8,anchor.getBoundingClientRect().bottom+8)):8;
+  el.style.top=Math.round(top)+'px';
+  el.onclick=()=>el.remove();
+  setTimeout(()=>{if(el.isConnected)el.remove()},9000);
+}
+if('serviceWorker'in navigator){navigator.serviceWorker.addEventListener('message',e=>{const d=e.data;if(d&&d.type==='wird-push'&&d.payload)inAppNotice(d.payload.title,d.payload.body)})}
 window.alert=(message)=>wirdToast(String(message));
 function closeLogin(){document.getElementById('loginGate')?.remove()}
 function showLogin(){
@@ -1760,7 +1807,7 @@ function enterGate(mode){
   tab='profile';view=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');
   if(!mode){app.innerHTML='';showLogin();return}
   closeLogin();profile();
-  const h=document.querySelector('#app .hd');if(h){h.querySelector('h1').textContent=mode==='signup'?'إنشاء حساب في ورد':'استعادة الحساب';h.querySelector('p').textContent='رحلتك الإيمانية تبدأ من هنا'}
+  const h=document.querySelector('#app .hd');if(h){h.querySelector('h1').textContent=mode==='signup'?'إنشاء حساب في وِرد':'استعادة الحساب';h.querySelector('p').textContent='رحلتك الإيمانية تبدأ من هنا'}
   const back=document.createElement('button');back.type='button';back.className='btn l wide';back.id='gateBack';back.textContent='الرجوع إلى تسجيل الدخول';back.onclick=showLogin;
   document.getElementById('accountCard').prepend(back);
   if(mode==='signup')document.getElementById('signupMode').click();
@@ -1789,10 +1836,16 @@ const R_={home,quran,audio,adhkar,tasbeeh,qibla,prayer,stats,more,settings,group
     if(/light/.test(location.hash))LS.set('th','light');
     if(/dark/.test(location.hash))LS.set('th','dark');
     theme();let hasSession=false;try{if(SB){const {data:sd}=await SB.auth.getSession();hasSession=!!sd?.session}else{const authKey=Object.keys(localStorage).find(k=>/^sb-.+-auth-token$/.test(k));if(authKey){const cached=JSON.parse(localStorage.getItem(authKey)||'{}');hasSession=!!cached.access_token&&(!cached.expires_at||cached.expires_at*1000>Date.now())}}}catch{hasSession=false}
-    if(hasSession){const params=new URLSearchParams(location.search),saved=LS.get('wirdLastTab','home');go(params.has('join')||params.has('groups')?'groups':(R_[saved]?saved:'home'),{replace:true});const savedScroll=LS.get('wirdScroll',0);requestAnimationFrame(()=>{app.scrollTop=savedScroll||0})}else enterGate();
-    const mm=(location.hash||'').match(/p=(\d+)/);if(mm)setTimeout(()=>mushaf(+mm[1]),250)}
+    if(hasSession){
+      // البدء دائمًا من الرئيسية: لا نستعيد آخر تبويب محفوظ (كان يفتح المصحف عند الإقلاع).
+      const params=new URLSearchParams(location.search),hashPage=/[#&]p=\d+/.test(location.hash||'');
+      const landing=(params.has('join')||params.has('groups'))?'groups':(hashPage?null:'home');
+      if(landing)go(landing,{replace:true});
+      app.scrollTop=0;LS.set('wirdScroll',0);
+    }else enterGate();
+    const mm=(location.hash||'').match(/p=(\d+)/);if(mm)setTimeout(()=>openMushafPage(+mm[1]),250)}
   catch{app.textContent='محتاج نت أول مرة لتحميل البيانات.'}
-  addEventListener('hashchange',()=>{const m=(location.hash||'').match(/p=(\d+)/);if(m)mushaf(+m[1])});
+  addEventListener('hashchange',()=>{const m=(location.hash||'').match(/p=(\d+)/);if(m)openMushafPage(+m[1])});
   if(SB){const {data:sessionData}=await SB.auth.getSession();if(sessionData?.session){syncDevice().catch(()=>{});syncAllActivity().catch(()=>{});fetch('/api/groups',{headers:{Authorization:'Bearer '+sessionData.session.access_token}}).catch(()=>{})}else if(LS.get('wirdCoords',null))syncDevice().catch(()=>{})}else if(LS.get('wirdCoords',null))syncDevice().catch(()=>{});
   await hideSplash();
   if(!document.body.classList.contains('authgate'))setTimeout(showWelcomeWizard,650);

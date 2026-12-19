@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>تسجيل الدخول — ورد</title>
+<title>تسجيل الدخول — وِرد</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
+@font-face{font-family:Amiri;src:url(fonts/amiri-arabic-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
 @font-face{font-family:WirdPlex;src:url(fonts/IBMPlexSansArabic-Regular.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:WirdPlex;src:url(fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}
 @font-face{font-family:WirdPlex;src:url(fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
@@ -33,9 +36,10 @@ body{font-family:WirdPlex,system-ui,sans-serif;-webkit-text-size-adjust:100%}
 
 /* الشعار والعناوين */
 .ls .sprig{top:calc(184*var(--u));left:50%;transform:translateX(-50%);width:calc(130*var(--u))}
-.ls .word{top:calc(278*var(--u));left:50%;transform:translateX(-50%);width:calc(138*var(--u))}
-.ls h1{position:absolute;top:calc(372*var(--u));left:0;right:0;text-align:center;font-weight:700;font-size:calc(24*var(--u));line-height:calc(34*var(--u));color:#0B3B22}
-.ls .sub{position:absolute;top:calc(407*var(--u));left:0;right:0;text-align:center;font-weight:500;font-size:calc(12*var(--u));line-height:calc(18*var(--u));color:#7A7A5E}
+.ls .word{position:absolute;top:calc(266*var(--u));left:50%;transform:translateX(-50%);font:700 calc(86*var(--u))/1 Amiri,serif;color:#0E3A21;text-align:center;white-space:nowrap;line-height:1}
+.ls .word .kw{position:relative;display:inline-block;top:-.235em;right:-.10em}
+.ls h1{position:absolute;top:calc(380*var(--u));left:0;right:0;text-align:center;font-weight:700;font-size:calc(24*var(--u));line-height:calc(34*var(--u));color:#0B3B22}
+.ls .sub{position:absolute;top:calc(414*var(--u));left:0;right:0;text-align:center;font-weight:500;font-size:calc(12*var(--u));line-height:calc(18*var(--u));color:#7A7A5E}
 
 /* الحقول */
 .ls .field{position:absolute;left:calc(30*var(--u));width:calc(330*var(--u));height:calc(52*var(--u));border-radius:calc(14*var(--u));background:#FFFDF6;border:1px solid #E7D6AC}
@@ -78,8 +82,8 @@ body{font-family:WirdPlex,system-ui,sans-serif;-webkit-text-size-adjust:100%}
   <img class="lf-br" src="img/login/leaves-bottom-right.png" alt="" aria-hidden="true">
 
   <img class="sprig" src="img/login/sprig.png" alt="" aria-hidden="true">
-  <img class="word" src="img/login/wordmark.png" alt="ورد">
-  <h1>مرحبًا بك في ورد</h1>
+  <span class="word">و<span class="kw">ِ</span>رد</span>
+  <h1>مرحبًا بك في وِرد</h1>
   <p class="sub">سهّل دخولك المتحقّقة والمنتظمة من جميع الجلسات</p>
 
   <div class="field f1">
