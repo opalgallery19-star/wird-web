@@ -26,7 +26,7 @@ try{const savedTheme=JSON.parse(localStorage.getItem('th'));document.documentEle
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>#splash{position:fixed;inset:0;z-index:9999;background:#FBEDC9;background:var(--cream,#FBEDC9);display:flex;justify-content:center;transition:opacity .45s ease}#splash.out{opacity:0;pointer-events:none}#splash img{width:100%;max-width:430px;height:100%;object-fit:cover;object-position:center 40%;display:block}#splash .splash-word{position:absolute;inset-inline:0;top:35.7%;transform:translateY(-50%);text-align:center;font:700 120px/1 H,serif;font-size:14.3vh;color:#0E7742;pointer-events:none}#splash .splash-word .kw{position:relative;display:inline-block;top:-.235em;right:-.10em}</style>
-<link rel="stylesheet" href="styles.css?v=83">
+<link rel="stylesheet" href="styles.css?v=93">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="img/splash.webp" alt="وِرد — رفيقك في القرآن والعبادة" decoding="async" fetchpriority="high"><span class="splash-word">و<span class="kw">ِ</span>رد</span></div>
@@ -347,50 +347,56 @@ function khatmaInfo(){
 }
 const KHATMA_TYPES=['قراءة','حفظ','تدبر','مراجعة'];
 const WEEK_NAMES=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-/* صفحة الختمة: تعرض تقدّم الختمة، وإن لم تكن هناك ختمة تعرض حالها الفارغة. */
+/* صفحة الختمة: تعرض تقدّم الختمة، وإن لم تكن هناك ختمة تفتح صفحة الختمة الجديدة. */
 function khatmaPage(){
-  const k=khatmaInfo();
-  if(k){khatmaSheet();return}
-  const o=bigSheet(`<div class="row"><div><b>ختمتك</b><div class="mu">لسه مفيش ختمة</div></div><button class="btn l" data-wclose>إغلاق</button></div>
-    <p class="mu" style="margin:12px 0">ابدأ ختمة وحدد نوعها ومدتها، وتابع نسبة إنجازك وتاريخ الانتهاء.</p>
-    <button class="btn wide" id="khAdd">إضافة ختمة</button>`);
-  o.querySelector('#khAdd').onclick=()=>{o.remove();khatmaSheet()};
+  if(khatmaInfo()){khatmaSheet();return}
+  khatmaNewPage(()=>mushaf(Number(LS.get('mp',1))||1));
 }
 function khatmaSheet(){
   const k=khatmaInfo();
-  if(k){
-    const o=bigSheet(`<div class="row"><div><b>ختمتك</b><div class="mu">${esc(k.type)} · ${ar(k.days)} يومًا</div></div><button class="btn l" data-wclose>إغلاق</button></div>
-      <div class="kh-prog"><div class="bar"><i style="width:${k.pct}%"></i></div><b>${ar(k.pct)}٪</b></div>
-      <div class="kh-grid"><span>الصفحات</span><b>${ar(k.done)} من ${ar(k.total)}</b><span>من</span><b>صفحة ${ar(k.from)}</b><span>إلى</span><b>صفحة ${ar(k.to)}</b><span>أيام القراءة</span><b>${k.week&&k.week.length?k.week.map(d=>WEEK_NAMES[d]).join(' · '):'كل يوم'}</b><span>تنتهي</span><b>${esc(k.end.toLocaleDateString('ar-EG'))}</b></div>
-      <button class="btn wide" id="khGo">تابع من صفحة ${ar(Math.min(k.to,(LS.get('mp',k.from)||k.from)))}</button>
-      <button class="btn l wide" id="khNew" style="margin-top:7px">ختمة جديدة</button>
-      <button class="btn l wide" id="khEnd" style="margin-top:7px">إنهاء الختمة</button>`);
-    o.querySelector('#khGo').onclick=()=>{o.remove();mushaf(Number(LS.get('mp',k.from))||k.from)};
-    o.querySelector('#khNew').onclick=()=>{LS.set('khatma',null);if(tab==='home')home();o.remove();khatmaSheet()};
-    o.querySelector('#khEnd').onclick=()=>{if(confirm('إنهاء الختمة الحالية وحذف تقدّمها؟')){LS.set('khatma',null);if(tab==='home')home();o.remove();wirdToast('تم إنهاء الختمة')}};
-    return;
-  }
+  if(!k){khatmaNewPage();return}
+  const o=bigSheet(`<div class="row"><div><b>ختمتك</b><div class="mu">${esc(k.type)} · ${ar(k.days)} يومًا</div></div><button class="btn l" data-wclose>إغلاق</button></div>
+    <div class="kh-prog"><div class="bar"><i style="width:${k.pct}%"></i></div><b>${ar(k.pct)}٪</b></div>
+    <div class="kh-grid"><span>الصفحات</span><b>${ar(k.done)} من ${ar(k.total)}</b><span>من</span><b>صفحة ${ar(k.from)}</b><span>إلى</span><b>صفحة ${ar(k.to)}</b><span>أيام القراءة</span><b>${k.week&&k.week.length?k.week.map(d=>WEEK_NAMES[d]).join(' · '):'كل يوم'}</b><span>تنتهي</span><b>${esc(k.end.toLocaleDateString('ar-EG'))}</b></div>
+    <button class="btn wide" id="khGo">تابع من صفحة ${ar(Math.min(k.to,(LS.get('mp',k.from)||k.from)))}</button>
+    <button class="btn l wide" id="khNew" style="margin-top:7px">ختمة جديدة</button>
+    <button class="btn l wide" id="khEnd" style="margin-top:7px">إنهاء الختمة</button>`);
+  o.querySelector('#khGo').onclick=()=>{o.remove();mushaf(Number(LS.get('mp',k.from))||k.from)};
+  o.querySelector('#khNew').onclick=()=>{o.remove();khatmaNewPage(()=>{if(tab==='home')home();else khatmaPage()})};
+  o.querySelector('#khEnd').onclick=()=>{if(confirm('إنهاء الختمة الحالية وحذف تقدّمها؟')){LS.set('khatma',null);if(tab==='home')home();o.remove();wirdToast('تم إنهاء الختمة')}};
+}
+/* صفحة «ختمة جديدة» كاملة بدل النافذة المنبثقة: نفس الحقول ونفس التحقق. */
+function khatmaNewPage(back){
+  document.body.classList.remove('hm');
+  document.querySelectorAll('.wsheet').forEach(x=>x.remove());
+  app.onclick=null;
   const st=LS.get('khForm',{type:'قراءة',days:30,from:1,to:604,week:[0,1,2,3,4,5,6]});
-  const o=bigSheet(`<div class="row"><div><b>ختمة جديدة</b><div class="mu">حدد النوع والمدة ونطاق الصفحات وأيام القراءة</div></div><button class="btn l" data-wclose>إغلاق</button></div>
-    <label>نوع الختمة</label><div class="chips" id="khType">${KHATMA_TYPES.map(t=>`<button class="chip ${st.type===t?'on':''}" data-kht="${t}">${t}</button>`).join('')}</div>
-    <label>المدة بالأيام</label><input id="khDays" inputmode="numeric" value="${ar(st.days)}">
-    <div class="row" style="gap:8px"><div style="flex:1"><label>من صفحة</label><input id="khFrom" inputmode="numeric" value="${ar(st.from)}"></div><div style="flex:1"><label>إلى صفحة</label><input id="khTo" inputmode="numeric" value="${ar(st.to)}"></div></div>
-    <label>أيام القراءة</label><div class="chips" id="khWeek">${WEEK_NAMES.map((w,i)=>`<button class="chip ${(st.week||[]).includes(i)?'on':''}" data-khw="${i}">${w}</button>`).join('')}</div>
-    <div id="khStatus" class="mu" style="margin-top:8px"></div>
-    <button class="btn wide" id="khStart" style="margin-top:10px">ابدأ الختمة</button>`);
-  let form={...st,week:[...(st.week||[0,1,2,3,4,5,6])]};
-  o.querySelector('#khType').onclick=e=>{const b=e.target.closest('[data-kht]');if(!b)return;form.type=b.dataset.kht;o.querySelectorAll('#khType .chip').forEach(c=>c.classList.toggle('on',c===b))};
-  o.querySelector('#khWeek').onclick=e=>{const b=e.target.closest('[data-khw]');if(!b)return;const d=+b.dataset.khw;form.week=form.week.includes(d)?form.week.filter(x=>x!==d):[...form.week,d].sort();b.classList.toggle('on',form.week.includes(d))};
-  o.querySelector('#khStart').onclick=()=>{
-    const days=Math.max(1,Math.min(365,num(o.querySelector('#khDays').value)||30));
-    const from=Math.max(1,Math.min(604,num(o.querySelector('#khFrom').value)||1));
-    const to=Math.max(1,Math.min(604,num(o.querySelector('#khTo').value)||604));
-    if(to<from){o.querySelector('#khStatus').textContent='نهاية النطاق لازم تكون بعد بدايته.';return}
-    if(!form.week.length){o.querySelector('#khStatus').textContent='اختر يومًا واحدًا على الأقل.';return}
+  const form={type:st.type||'قراءة',days:Number(st.days)||30,from:Number(st.from)||1,to:Number(st.to)||604,week:[...((st.week&&st.week.length)?st.week:[0,1,2,3,4,5,6])]};
+  app.innerHTML=`<div class="plv kh-new">
+    <div class="plv-hd"><button class="bk" id="khBack" aria-label="رجوع">‹</button><h1>ختمة جديدة</h1><p>حدد النوع والمدة ونطاق الصفحات وأيام القراءة</p></div>
+    <div class="plv-card"><h3>نوع الختمة</h3><div class="kh-chips" id="khType">${KHATMA_TYPES.map(t=>`<button type="button" class="chip ${form.type===t?'on':''}" data-kht="${t}">${t}</button>`).join('')}</div></div>
+    <div class="plv-card"><h3>المدة</h3><label for="khDays">المدة بالأيام</label><input id="khDays" inputmode="numeric" value="${ar(form.days)}"></div>
+    <div class="plv-card"><h3>نطاق الصفحات</h3><div class="row" style="gap:8px;align-items:flex-end"><div style="flex:1"><label for="khFrom">من صفحة</label><input id="khFrom" inputmode="numeric" value="${ar(form.from)}"></div><div style="flex:1"><label for="khTo">إلى صفحة</label><input id="khTo" inputmode="numeric" value="${ar(form.to)}"></div></div></div>
+    <div class="plv-card"><h3>أيام القراءة</h3><div class="kh-chips" id="khWeek">${WEEK_NAMES.map((w,i)=>`<button type="button" class="chip ${form.week.includes(i)?'on':''}" data-khw="${i}">${w}</button>`).join('')}</div></div>
+    <div id="khStatus" class="mu" style="margin:0 2px 2px"></div>
+    <button type="button" class="plv-save" id="khStart">ابدأ الختمة</button></div>`;
+  app.scrollTop=0;
+  const backFn=()=>{if(typeof back==='function')back();else home()};
+  $('#khBack').onclick=backFn;
+  $('#khType').onclick=e=>{const b=e.target.closest('[data-kht]');if(!b)return;form.type=b.dataset.kht;$('#khType').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b))};
+  $('#khWeek').onclick=e=>{const b=e.target.closest('[data-khw]');if(!b)return;const d=+b.dataset.khw;form.week=form.week.includes(d)?form.week.filter(x=>x!==d):[...form.week,d].sort((x,y)=>x-y);b.classList.toggle('on',form.week.includes(d));$('#khStatus').textContent=''};
+  $('#khStart').onclick=()=>{
+    const days=Math.max(1,Math.min(365,num($('#khDays').value)||30));
+    const from=Math.max(1,Math.min(604,num($('#khFrom').value)||1));
+    const to=Math.max(1,Math.min(604,num($('#khTo').value)||604));
+    const stt=$('#khStatus');
+    if(to<from){stt.textContent='نهاية النطاق لازم تكون بعد بدايته.';return}
+    if(!form.week.length){stt.textContent='اختر يومًا واحدًا على الأقل.';return}
+    if(khatmaInfo()&&!confirm('عندك ختمة شغالة. تبدأ ختمة جديدة وتستبدلها؟'))return;
     LS.set('khForm',{...form,days,from,to});
     LS.set('khatma',{id:Date.now(),type:form.type,days,from,to,week:form.week,start:Date.now(),read:{}});
-    if(tab==='home')home();
-    o.remove();wirdToast('بدأت ختمتك: '+ar(to-from+1)+' صفحة في '+ar(days)+' يومًا');khatmaSheet();
+    backFn();
+    wirdToast('بدأت ختمتك: '+ar(to-from+1)+' صفحة في '+ar(days)+' يومًا');
   };
 }
 function readingSheet(){
@@ -508,7 +514,7 @@ function mushafPicker(){
     const t=e.target.closest('[data-p]');if(t){mushaf(+t.dataset.p);return}
     const rv=e.target.closest('[data-rv]');if(rv){mushaf(+rv.dataset.rv);return}
     const rb=e.target.closest('[data-rub]');if(rb){const [ss,aa]=rb.dataset.rub.split(':').map(Number);const gi=verseIndex().get(ss+':'+aa);selectedMushafAyah={s:ss,a:aa};LS.set('last',{s:ss,a:aa});mushaf(gi!=null?Q.ayahs[gi][2]:1);return}
-    const kh=e.target.closest('[data-kh]');if(kh){if(kh.dataset.kh==='go'){const k=khatmaInfo();mushaf(Number(LS.get('mp',k.from))||k.from)}else khatmaSheet();return}
+    const kh=e.target.closest('[data-kh]');if(kh){if(kh.dataset.kh==='go'){const k=khatmaInfo();mushaf(Number(LS.get('mp',k.from))||k.from)}else khatmaNewPage(()=>mushafPicker());return}
     const h=e.target.closest('[data-open]');if(h)toggle(h);
   };
   $('#mpickQ').oninput=()=>draw();
@@ -703,6 +709,8 @@ async function mushaf(p){
   document.querySelectorAll('.mplaybar,.mrail,.mushaf-panel,#radialMenu,#mpbHint,#mpbNote,#mlegendPanel,.qf-exit,.miniplayer,#hifzBar').forEach(x=>x.remove());
   app.classList.add('mv');document.body.classList.add('mv');requestAnimationFrame(syncNavH);
   let txt=LS.get('mtxt',false);const dk=dark();
+  /* ألوان التجويد مفعّلة افتراضيًا وثابتة بين الصفحات وبين الفتحات حتى يخفيها بنفسه. */
+  const tajweedWanted=LS.get('tajweed',true);
   app.innerHTML=`<div class="mwrap">${mshortRow()}<div class="hifz-bar" id="hifzBar" role="status" hidden></div><div class="msheet orn" id="msheet" tabindex="0" aria-label="صفحة المصحف. اضغط مرة لإظهار أو إخفاء الأدوات، ومرتين لخيارات التجويد."><div class="mu" style="text-align:center;padding:30px 0">جارٍ تحميل الصفحة ${ar(p)}…</div></div></div>`;
   const sheet=$('#msheet');wireShortcuts(app);
   const a0=Q.ayahs[Q.pageStart[p]]||[1,1,1,1],surah=a0[0],juz=a0[3];
@@ -711,14 +719,19 @@ async function mushaf(p){
   if(!txt){
     try{QDATA=QDATA||await j('data/qcf_v4.json')}catch{QDATA=null}
     if(!sheet.isConnected)return;
-    const fam=QDATA?await qcfFont(p):null;
+    const fam=QDATA?((await qcfFont(p))||(await qcfFont(p))):null;
     if(!sheet.isConnected)return;
-    if(!fam){LS.set('mtxt',true);return mushaf(p)}
-    sheet.classList.add('qcf');
-    sheet.innerHTML=`<div class="mblock" id="mblock"><div class="qcf-frame" id="qcfFrame"><div class="qcf-sizer" id="qcfSizer"><div class="qcf-page" id="qcfPage" dir="rtl" style="font-family:'${fam}'">${qcfPageHtml(p)}</div></div></div>${foot}</div>`;
-    const qp=$('#qcfPage');
-    qcfDesign(qp);fitQcf();qcfPrefetch(p);
-  }else{
+    /* لو خط الصفحة ما جهزش: منغيّرش وضع المستخدم ولا بنطفي الألوان —
+       بنعرض الصفحة نص عادي بالألوان للصفحة دي بس، والخط بيكمل في الصفحة اللي بعدها. */
+    if(!fam){txt=true}
+    else{
+      sheet.classList.add('qcf');
+      sheet.innerHTML=`<div class="mblock" id="mblock"><div class="qcf-frame" id="qcfFrame"><div class="qcf-sizer" id="qcfSizer"><div class="qcf-page" id="qcfPage" dir="rtl" style="font-family:'${fam}'">${qcfPageHtml(p)}</div></div></div>${foot}</div>`;
+      const qp=$('#qcfPage');
+      qcfDesign(qp);fitQcf();qcfPrefetch(p);
+    }
+  }
+  if(txt){
     try{FB=FB||await j('data/mushaf_pages.json')}catch{}
     try{TW=TW||await j('data/tajweed_words.json')}catch{TW={}}
     if(!sheet.isConnected)return;
@@ -736,7 +749,7 @@ async function mushaf(p){
   }
   function applyTajweed(plain){
     if(!textBox||!legend)return;
-    txt=plain;LS.set('mtxt',plain);legend.style.display=plain?'none':'flex';
+    txt=plain;LS.set('mtxt',plain);LS.set('tajweed',!plain);legend.style.display=plain?'none':'flex';
     clearTajweed();
     /* إعادة بناء الصفحة نفسها: الألوان جزء من الوسم، والنص لا يتغيّر. */
     textBox.innerHTML=pageLinesHtml(p,!plain);
@@ -748,7 +761,7 @@ async function mushaf(p){
     fitPage();
   }
   if(legend)legend.textContent='';
-  if(!txt&&TJ_API&&textBox)colourTajweed(textBox,T,P);
+  if(txt&&tajweedWanted&&TJ_API&&textBox)colourTajweed(textBox,T,P);
   const motionClass=skipPageEnter?'':(mushafDirection==='next'?'mushaf-enter-next':'mushaf-enter-prev');skipPageEnter=false;
   sheet.classList.remove('mushaf-enter-next','mushaf-enter-prev');
   if(motionClass)requestAnimationFrame(()=>{sheet.classList.add(motionClass);setTimeout(()=>sheet.classList.remove(motionClass),240)});
@@ -968,7 +981,7 @@ async function mushaf(p){
   legendPanel.innerHTML=TL.map((t,i)=>`<b><i style="background:${(dk?TN:TJ)[i]}"></i>${t}</b>`).join('');
   document.body.insertBefore(legendPanel,$('#nav'));
   /* المفتاح ظاهر أسفل الصفحة دائمًا ما دامت ألوان التجويد مفعّلة، ويختفي مع إيقافها. */
-  const showLegend=()=>{const on=!txt;legendPanel.hidden=!on;bar.classList.toggle('with-legend',on);hint.classList.toggle('up',on);note.classList.toggle('up',on);fitPage()};
+  const showLegend=()=>{const on=txt?LS.get('tajweed',true):true;legendPanel.hidden=!on;bar.classList.toggle('with-legend',on);hint.classList.toggle('up',on);note.classList.toggle('up',on);fitPage()};
   const hideLegendOnly=()=>{showLegend(false);buzz(12)};
   let hintTimer=null;
   const barHint=(text,sticky=false)=>{if(hintTimer){clearTimeout(hintTimer);hintTimer=null}hint.textContent=text||'';hint.hidden=!text;if(text&&!sticky)hintTimer=setTimeout(()=>{hint.hidden=true;hint.textContent=''},2600)};
@@ -1186,7 +1199,7 @@ async function mushafSearchPanel(){
 }
 
 
-async function dlFonts(){await prepareUthmanicFont()}
+async function dlFonts(){if(await loadFont()){wirdToast('خط المصحف جاهز على جهازك، مش محتاج تنزيل.');return}await prepareUthmanicFont()}
 
 
 /* ---------- الاستماع إلى؟ : تشغيل بالآية من everyayah ---------- */
@@ -1621,14 +1634,45 @@ async function audio(){
 let ac=0,ai=0;
 const ADK_W={1:'١',3:'ثلاث مرات',4:'أربع مرات',7:'سبع مرات',10:'عشر مرات',100:'مائة مرة'};
 /* نص الذكر القرآني يُبنى من بيانات القرآن نفسها (data/quran.json) */
+/* الآيات داخل الأذكار تُرسم بخط المصحف نفسه (نفس النص الموثّق ونفس ألوان التجويد المدمجة في الخط) */
+function qcfAyahBlock(s,a){
+  const key=s+':'+a;
+  let from=-1,to=-1;
+  if(QDATA&&QDATA.ayah)for(let i=0;i<QDATA.ayah.length;i++){if(QDATA.ayah[i]===key){if(from<0)from=i;to=i}}
+  const ix=ayahGlobalIndex(s,a),pg=ix!=null?Q.ayahs[ix][2]:null,fam=pg?QFONTS[pg]:null;
+  if(from<0||!fam){const ay=Q.ayahs[(Q.surahs[s-1]?.first||0)+(a-1)];return `<p class="aya">${esc((ay&&ay[4])||'')}<span class="ayah-end">${ar(a)}</span></p>`}
+  const txt=esc(QDATA.words.slice(from,to+1).join(' '));
+  /* رقم الآية مرسوم جوه الخط نفسه، فمش بنضيف عليه علامة تانية */
+  return `<p class="aya adk-qcf" dir="rtl" style="font-family:'${fam}'"><span data-k="${key}">${txt}</span></p>`;
+}
 function adhkarQText(it){const q=it.q||{};let out='';
  if(q.istiadha)out+=`<p class="istiadha">${esc(q.istiadha)}</p>`;
- (q.surahs||[]).forEach(sn=>{const sy=Q.surahs[sn-1];out+=`<p class="basmala">${Q.basmala}</p>`;let line='';for(let k=0;k<sy.count;k++){const a=Q.ayahs[sy.first+k];line+=esc(a[4])+`<span class="ayah-end">${ar(a[1])}</span> `}out+=`<p class="aya">${line.trim()}</p>`});
- (q.ayahs||[]).forEach(pair=>{const sy=Q.surahs[pair[0]-1],ay=Q.ayahs[sy.first+pair[1]-1];out+=`<p class="aya">${esc(ay[4])}<span class="ayah-end">${ar(pair[1])}</span></p>`});
- if(q.ref)out+=`<span class="ref">${esc(q.ref)}</span>`;
+ (q.surahs||[]).forEach(sn=>{const sy=Q.surahs[sn-1];out+=`<p class="basmala">${esc(Q.basmala)}</p>`;for(let k=0;k<sy.count;k++)out+=qcfAyahBlock(sn,k+1)});
+ (q.ayahs||[]).forEach(([s2,a2])=>out+=qcfAyahBlock(s2,a2));
+ if(q.ref)out+=`<span class="ref" style="display:block;margin-top:6px">${esc(q.ref)}</span>`;
  return out}
+/* الفضل والمصدر: نص موثّق من مصدر خارجي مع تخريجه، مش كتابة من عندنا */
+function adhkarFadl(it){
+  if(!it||(!it.f&&!it.fs))return '';
+  const div='<div class="adk-div" aria-hidden="true"></div>';
+  const src=it.fs?`<small>المصدر: ${esc(it.fs)}</small>`:'';
+  if(!it.f)return div+`<div class="adk-fadl only-src">${src}</div>`;
+  return div+`<div class="adk-fadl"><b>الفضل</b><p>${esc(it.f)}</p>${src}</div>`;
+}
+/* تجهيز خطوط الصفحات اللي فيها آيات قبل الرسم */
+async function adhkarPrep(c){
+  const pages=new Set();
+  (c.items||[]).forEach(it=>{const q=it.q||{};
+    (q.surahs||[]).forEach(sn=>{const sy=Q.surahs[sn-1];if(!sy)return;for(let k=0;k<sy.count;k++){const ay=Q.ayahs[sy.first+k];if(ay)pages.add(ay[2])}});
+    (q.ayahs||[]).forEach(([s2,a2])=>{const ix=ayahGlobalIndex(s2,a2);if(ix!=null)pages.add(Q.ayahs[ix][2])});
+  });
+  if(!pages.size)return;
+  try{QDATA=QDATA||await j('data/qcf_v4.json')}catch{return}
+  for(const p of pages)await qcfFont(p);
+}
 /* أذكار المساء: قائمة كاملة، كل ذكر ببطاقته وعدّاده */
-function adhkarList(c){
+async function adhkarList(c){
+ await adhkarPrep(c);
  const key='ad:'+today()+':'+c.id,st=LS.get(key,{}),items=c.items,n=items.length;
  const need=it=>it.r||1;
  const doneOf=()=>items.filter((x,i)=>(st[i]||0)>=need(x)).length;
@@ -1637,27 +1681,30 @@ function adhkarList(c){
   const lbl=state==='done'?'<span class="adk-done">تمّ</span>':(state==='part'?'<span class="adk-done" style="opacity:.85">جاري</span>':'');
   const body=it.t?`<p>${it.t}</p>`:adhkarQText(it);
   const ref=(it.t&&it.q&&it.q.ref)?`<span class="ref">${esc(it.q.ref)}</span>`:'';
+  const fadl=adhkarFadl(it);
   const w=it.w||ADK_W[nd]||ar(nd);
-  return `<article class="adk" data-i="${i}" data-state="${state}"><div class="dhikr"><div class="text">${body}${ref}</div></div><div class="adk-foot"><span class="adk-rep">التكرار <b>${w}</b></span><span class="adk-act">${lbl}<span class="adk-btn">${btn}</span></span></div></article>`};
- app.innerHTML=`<div class="hd"><h1>${c.title}</h1><p id="adkP"></p></div>
- <div class="chips">${A.categories.map((x,i)=>`<button class="chip ${i===ac?'on':''}" data-c="${i}">${x.title}</button>`).join('')}</div>
- <div class="adk-prog"><div class="bar"><i id="adkB"></i></div><span id="adkPct"></span></div>
+  return `<article class="adk" data-i="${i}" data-state="${state}"><span class="adk-num">${ar(i+1)}</span><div class="dhikr"><div class="text">${body}${ref}${fadl}</div></div><div class="adk-foot"><span class="adk-rep">التكرار <b>${w}</b></span><span class="adk-act">${lbl}<span class="adk-btn" style="--p:${Math.round(have/nd*100)}">${btn}</span></span></div></article>`};
+ app.innerHTML=`<div class="hd adk-hd"><h1>${c.title}</h1>
+  <div class="hd-pill"><span class="hd-ring" id="adkRing" style="--p:0"></span><span id="adkP"></span></div><div class="hd-progbar" aria-hidden="true"><i id="adkBar" style="width:0"></i></div></div>
+ <div class="chips adk-chips">${A.categories.map((x,i)=>`<button class="chip ${i===ac?'on':''}" data-c="${i}">${x.title}</button>`).join('')}</div>
  <div class="adk-list grow" id="adkL">${items.map(card).join('')}</div>
  ${c.source?`<p class="adk-src">${esc(c.source)}</p>`:''}`;
- const upd=()=>{const d=doneOf(),pct=Math.round(d/n*100);$('#adkP').textContent=`${ar(d)} من ${ar(n)} · باقي ${ar(n-d)}`;$('#adkB').style.width=pct+'%';$('#adkPct').textContent=ar(pct)+'٪'};
+ const upd=()=>{const d=doneOf(),pct=Math.round(d/n*100);$('#adkP').textContent=`${ar(d)} من ${ar(n)}`;const ring=$('#adkRing');if(ring)ring.style.setProperty('--p',pct);const bar=$('#adkBar');if(bar)bar.style.width=pct+'%'};
  upd();
  document.querySelector('.chips').onclick=e=>{const b=e.target.closest('[data-c]');if(b){ac=+b.dataset.c;ai=0;adhkar()}};
  $('#adkL').onclick=e=>{const a=e.target.closest('[data-i]');if(!a)return;const i=+a.dataset.i,it=items[i],nd=need(it),have=st[i]||0;if(have>=nd)return;st[i]=have+1;LS.set(key,st);buzz(12);if(st[i]>=nd){bump(d=>d.a++);buzz([40,30,40])}a.outerHTML=card(it,i);upd()};
 }
-function adhkar(){
+async function adhkar(){
+ const cPre=A.categories[ac];if(cPre&&cPre.items)await adhkarPrep(cPre);
  const c0=A.categories[ac];if(c0&&c0.list)return adhkarList(c0);
  const c=A.categories[ac],key=
 'ad:'+today()+':'+c.id,st=LS.get(key,{}),it=c.items[ai],need=it.r||1,have=st[ai]||0;
   const done=c.items.filter((x,i)=>(st[i]||0)>=(x.r||1)).length,n=c.items.length;
-  app.innerHTML=`<div class="hd"><h1>${c.title}</h1><p>${ar(done)} من ${ar(n)}</p></div>
-  <div class="chips">${A.categories.map((x,i)=>`<button class="chip ${i===ac?'on':''}" data-c="${i}">${x.title}</button>`).join('')}</div>
+  app.innerHTML=`<div class="hd adk-hd"><h1>${c.title}</h1>
+  <div class="hd-pill"><span class="hd-ring" style="--p:${Math.round(done/n*100)}"></span><span>${ar(done)} من ${ar(n)}</span></div></div>
+  <div class="chips adk-chips">${A.categories.map((x,i)=>`<button class="chip ${i===ac?'on':''}" data-c="${i}">${x.title}</button>`).join('')}</div>
   <div class="bar"><i style="width:${done/n*100}%"></i></div>
-  <div class="dhikr grow" id="dk"><div class="text"><p>${ar(it.t)}</p><span class="mu">التكرار: ${ar(need)}</span></div><div class="counter"><span><b>${ar(have)}</b><small>${have>=need?'✓ تمّ':'اضغط للعدّ'}</small></span></div></div>
+  <div class="dhikr grow adk-single" id="dk"><div class="text">${it.t?`<p>${ar(it.t)}</p>`:adhkarQText(it)}${adhkarFadl(it)}<span class="mu">التكرار: ${ar(need)}</span></div><div class="counter"><span><b>${ar(have)}</b><small>${have>=need?'✓ تمّ':'اضغط للعدّ'}</small></span></div></div>
   <div class="row"><button class="btn l" id="pv">السابق</button><span class="mu">${ar(ai+1)} من ${ar(n)}</span><button class="btn" id="nx">التالي</button></div>`;
   document.querySelector('.chips').onclick=e=>{const b=e.target.closest('[data-c]');if(b){ac=+b.dataset.c;ai=0;adhkar()}};
   $('#pv').onclick=()=>{ai=Math.max(0,ai-1);adhkar()};$('#nx').onclick=()=>{ai=Math.min(n-1,ai+1);adhkar()};
@@ -1788,7 +1835,7 @@ function hifzMarkAyah(s,a){
 }
 function openWird(kind){
  if(kind==='khatma'){khatmaPage();return}
- if(kind==='add'){khatmaSheet();return}
+ if(kind==='add'){go('plan');return}
  if(kind==='read'){go('quran');mushaf(nextReadPage());return}
  if(kind==='hifz'){const [s,a,page]=hifzTurnAyah();go('quran');selectedMushafAyah={s,a};mushaf(page)}
 }
@@ -1804,7 +1851,7 @@ function homeWirdBlock(){
  const head=`<div class="hw-h"><b>نكمل وردك</b><small>ورد اليوم</small></div>`;
  const k=khatmaInfo();
  if(!k)return `<section class="hs-wird" aria-label="نكمل وردك">${head}
-  <div class="hw-add"><p>لسه مفيش ختمة. ابدأ ختمة وحدد نوعها ومدتها، ونسبة إنجازك هتظهر هنا.</p><button type="button" class="btn wide" data-hw="add">إضافة ختمة</button></div>
+  <div class="hw-add"><p>لسه مفيش ورد. ابدأ وردك وحدد مقداره ومدته، ونسبة إنجازك هتظهر هنا.</p><button type="button" class="btn wide" data-hw="add">إضافة ورد</button></div>
  </section>`;
  const kh=`<div class="hw-kh"><span class="kh-badge">${ic('target')}ختمة ${esc(k.type)}</span><span class="kh-t"><b>${esc(k.type)} — ${ar(k.total)} ${pl(k.total,'صفحة','صفحتين','صفحات','صفحة')} في ${ar(k.days)} ${pl(k.days,'يوم','يومان','أيام','يومًا')}</b><small>${ar(k.done)} من ${ar(k.total)} صفحة · تنتهي ${esc(k.end.toLocaleDateString('ar-EG',{day:'numeric',month:'long'}))}</small><span class="hw-bar"><i style="width:${k.pct}%"></i></span></span><button class="hw-go" type="button" data-hw="khatma">متابعة</button></div>`;
  return `<section class="hs-wird" aria-label="نكمل وردك">${head}${kh}
@@ -1866,6 +1913,13 @@ async function runSetupBanner(k){
   }catch(e){wirdToast((e&&e.message)||'تعذّر إتمام الخطوة','err');return}
   home();
 }
+/* تاريخ اليوم: ميلادي وهجري، بأرقام عربية زي باقي التطبيق. */
+function hsDateText(){
+  const d=new Date();let g='',h='';
+  try{g=new Intl.DateTimeFormat('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d)}catch{g=d.toLocaleDateString('ar-EG')}
+  try{h=new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(d)}catch{h=''}
+  return {g:g.replace(/،\s*/,' ').trim(),h:h.trim()};
+}
 function home(){
   document.body.classList.add('hm');
   const ld=LS.get('last',null),a=ld&&Q.ayahs[Q.surahs[ld.s-1]?.first+ld.a-1],lastPage=LS.get('mp',1),position=(a?.[2]===lastPage?a:null)||Q.ayahs[Q.pageStart[lastPage]]||Q.ayahs[0];
@@ -1875,7 +1929,7 @@ function home(){
   const CA={qalyubia:'القليوبية',cairo:'القاهرة',giza:'الجيزة',alexandria:'الإسكندرية'};
   const city=coords?'موقعك':(pc?(CA[pc.toLowerCase()]||pc):'القليوبية'),n=remCount();
   const row=items=>`<div class="hs-grid">${items.map(([key,icon,label])=>`<button type="button" data-g="${key}">${ic(icon)}<span>${label}</span></button>`).join('')}</div>`;
-  const mpBar=miniPlayerHtml();
+  const hsDate=hsDateText(),mpBar=miniPlayerHtml();
   app.innerHTML=`<section class="hs" aria-label="الرئيسية">
     <div class="hs-hero"><h1 class="hs-visually-hidden">وِرد، رفيقك في القرآن والعبادة</h1><img src="img/home/hero-art.webp" width="852" height="391" alt=""><span class="hs-word" aria-hidden="true">و<span class="kw">ِ</span>رد</span>
     <button type="button" class="hs-profile" data-g="profile" aria-label="حسابي">${ic('user')}</button>
@@ -1884,6 +1938,7 @@ function home(){
     <div class="hs-content">
       <button type="button" class="hs-prayer" data-g="prayer">
         <span class="hs-pt-head"><span class="hs-pt-mark">${ic('mosque')}</span><b>مواقيت الصلاة</b><span class="hs-pt-city">${ic('pin')}<small>${esc(city)}</small></span></span>
+        <span class="hs-pt-date"><span>${esc(hsDate.g)}</span><i aria-hidden="true"></i><span>${esc(hsDate.h)}</span></span>
         <span class="hs-pt-count"><span class="hs-pt-count-top">متبقٍ لصلاة <b class="hs-next-name">—</b><i class="hs-next-time"></i></span><span class="hs-count">جارٍ تحميل المواقيت…</span></span>
         <span class="hs-pt-row">${PN.map((label,i)=>`<span class="hs-pt-col"><b>${label}</b><span data-pt="${i}">--:--</span></span>`).join('')}</span>
       </button>
@@ -2021,7 +2076,7 @@ function settings(){
  wireReminders();
  $('#setupOpen').onclick=()=>showWelcomeWizard(true);
  $('#offlineBtn').onclick=e=>dlFonts(e.currentTarget);
- getStoredFont().then(b=>{const el=$('#fontState');if(el)el.textContent=b?'منزّل':'غير منزّل'}).catch(()=>{});
+ loadFont().then(ok=>{const el=$('#fontState');if(el)el.textContent=ok?'جاهز':'غير جاهز'}).catch(()=>{});
  $('#ex').onclick=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);o[k]=localStorage.getItem(k)}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='wird-backup.json';a.click()};
  $('#im').onclick=()=>$('#fl').click();
  $('#fl').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());Object.entries(o).forEach(([k,v])=>typeof v==='string'&&localStorage.setItem(k,v));theme();wirdToast('تمت الاستعادة');settings()}catch{wirdToast('الملف غير صالح','err')}};
@@ -2074,16 +2129,20 @@ function tajweed(){app.innerHTML=`${pageTitle('دليل التجويد','أحك�
 
 function plan(){
  const PLV={tab:LS.get('planKind','read'),
-  read:{mode:LS.get('planModeRead','amount'),goal:LS.get('goal',2),days:LS.get('planDays',30),done:Object.values(LS.get('log',{})).reduce((n,x)=>n+(x.p||[]).length,0)},
-  hifz:{mode:LS.get('planModeHifz','amount'),goal:LS.get('hifzGoal',3),days:LS.get('hifzDays',180),unit:LS.get('hifzUnit','آيات'),done:LS.get('hifzDone',0)},
-  tad:{mode:LS.get('planModeTad','amount'),goal:LS.get('tadGoal',5),days:LS.get('tadDays',180),done:LS.get('tadDone',0)}};
+  read:{mode:LS.get('planModeRead','amount'),goal:LS.get('goal',2),days:LS.get('planDays',30),start:LS.get('planStartRead',1),done:Object.values(LS.get('log',{})).reduce((n,x)=>n+(x.p||[]).length,0)},
+  hifz:{mode:LS.get('planModeHifz','amount'),goal:LS.get('hifzGoal',3),days:LS.get('hifzDays',180),start:LS.get('planStartHifz',1),unit:LS.get('hifzUnit','آيات'),done:LS.get('hifzDone',0)},
+  tad:{mode:LS.get('planModeTad','amount'),goal:LS.get('tadGoal',5),days:LS.get('tadDays',180),start:LS.get('planStartTad',1),done:LS.get('tadDone',0)}};
  const PAGES=604,AYAHS=6236,SURAHS=114;
+ const clampPg=v=>Math.max(1,Math.min(PAGES,Math.round(Number(v)||1)));
+ const ayahsLeft=pg=>Math.max(0,AYAHS-(Q.pageStart?Q.pageStart[pg]:0));
+ const pageLabel=pg=>{const m=pageMeta(pg);return `سورة ${sname(Q.surahs[m.s-1])} · الجزء ${ar(m.juz)}`};
  const fmtDays=d=>{d=Math.max(1,Math.round(d));if(d<60)return `${ar(d)} ${pl(d,'يوم','يومان','أيام','يومًا')}`;const mo=Math.round(d/30);if(mo<24)return `${ar(mo)} ${pl(mo,'شهر','شهران','أشهر','شهرًا')}`;const y=Math.floor(mo/12),m=mo%12;const yr=`${ar(y)} ${pl(y,'سنة','سنتان','سنوات','سنة')}`;if(!m)return yr;if(m===1)return `${yr} وشهر`;if(m===2)return `${yr} وشهرين`;if(m===6)return `${yr} ونصف`;return `${yr} و${ar(m)} ${pl(m,'شهر','شهران','أشهر','شهرًا')}`};
  const ICON={read:'<svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5v13"/></svg>',
   hifz:'<svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4.2L6 21z"/><path d="M12 8.2l1.1 2.2 2.4.3-1.7 1.7.4 2.4-2.2-1.2-2.2 1.2.4-2.4-1.7-1.7 2.4-.3z"/></svg>',
   tad:'<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.4.3.5.7.5 1.1h6c0-.4.1-.8.5-1.1A6 6 0 0 0 12 3z"/></svg>'};
  const stepper=(v,u)=>`<div class="plv-step"><button class="sq" data-d="-1">−</button><div class="val"><b>${ar(v)}</b><small>${u}</small></div><button class="sq" data-d="1">+</button></div>`;
  const opts=st=>`<div class="plv-opts"><button class="plv-opt ${st.mode==='amount'?'on':''}" data-m="amount"><i class="plv-radio"></i><span>أحدد الكمية اليومية</span></button><button class="plv-opt ${st.mode==='days'?'on':''}" data-m="days"><i class="plv-radio"></i><span>أحدد عدد الأيام</span></button></div>`;
+ const startCard=st=>`<div class="plv-card"><h3>بادئ منين</h3><div class="plv-sub">لو مش بادئ من أول المصحف، حدد الصفحة اللي هتبدأ منها.</div><label for="plvStart">من صفحة</label><input id="plvStart" inputmode="numeric" value="${ar(st.start)}"><div class="plv-hint" id="plvStartHint">${esc(pageLabel(st.start))}</div></div>`;
  const render=()=>{
   const t=PLV.tab;
   const tabs=[['read','قراءة'],['hifz','حفظ'],['tad','تدبر']];
@@ -2091,56 +2150,63 @@ function plan(){
   const tabRow=`<div class="plv-tabs">${tabs.map(([k,l])=>`<button class="plv-tab ${t===k?'on':''}" data-t="${k}">${ICON[k]}<span>${l}</span></button>`).join('')}</div>`;
   let body='';
   if(t==='read'){
-   const st=PLV.read;
-   const days=st.mode==='amount'?PAGES/st.goal:st.days;
-   const per=st.mode==='amount'?st.goal:PAGES/st.days;
+   const st=PLV.read;st.start=clampPg(st.start);
+   const remain=PAGES-(st.start-1);
+   const days=st.mode==='amount'?remain/st.goal:st.days;
+   const per=st.mode==='amount'?st.goal:remain/st.days;
    const res=st.mode==='amount'?`هتختم في <b>${fmtDays(days)}</b>`:`تقرأ <b>${ar(Math.round(per))} صفحة</b> يوميًا`;
    const val=st.mode==='amount'?st.goal:st.days;
    const ttl=st.mode==='amount'?'هدف القراءة اليومي':'مدة ختم القرآن';
-   body=`<div class="plv-card"><h3>${ttl}</h3>${stepper(val,st.mode==='amount'?'صفحة':'يوم')}</div>
-   <div class="plv-stats"><div class="plv-stat"><small>إجمالي الصفحات المسجلة</small><b>${ar(st.done)}</b><small>${pl(st.done,'صفحة مسجلة','صفحتان مسجلتان','صفحات مسجلة','صفحة مسجلة')}</small></div>
+   body=`${startCard(st)}<div class="plv-card"><h3>${ttl}</h3>${stepper(val,st.mode==='amount'?'صفحة':'يوم')}</div>
+   <div class="plv-stats"><div class="plv-stat"><small>فاضل لك</small><b>${ar(remain)}</b><small>${pl(remain,'صفحة','صفحتان','صفحات','صفحة')} من صفحة ${ar(st.start)}</small></div>
    <div class="plv-stat"><small>الصفحات يوميًا للختم</small><b>${ar(Math.round(per))}</b><small>${pl(Math.round(per),'صفحة','صفحتان','صفحات','صفحة')} يوميًا</small></div></div>
-   <div class="plv-card"><h3>مدة ختم القرآن قراءةً</h3><div class="plv-sub">طريقة حساب الختمة:</div>${opts(st)}<div class="plv-res">${res}</div><div class="plv-bar"><i style="width:${Math.min(100,st.done/PAGES*100).toFixed(1)}%"></i></div></div>
+   <div class="plv-card"><h3>مدة ختم القرآن قراءةً</h3><div class="plv-sub">طريقة حساب الختمة:</div>${opts(st)}<div class="plv-res">${res}</div><div class="plv-bar"><i style="width:${Math.min(100,(st.start-1+st.done)/PAGES*100).toFixed(1)}%"></i></div></div>
    <button class="plv-save" id="plvSave">حفظ خطة القراءة</button>`;
   } else if(t==='hifz'){
-   const st=PLV.hifz,isA=st.unit==='آيات';
-   const days=st.mode==='amount'?(isA?AYAHS/st.goal:PAGES/st.goal):st.days;
-   const dailyAyahs=st.mode==='amount'?(isA?st.goal:st.goal*AYAHS/PAGES):AYAHS/st.days;
+   const st=PLV.hifz;st.start=clampPg(st.start);const isA=st.unit==='آيات';
+   const remainA=ayahsLeft(st.start),remainP=Math.max(1,PAGES-(st.start-1));
+   const total=isA?remainA:remainP;
+   const days=st.mode==='amount'?total/st.goal:st.days;
+   const dailyAyahs=st.mode==='amount'?(isA?st.goal:st.goal*remainA/remainP):remainA/st.days;
+   const startSurah=pageMeta(st.start).s,remainSurahs=Math.max(1,SURAHS-(startSurah-1));
    let res;
    if(st.mode==='amount')res=`هتختم في <b>${fmtDays(days)}</b>`;
-   else{const spd=st.days/SURAHS;const surahTxt=spd>=1?`سورة كل ${ar(Math.round(spd))} ${pl(Math.round(spd),'يوم','يومان','أيام','يومًا')}`:`${ar(Math.round(SURAHS/st.days))} سورة يوميًا`;res=`<b>${ar(Math.round(dailyAyahs))} آية</b> يوميًا · ${surahTxt}`}
+   else{const spd=st.days/remainSurahs;const surahTxt=spd>=1?`سورة كل ${ar(Math.round(spd))} ${pl(Math.round(spd),'يوم','يومان','أيام','يومًا')}`:`${ar(Math.round(remainSurahs/st.days))} سورة يوميًا`;res=`<b>${ar(Math.round(dailyAyahs))} آية</b> يوميًا · ${surahTxt}`}
    const val=st.mode==='amount'?st.goal:st.days;
    const ttl=st.mode==='amount'?'هدف الحفظ اليومي':'مدة الحفظ';
-   body=`<div class="plv-card"><h3>${ttl}</h3>${stepper(val,st.mode==='amount'?st.unit:'يوم')}
+   body=`${startCard(st)}<div class="plv-card"><h3>${ttl}</h3>${stepper(val,st.mode==='amount'?st.unit:'يوم')}
    ${st.mode==='amount'?`<div class="plv-unit"><button class="${isA?'on':''}" data-u="آيات">آيات</button><button class="${!isA?'on':''}" data-u="صفحة">صفحة</button></div>`:''}</div>
-   <div class="plv-stats"><div class="plv-stat"><small>إجمالي الآيات المحفوظة</small><b>${ar(st.done)}</b><small>${pl(st.done,'آية محفوظة','آيتان محفوظتان','آيات محفوظة','آية محفوظة')}</small></div>
+   <div class="plv-stats"><div class="plv-stat"><small>فاضل لك</small><b>${ar(remainA)}</b><small>آية من صفحة ${ar(st.start)}</small></div>
    <div class="plv-stat"><small>الآيات يوميًا للإتمام</small><b>${ar(Math.round(dailyAyahs))}</b><small>${pl(Math.round(dailyAyahs),'آية','آيتان','آيات','آية')} يوميًا</small></div></div>
-   <div class="plv-card"><h3>مدة إتمام حفظ القرآن</h3><div class="plv-sub">طريقة حساب الحفظ:</div>${opts(st)}<div class="plv-res">${res}</div><div class="plv-bar"><i style="width:${Math.min(100,st.done/AYAHS*100).toFixed(1)}%"></i></div></div>
+   <div class="plv-card"><h3>مدة إتمام حفظ القرآن</h3><div class="plv-sub">طريقة حساب الحفظ:</div>${opts(st)}<div class="plv-res">${res}</div><div class="plv-bar"><i style="width:${Math.min(100,(AYAHS-remainA+Number(st.done||0))/AYAHS*100).toFixed(1)}%"></i></div></div>
    <button class="plv-save" id="plvSave">حفظ خطة الحفظ</button>`;
   } else {
-   const st=PLV.tad;
-   const days=st.mode==='amount'?AYAHS/st.goal:st.days;
-   const per=st.mode==='amount'?st.goal:AYAHS/st.days;
+   const st=PLV.tad;st.start=clampPg(st.start);
+   const remainA=ayahsLeft(st.start);
+   const days=st.mode==='amount'?remainA/st.goal:st.days;
+   const per=st.mode==='amount'?st.goal:remainA/st.days;
    const res=st.mode==='amount'?`هتختم في <b>${fmtDays(days)}</b>`:`تتدبر <b>${ar(Math.round(per))} آية</b> يوميًا`;
    const val=st.mode==='amount'?st.goal:st.days;
    const ttl=st.mode==='amount'?'هدف التدبر اليومي':'مدة التدبر';
-   body=`<div class="plv-card"><h3>${ttl}</h3>${stepper(val,st.mode==='amount'?'آيات':'يوم')}</div>
-   <div class="plv-stats"><div class="plv-stat"><small>إجمالي الآيات التي تدبرتها</small><b>${ar(st.done)}</b><small>آية متدبرة</small></div>
+   body=`${startCard(st)}<div class="plv-card"><h3>${ttl}</h3>${stepper(val,st.mode==='amount'?'آيات':'يوم')}</div>
+   <div class="plv-stats"><div class="plv-stat"><small>فاضل لك</small><b>${ar(remainA)}</b><small>آية من صفحة ${ar(st.start)}</small></div>
    <div class="plv-stat"><small>الآيات يوميًا للإتمام</small><b>${ar(Math.round(per))}</b><small>${pl(Math.round(per),'آية','آيتان','آيات','آية')} يوميًا</small></div></div>
-   <div class="plv-card"><h3>مدة إتمام تدبر القرآن</h3><div class="plv-sub">طريقة حساب التدبر:</div>${opts(st)}<div class="plv-res">${res}</div><div class="plv-bar"><i style="width:${Math.min(100,st.done/AYAHS*100).toFixed(1)}%"></i></div></div>
+   <div class="plv-card"><h3>مدة إتمام تدبر القرآن</h3><div class="plv-sub">طريقة حساب التدبر:</div>${opts(st)}<div class="plv-res">${res}</div><div class="plv-bar"><i style="width:${Math.min(100,(AYAHS-remainA+Number(st.done||0))/AYAHS*100).toFixed(1)}%"></i></div></div>
    <button class="plv-save" id="plvSave">حفظ خطة التدبر</button>`;
   }
   app.innerHTML=`<div class="plv">${head}${tabRow}${body}</div>`;
   $('#plvBack').onclick=()=>go('more');
   app.querySelectorAll('.plv-tab').forEach(b=>b.onclick=()=>{PLV.tab=b.dataset.t;LS.set('planKind',PLV.tab);render()});
-  app.querySelectorAll('.plv-step .sq').forEach(b=>b.onclick=()=>{const d=+b.dataset.d,o=PLV[PLV.tab],step=o.mode==='days'?5:1;o[o.mode==='amount'?'goal':'days']=Math.max(1,(o.mode==='amount'?o.goal:o.days)+d*step);render()});
+  app.querySelectorAll('.plv-step .sq').forEach(b=>b.onclick=()=>{const d=+b.dataset.d,o=PLV[PLV.tab];o[o.mode==='amount'?'goal':'days']=Math.max(1,(o.mode==='amount'?o.goal:o.days)+d);render()});
   app.querySelectorAll('.plv-unit button').forEach(b=>b.onclick=()=>{PLV.hifz.unit=b.dataset.u;render()});
   app.querySelectorAll('.plv-opt').forEach(b=>b.onclick=()=>{PLV[PLV.tab].mode=b.dataset.m;render()});
+  const sIn=$('#plvStart');
+  if(sIn)sIn.onchange=()=>{const st=PLV[PLV.tab];st.start=clampPg(num(sIn.value));render()};
   const save=$('#plvSave');
   if(save)save.onclick=()=>{
-   if(PLV.tab==='read'){LS.set('goal',PLV.read.goal);LS.set('planDays',PLV.read.days);LS.set('planModeRead',PLV.read.mode);syncDevice().catch(()=>{});wirdToast('تم حفظ خطة القراءة.')}
-   else if(PLV.tab==='hifz'){LS.set('hifzGoal',PLV.hifz.goal);LS.set('hifzDays',PLV.hifz.days);LS.set('hifzUnit',PLV.hifz.unit);LS.set('planModeHifz',PLV.hifz.mode);wirdToast('تم حفظ خطة الحفظ.')}
-   else {LS.set('tadGoal',PLV.tad.goal);LS.set('tadDays',PLV.tad.days);LS.set('planModeTad',PLV.tad.mode);wirdToast('تم حفظ خطة التدبر.')}
+   if(PLV.tab==='read'){LS.set('goal',PLV.read.goal);LS.set('planDays',PLV.read.days);LS.set('planModeRead',PLV.read.mode);LS.set('planStartRead',PLV.read.start);syncDevice().catch(()=>{});wirdToast('تم حفظ خطة القراءة.')}
+   else if(PLV.tab==='hifz'){LS.set('hifzGoal',PLV.hifz.goal);LS.set('hifzDays',PLV.hifz.days);LS.set('hifzUnit',PLV.hifz.unit);LS.set('planModeHifz',PLV.hifz.mode);LS.set('planStartHifz',PLV.hifz.start);wirdToast('تم حفظ خطة الحفظ.')}
+   else {LS.set('tadGoal',PLV.tad.goal);LS.set('tadDays',PLV.tad.days);LS.set('planModeTad',PLV.tad.mode);LS.set('planStartTad',PLV.tad.start);wirdToast('تم حفظ خطة التدبر.')}
   };
  };
  render();
@@ -2833,7 +2899,7 @@ const R_={home,quran,audio,adhkar,tasbeeh,qibla,prayer,stats,more,settings,group
     }catch(e){console.warn('Offline package setup unavailable:',e)}
   }
   await initRemote();
-  try{[Q,A,R,FB,TW]=await Promise.all([j('data/quran.json'),j('data/adhkar.json?v=70'),j('data/reciters.json?v=67'),j('data/mushaf_pages.json'),j('data/tajweed_words.json').catch(()=>({}))]);R=R.rows.filter(r=>r.surahs===114);
+  try{[Q,A,R,FB,TW]=await Promise.all([j('data/quran.json'),j('data/adhkar.json?v=71'),j('data/reciters.json?v=67'),j('data/mushaf_pages.json'),j('data/tajweed_words.json').catch(()=>({}))]);R=R.rows.filter(r=>r.surahs===114);
     const f=R.findIndex(r=>/العفاسي/.test(r.reciter));if(LS.get('rec2',null)===null&&f>=0)LS.set('rec2',f);
     if(/light/.test(location.hash))LS.set('th','light');
     if(/dark/.test(location.hash))LS.set('th','dark');
