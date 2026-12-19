@@ -22,11 +22,10 @@
 try{const savedTheme=JSON.parse(localStorage.getItem('th'));document.documentElement.dataset.theme=savedTheme==='dark'?'dark':'light'}catch{document.documentElement.dataset.theme='light'}
 </script>
 <link rel="preload" as="image" href="img/splash.webp">
-<link rel="preload" as="font" type="font/woff2" href="fonts/UthmanicHafs1Ver18.woff2" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>#splash{position:fixed;inset:0;z-index:9999;background:#FBEDC9;background:var(--cream,#FBEDC9);display:flex;justify-content:center;transition:opacity .45s ease}#splash.out{opacity:0;pointer-events:none}#splash img{width:100%;max-width:430px;height:100%;object-fit:cover;object-position:center 40%;display:block}#splash .splash-word{position:absolute;inset-inline:0;top:35.7%;transform:translateY(-50%);text-align:center;font:700 120px/1 H,serif;font-size:14.3vh;color:#0E7742;pointer-events:none}#splash .splash-word .kw{position:relative;display:inline-block;top:-.235em;right:-.10em}</style>
-<link rel="stylesheet" href="styles.css?v=74">
+<link rel="stylesheet" href="styles.css?v=75">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="img/splash.webp" alt="وِرد — رفيقك في القرآن والعبادة" decoding="async" fetchpriority="high"><span class="splash-word">و<span class="kw">ِ</span>رد</span></div>
@@ -157,31 +156,21 @@ async function getStoredFont(key=FONT_KEY){const db=await fontDb();return new Pr
 async function putStoredFont(blob,key=FONT_KEY){const db=await fontDb();return new Promise((resolve,reject)=>{const tx=db.transaction(FONT_STORE,'readwrite');tx.objectStore(FONT_STORE).put(blob,key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error)})}
 async function deleteStoredFont(key){const db=await fontDb();return new Promise((resolve,reject)=>{const tx=db.transaction(FONT_STORE,'readwrite');tx.objectStore(FONT_STORE).delete(key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error)})}
 async function ensureOfflineData(){try{const cache=await caches.open('wird-data');const files=['data/quran.json','data/mushaf_pages.json','data/adhkar.json','data/tafsir_map.json','data/tajweed_words.json','data/rub_starts.json','data/reciters.json?v=67'];await Promise.all(files.map(f=>cache.match(f).then(hit=>hit||cache.add(f).catch(()=>{}))))}catch{}}
-/* خط المصحف مضمّن داخل المشروع نفسه (fonts/UthmanicHafs1Ver18.woff2) ويُحمَّل من ملفات
-   التطبيق، فلا يعتمد على خط محفوظ على جهاز المستخدم ويظهر بنفس الشكل على كل الأجهزة.
-   يبقى المسار القديم (نسخة محفوظة في IndexedDB) احتياطًا لو تعذّر تحميل الملف المضمّن. */
-async function loadFont(){
- if(fl.loaded)return true;
- if(fl.loading)return fl.loading;
- fl.loading=(async()=>{
-  try{await document.fonts.load('16px QuranUthmani');if(document.fonts.check('16px QuranUthmani')){fl.loaded=true;return true}}catch{}
-  try{const blob=await getStoredFont();if(!blob)return false;const url=URL.createObjectURL(blob),face=new FontFace('QuranUthmani',`url(${url})`);await face.load();document.fonts.add(face);fl.loaded=true;return true}catch{return false}
- })();
- const ok=await fl.loading;fl.loading=null;return ok;
-}
+async function loadFont(){if(fl.loaded)return true;if(fl.loading)return fl.loading;fl.loading=(async()=>{try{const blob=await getStoredFont();if(!blob)return false;const url=URL.createObjectURL(blob),face=new FontFace('QuranUthmani',`url(${url})`);await face.load();document.fonts.add(face);fl.loaded=true;return true}catch{return false}})();const ok=await fl.loading;fl.loading=null;return ok}
 function fontProgress(loaded,total){const el=document.getElementById('mushafFontProgress');if(!el)return;const pct=total?Math.min(100,Math.floor(loaded/total*100)):0;el.querySelector('.mushaf-font-progress-fill').style.width=pct+'%';el.querySelector('.mushaf-font-progress-count').textContent=total?`${(loaded/1048576).toFixed(1)} من ${(total/1048576).toFixed(1)} ميجابايت`:`${(loaded/1048576).toFixed(1)} ميجابايت تم تنزيلها`;el.querySelector('.mushaf-font-progress-note').textContent='يُحفظ الخط على جهازك بعد اكتمال تنزيله.'}
 async function prepareUthmanicFont(){try{if(navigator.storage?.persist)await navigator.storage.persist()}catch{}const show=()=>{app.innerHTML=`<section class="mushaf-font-setup"><div class="mushaf-font-setup-mark">${ic('book')}</div><h2>تجهيز المصحف العثماني</h2><p>يتم تنزيل خط حفص العثماني المخصص للمصحف وحفظه على جهازك. الخط الواحد يدعم صفحات المصحف الـ٦٠٤ كلها، وبيانات الصفحات والنص محفوظة داخل التطبيق؛ وبعد اكتمال التنزيل ستعمل القراءة دون اتصال بالإنترنت.</p><div class="mushaf-font-progress" id="mushafFontProgress"><div class="mushaf-font-progress-track"><i class="mushaf-font-progress-fill" style="width:0%"></i></div><b class="mushaf-font-progress-count">بانتظار بدء التنزيل</b><small class="mushaf-font-progress-note">يُحفظ الخط على جهازك بعد اكتمال تنزيله.</small></div><button class="btn" id="mushafFontRetry">تنزيل الخط</button><small>قد يستغرق التنزيل الأول بعض الوقت حسب سرعة اتصالك.</small></section>`;document.getElementById('mushafFontRetry').onclick=run};
  async function run(){const b=document.getElementById('mushafFontRetry');if(b){b.disabled=true;b.textContent='جارٍ التنزيل…'}try{const partialKey='uthmanic-hafs-partial';let partial=await getStoredFont(partialKey),offset=partial?.size||0;const response=await fetch(UTHMANIC_FONT_URL,{mode:'cors',cache:'no-store',...(offset?{headers:{Range:`bytes=${offset}-`}}:{})});if(!response.ok)throw new Error('تعذّر تنزيل الخط');if(offset&&response.status!==206){offset=0;partial=null;await deleteStoredFont(partialKey)}const range=response.headers.get('content-range')||'',rangeTotal=Number((range.match(/\/(\d+)$/)||[])[1])||0;const contentLength=Number(response.headers.get('content-length'))||0,total=rangeTotal||(contentLength?contentLength+offset:0);let loaded=offset,checkpoint=0;const chunks=offset&&partial?[partial]:[];if(response.body?.getReader){const reader=response.body.getReader();while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);loaded+=value.byteLength;checkpoint+=value.byteLength;fontProgress(loaded,total);if(checkpoint>=262144){await putStoredFont(new Blob(chunks,{type:'font/woff2'}),partialKey);checkpoint=0}}}else{const blob=await response.blob();chunks.push(blob);loaded+=blob.size}const blob=new Blob(chunks,{type:'font/woff2'});if(!blob.size)throw new Error('ملف الخط فارغ');await putStoredFont(blob);await deleteStoredFont(partialKey);await ensureOfflineData();const pages=Object.keys(FB||await j('data/mushaf_pages.json')).length;if(pages<604)throw new Error('بيانات صفحات المصحف غير مكتملة');if(await loadFont()){wirdToast('المصحف جاهز دون اتصال: '+ar(pages)+' صفحة');mushaf(view||1)}else throw new Error('تعذّر تشغيل الخط بعد تنزيله')}catch(err){show();const note=document.querySelector('.mushaf-font-progress-note');if(note)note.textContent=(err.message||'تعذّر تنزيل الخط.')+' اضغط إعادة المحاولة؛ سيحاول التطبيق استكمال الجزء المحفوظ إن كان الخادم يدعم الاستئناف.';const retry=document.getElementById('mushafFontRetry');if(retry)retry.textContent='إعادة المحاولة'}}
  show();await run();}
-/* أحكام التجويد تُرسم امتدادات (spans) داخل الكلمة وقت بناء الصفحة، لا بـCSS Custom
-   Highlight: تلك الواجهة غير موجودة في سفاري الأقدم ولا في متصفحات التطبيقات الداخلية
-   (واتساب/فيسبوك)، فكانت الألوان تختفي عند كثير من الأجهزة. النص نفسه لا يتغيّر. */
+/* ألوان التجويد: تُطبَّق بـCSS Custom Highlight حين تكون الواجهة مدعومة (Chrome وأندرويد
+   وسفاري 17.2+) لأنها لا تمسّ حدود الكلمة فتبقى الحروف موصولة. وحيث لا توجد الواجهة
+   (متصفحات التطبيقات الداخلية وسفاري الأقدم) تُرسم امتدادات داخل الكلمة حتى تظهر الألوان. */
+const TJ_API=!!(globalThis.CSS?.highlights&&typeof Highlight==='function');
 const renderMushafWord=(w,rules)=>{
   // النص يُعرض كما هو مكتوب في بيانات الصفحة: لا استبدال ولا إعادة ترتيب ولا حذف.
   const text=String(w[0]??''),end=/^[٠-٩۰-۹0-9]+$/.test(text);
   const head=`<span data-k="${esc(w[1])}"${end?` class="ayah-end" aria-label="نهاية الآية ${text}"`:''}>`;
   let inner=esc(text);
-  if(!end&&rules&&rules.length){
+  if(!end&&rules&&rules.length&&!TJ_API){
     const cls=new Array(text.length).fill(-1);
     for(const [start,stop,key] of rules){
       const ri=TC[key];if(ri==null)continue;
@@ -209,6 +198,35 @@ const hdr=s=>`<div class="sh">${Q.surahs[s-1].name}</div>`+(s!==9?`<div class="b
 
 // Highlight ranges without putting markup inside Arabic words. The Hafs font shapes
 // some words as a unit; split text nodes can create spurious dotted-circle glyphs.
+/* الألوان تُكتب صريحة في قاعدة ::highlight: WebKit لا يحلّ var() داخل pseudo-element
+   التظليل، فكانت الألوان تختفي على iPhone. */
+function tajweedPaletteStyle(palette){
+ let st=document.getElementById('tajweedPalette');
+ if(!st){st=document.createElement('style');st.id='tajweedPalette';document.head.appendChild(st)}
+ st.textContent=palette.map((c,i)=>`::highlight(wird-tajweed-${i}){color:${c}}\n::highlight(wird-tajweed-g${i}){color:${c}}`).join('\n');
+}
+function colourTajweed(box,rules,palette,prefix=''){
+ const registry=globalThis.CSS?.highlights;
+ if(!registry||typeof Highlight!=='function')return 'unsupported';
+ const ranges=palette.map(()=>new Highlight());
+ let total=0,invalid=0;
+ box.querySelectorAll('.mline[data-l]').forEach(line=>{
+  const li=Number(line.dataset.l);
+  [...line.children].forEach((word,j)=>{
+   const text=word.firstChild;if(!text||word.classList.contains('ayah-end'))return;
+   for(const [start,end,key] of rules?.[li]?.[j]||[]){
+    total++;
+    const ri=TC[key];
+    if(ri==null||!(start>=0)||!(end>start)||end>text.length){invalid++;continue}
+    const range=new Range();range.setStart(text,start);range.setEnd(text,end);ranges[ri].add(range);
+   }
+  });
+ });
+ if(!total||invalid>0)return 'unreliable';
+ tajweedPaletteStyle(palette);
+ ranges.forEach((highlight,i)=>registry.set('wird-tajweed-'+prefix+i,highlight));
+ return 'ok';
+}
 function clearTajweed(prefix=''){for(let i=0;i<TJ.length;i++){globalThis.CSS?.highlights?.delete('wird-tajweed-'+prefix+i);if(!prefix)globalThis.CSS?.highlights?.delete('wird-tajweed-g'+i)}}
 
 function quran(){return mushafPicker()}
@@ -508,12 +526,14 @@ async function mushaf(p){
     /* إعادة بناء الصفحة نفسها: الألوان جزء من الوسم، والنص لا يتغيّر. */
     textBox.innerHTML=pageLinesHtml(p,!plain);
     legend.textContent='';
+    if(!plain&&TJ_API)colourTajweed(textBox,T,P);
     showLegend(readerToolsOn);
     rail.querySelector('[data-r="mushaf"]').classList.toggle('on',!txt);
     rail.querySelector('[data-r="txt"]').classList.toggle('on',txt);
     fitPage();
   }
   legend.textContent='';
+  if(!txt&&TJ_API)colourTajweed(textBox,T,P);
   const motionClass=skipPageEnter?'':(mushafDirection==='next'?'mushaf-enter-next':'mushaf-enter-prev');skipPageEnter=false;
   sheet.classList.remove('mushaf-enter-next','mushaf-enter-prev');
   if(motionClass)requestAnimationFrame(()=>{sheet.classList.add(motionClass);setTimeout(()=>sheet.classList.remove(motionClass),240)});
@@ -603,6 +623,7 @@ async function mushaf(p){
     ghost.classList.remove('mushaf-enter-next','mushaf-enter-prev');ghost.classList.add('msheet-ghost');
     const gp=ghost.querySelector('.mpage');if(!gp)return null;
     gp.dataset.page=q;gp.innerHTML=pageLinesHtml(q,!txt);
+    if(!txt&&TJ_API)colourTajweed(gp,(TW&&TW[q])||{},P,'g');
     const a0g=Q.ayahs[Q.pageStart[q]]||[1,1,1,1];
     const foot=ghost.querySelector('.mfoot');
     if(foot){const sp=foot.querySelectorAll('span');if(sp[0])sp[0].textContent='سورة '+sname(Q.surahs[a0g[0]-1]);if(sp[1])sp[1].textContent='الجزء '+ar(a0g[3]);const pn=foot.querySelector('[data-idx]');if(pn)pn.textContent=ar(q)}
@@ -929,7 +950,7 @@ async function mushafSearchPanel(){
 }
 
 
-async function dlFonts(){const ok=await loadFont();wirdToast(ok?'خط المصحف جاهز ومضمّن داخل التطبيق.':'تعذّر تحميل خط المصحف.')}
+async function dlFonts(){await prepareUthmanicFont()}
 
 
 /* ---------- الاستماع إلى؟ : تشغيل بالآية من everyayah ---------- */
@@ -1865,7 +1886,7 @@ function ramadan(){app.innerHTML=`${pageTitle('رمضان والحج والعم�
  <div class="card grow"><div class="mu">${ic('mosque')}</div><h3>الحج والعمرة</h3><a href="https://www.haj.gov.sa/" target="_blank" rel="noopener">وزارة الحج والعمرة</a></div>`;$('#ramplan').onclick=()=>go('plan')}
 
 function downloads(){app.innerHTML=`${pageTitle('التنزيلات','إدارة المحتوى دون إنترنت')}
- <div class="card"><b>المصحف</b><p class="mu">خط حفص العثماني مضمّن داخل التطبيق نفسه (fonts/UthmanicHafs1Ver18.woff2)، فلا يحتاج تنزيلًا ويظهر بنفس الشكل على كل الأجهزة.</p><button class="btn l" id="fontdl">فحص الخط</button></div>
+ <div class="card"><b>المصحف</b><button class="btn" id="fontdl">تنزيل خط حفص العثماني</button></div>
  <div class="card"><b>التلاوات</b><button class="btn l" id="audgo">إدارة التلاوات</button></div>
  <div class="card grow"><b>مساحة التخزين</b><p class="mu" id="storage">جارٍ فحص المساحة…</p><button class="btn l" id="refreshstorage">تحديث</button></div>`;
  const update=async()=>{try{const q=await navigator.storage.estimate();$('#storage').textContent=`المستخدم: ${ar(((q.usage||0)/1048576).toFixed(1)).replace('.','٫')} ميجابايت • الحد التقريبي: ${ar(((q.quota||0)/1048576).toFixed(0))} ميجابايت`}catch{$('#storage').textContent='معلومات التخزين غير متاحة في هذا المتصفح'}};update();$('#refreshstorage').onclick=update;$('#fontdl').onclick=e=>dlFonts(e.target);$('#audgo').onclick=()=>go('audio')}
