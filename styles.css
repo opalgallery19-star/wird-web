@@ -2,6 +2,8 @@
 
 /* ---------- الخطوط ---------- */
 @font-face{font-family:Q;src:url(fonts/AmiriQuran-Regular.ttf);font-display:swap}
+/* خط المصحف مضمّن داخل المشروع: لا يعتمد على خط على جهاز المستخدم ولا على تنزيل أول مرة. */
+@font-face{font-family:QuranUthmani;src:url(fonts/UthmanicHafs1Ver18.woff2) format('woff2');font-display:swap;font-kerning:none}
 @font-face{font-family:H;src:url(fonts/amiri-arabic-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:H;src:url(fonts/amiri-arabic-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
 @font-face{font-family:M;src:url(fonts/IBMPlexSansArabic-Regular.woff2) format('woff2');font-weight:400;font-display:swap}
@@ -571,6 +573,12 @@ body.authgate #app>.card.grow,body.authgate #app>.note,body.authgate #loggedPane
 
 /* Uthmanic Hafs Unicode font + locally mapped Tajweed word rules */
 .mpage.qpc-page{font-family:QuranUthmani,serif!important;font-kerning:none;color:var(--ink)}
+/* ---------- أحكام التجويد: ألوان داخل النص نفسه ---------- */
+/* تُرسم امتدادات داخل الكلمة (span.tj-N) فلا تحتاج CSS Custom Highlight ولا تدعمها المتصفحات القديمة. */
+.tj-0{color:#B5122B}.tj-1{color:#A85A00}.tj-2{color:#86288F}.tj-3{color:#12724A}.tj-4{color:#2F5FC4}.tj-5{color:#7F8C86}.tj-6{color:#A85A00}.tj-7{color:#14707F}
+:root[data-theme=dark] .tj-0{color:#FF8A96}:root[data-theme=dark] .tj-1{color:#F0B25C}:root[data-theme=dark] .tj-2{color:#D99BE0}:root[data-theme=dark] .tj-3{color:#6FD3A5}:root[data-theme=dark] .tj-4{color:#8FB0FF}:root[data-theme=dark] .tj-5{color:#7F8C86}:root[data-theme=dark] .tj-6{color:#F0B25C}:root[data-theme=dark] .tj-7{color:#72C9D1}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){.tj-0{color:#FF8A96}.tj-1{color:#F0B25C}.tj-2{color:#D99BE0}.tj-3{color:#6FD3A5}.tj-4{color:#8FB0FF}.tj-5{color:#7F8C86}.tj-6{color:#F0B25C}.tj-7{color:#72C9D1}}}
+
 .mpage.qpc-page .mline span{font-family:inherit}
 .mpage.qpc-page .mline i{font-style:normal;font-weight:inherit}
 
@@ -633,15 +641,8 @@ body.hm #app{padding:0;gap:0;overscroll-behavior:contain}
 .hs button:focus-visible,nav button:focus-visible,.mrail button:focus-visible,.mtools button:focus-visible{outline:2px solid var(--gold-ink);outline-offset:-2px}
 @media(max-width:340px){.hs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hs-prayer{padding-inline:7px}.hs-pt-col b{font-size:10px}.hs-pt-col span{font-size:11.5px}.hs-count{font-size:17px}.hs-reading>div{padding-inline:8px}}
 
-.mpage ::highlight(wird-tajweed-0){color:var(--tajweed-0)}
-.mpage ::highlight(wird-tajweed-1){color:var(--tajweed-1)}
-.mpage ::highlight(wird-tajweed-2){color:var(--tajweed-2)}
-.mpage ::highlight(wird-tajweed-3){color:var(--tajweed-3)}
-.mpage ::highlight(wird-tajweed-4){color:var(--tajweed-4)}
-.mpage ::highlight(wird-tajweed-5){color:var(--tajweed-5)}
-.mpage ::highlight(wird-tajweed-6){color:var(--tajweed-6)}
-.mpage ::highlight(wird-tajweed-7){color:var(--tajweed-7)}
-
+/* ألوان التجويد تُحقن صريحة من colourTajweed (tajweedPaletteStyle) بدل var()،
+   لأن WebKit لا يحلّ خصائص CSS المخصّصة داخل ::highlight. */
 .msheet:focus-visible{outline:2px solid var(--gold);outline-offset:-5px}
 .tajweed-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-block:12px}
 .tajweed-options button{padding-inline:6px;font-size:12px;min-height:42px}
@@ -734,6 +735,21 @@ button.pn{border:0;background:none;color:inherit;font:inherit;padding:0 6px}
 .mshort button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:14px;font:600 12.5px M,sans-serif;padding:4px 6px}
 .mshort button:active{background:var(--gold-soft)}
 .mshort svg{width:17px;height:17px;color:var(--green)}
+/* ---------- ورد الحفظ داخل المصحف ---------- */
+.hifz-bar{display:flex;align-items:center;gap:9px;flex:0 0 auto;padding:7px 8px 7px 12px;border:1px solid var(--gold);border-radius:14px;background:var(--gold-soft);box-shadow:0 2px 6px rgba(14,58,33,.07)}
+.hifz-bar[hidden]{display:none}
+.hifz-bar.done{background:var(--green-tint);border-color:#BFD3C4}
+:root[data-theme=dark] .hifz-bar.done{background:#16291F;border-color:#2F5B43}
+.hz-ic{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--card);border:1px solid var(--gold);color:var(--green)}
+:root[data-theme=dark] .hz-ic{color:var(--gold)}
+.hz-ic svg{width:17px;height:17px}
+.hz-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:right}
+.hz-t b{font:700 12.5px M,sans-serif;color:var(--head);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hz-t small{font:400 11px M,sans-serif;color:var(--mu)}
+.hz-go{flex:none;border:1px solid var(--green);border-radius:99px;padding:8px 13px;background:var(--green);color:#fff;font:700 12px M,sans-serif;white-space:nowrap}
+:root[data-theme=dark] .hz-go{border-color:var(--gold);background:var(--gold);color:#0B1712}
+.hz-go:active{transform:scale(.97)}
+
 .mwrap{flex-direction:column;gap:6px}
 .mrow{border:1px solid var(--line);border-radius:16px;background:var(--card);margin-bottom:7px;overflow:hidden}
 .mrow-h{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:10px 12px;color:var(--tx);text-align:right;font:600 14px M,sans-serif}
@@ -997,6 +1013,18 @@ button.pn{border:0;background:none;color:inherit;font:inherit;padding:0 6px}
 .hw-bar i{display:block;height:100%;background:var(--gold);border-radius:99px}
 .hw-go{font-size:11px;font-weight:700;color:var(--green);background:var(--gold-soft);border:1px solid var(--gold);border-radius:99px;padding:7px 12px;white-space:nowrap}
 :root[data-theme=dark] .hw-go{color:var(--gold)}
+.hw-kh{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.hw-kh .kh-badge{flex:none;display:flex;align-items:center;gap:5px;border-radius:999px;padding:5px 11px;background:var(--gold-soft);color:var(--head);font:700 11.5px M,sans-serif;white-space:nowrap}
+.hw-kh .kh-badge svg{width:13px;height:13px}
+.hw-kh .kh-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;text-align:right}
+.hw-kh .kh-t b{font-size:13px;font-weight:700;color:var(--head)}
+.hw-kh .kh-t small{font-size:11px;color:var(--mu)}
+.hw-kh .hw-bar{display:block;height:5px;border-radius:99px;background:var(--cream-line);overflow:hidden;margin-top:3px}
+.hw-kh .hw-bar i{display:block;height:100%;border-radius:99px;background:var(--green)}
+:root[data-theme=dark] .hw-kh .hw-bar i{background:var(--gold)}
+.hw-add{display:flex;flex-direction:column;gap:9px;padding:11px 0 2px;border-top:1px solid var(--line)}
+.hw-add p{margin:0;font:400 12px/1.55 M,sans-serif;color:var(--mu)}
+.hw-add .btn{width:100%}
 
 /* ---------- أذكار المساء: قائمة كاملة ---------- */
 .adk-prog{display:flex;align-items:center;gap:10px;margin:2px 2px 4px}

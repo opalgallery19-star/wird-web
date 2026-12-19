@@ -22,10 +22,11 @@
 try{const savedTheme=JSON.parse(localStorage.getItem('th'));document.documentElement.dataset.theme=savedTheme==='dark'?'dark':'light'}catch{document.documentElement.dataset.theme='light'}
 </script>
 <link rel="preload" as="image" href="img/splash.webp">
+<link rel="preload" as="font" type="font/woff2" href="fonts/UthmanicHafs1Ver18.woff2" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>#splash{position:fixed;inset:0;z-index:9999;background:#FBEDC9;background:var(--cream,#FBEDC9);display:flex;justify-content:center;transition:opacity .45s ease}#splash.out{opacity:0;pointer-events:none}#splash img{width:100%;max-width:430px;height:100%;object-fit:cover;object-position:center 40%;display:block}#splash .splash-word{position:absolute;inset-inline:0;top:35.7%;transform:translateY(-50%);text-align:center;font:700 120px/1 H,serif;font-size:14.3vh;color:#0E7742;pointer-events:none}#splash .splash-word .kw{position:relative;display:inline-block;top:-.235em;right:-.10em}</style>
-<link rel="stylesheet" href="styles.css?v=72">
+<link rel="stylesheet" href="styles.css?v=74">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="img/splash.webp" alt="وِرد — رفيقك في القرآن والعبادة" decoding="async" fetchpriority="high"><span class="splash-word">و<span class="kw">ِ</span>رد</span></div>
@@ -124,7 +125,7 @@ async function syncCreditedPages(){
 }
 let Q,A,R,T,tab='quran',view=null;
 const IC={home:'<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',book:'<path d="M12 6.5C10 5 7 4.500 3 5v13c4-.5 7 0 9 1.500 2-1.500 5-2 9-1.500V5c-4-.5-7 0-9 1.500zM12 6.500v13"/>',adhkar:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',stats:'<path d="M5 20V10M12 20V4M19 20v-7"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',tasbeeh:'<circle cx="12" cy="5" r="2"/><circle cx="5.5" cy="10" r="2"/><circle cx="18.5" cy="10" r="2"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="18" r="2"/>',qibla:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',audio:'<path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 0 1-1z"/>',
-sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',tsb:'<circle cx="12" cy="6" r="2.6"/><path d="M7 10a2.6 2.6 0 1 0 0 5M17 10a2.6 2.6 0 1 1 0 5M9.5 17a2.6 2.6 0 0 0 5 0"/>',library:'<path d="M5 4h4v16H5zM9 4h4v16H9zM14.5 5l3.8-1 3 15.5-3.8 1z"/>',mosque:'<path d="M4 20v-7h16v7M6 13c0-4 3-5 6-8 3 3 6 4 6 8M10 20v-3a2 2 0 0 1 4 0v3M3 20h18"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>',download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',star:'<path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.8 5.4-.7z"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',flame:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 1 1 2 2 2 3 2-2 2-5 2-8z"/>',pen:'<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',page:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',focus:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',loop:'<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2M19 4v5h-5M5 20v-5h5"/>',play:'<path d="M8 5l11 7-11 7z"/>',pause:'<rect x="6.8" y="4.5" width="3.8" height="15" rx="1.3"/><rect x="13.4" y="4.5" width="3.8" height="15" rx="1.3"/>',exitfull:'<path d="M9 4.5v4.5H4.5M15 4.5v4.5h4.5M19.5 15H15v4.5M4.5 15H9v4.5"/>',prev:'<path d="M9 6l6 6-6 6"/>',next:'<path d="M15 6l-6 6 6 6"/>',list:'<path d="M9 7h11M9 12h11M9 17h11M4 7h1M4 12h1M4 17h1"/>',moon:'<path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2.5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/>',pin:'<path d="M12 21s6.5-6 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/>'};
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',tsb:'<circle cx="12" cy="6" r="2.6"/><path d="M7 10a2.6 2.6 0 1 0 0 5M17 10a2.6 2.6 0 1 1 0 5M9.5 17a2.6 2.6 0 0 0 5 0"/>',library:'<path d="M5 4h4v16H5zM9 4h4v16H9zM14.5 5l3.8-1 3 15.5-3.8 1z"/>',mosque:'<path d="M4 20v-7h16v7M6 13c0-4 3-5 6-8 3 3 6 4 6 8M10 20v-3a2 2 0 0 1 4 0v3M3 20h18"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>',download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',star:'<path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.8 5.4-.7z"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',flame:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 1 1 2 2 2 3 2-2 2-5 2-8z"/>',pen:'<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',page:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',focus:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',loop:'<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2M19 4v5h-5M5 20v-5h5"/>',play:'<path d="M8 5l11 7-11 7z"/>',pause:'<rect x="6.8" y="4.5" width="3.8" height="15" rx="1.3"/><rect x="13.4" y="4.5" width="3.8" height="15" rx="1.3"/>',exitfull:'<path d="M9 4.5v4.5H4.5M15 4.5v4.5h4.5M19.5 15H15v4.5M4.5 15H9v4.5"/>',prev:'<path d="M9 6l6 6-6 6"/>',next:'<path d="M15 6l-6 6 6 6"/>',list:'<path d="M9 7h11M9 12h11M9 17h11M4 7h1M4 12h1M4 17h1"/>',moon:'<path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2.5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/>',pin:'<path d="M12 21s6.5-6 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/>',check:'<path d="M4.8 12.7l4.6 4.6L19.3 7.1"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const num=v=>+String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const tabs=[['home','home','الرئيسية'],['quran','book','المصحف'],['library','library','الأقسام'],['more','menu','المزيد']];
@@ -137,7 +138,7 @@ addEventListener('orientationchange',()=>setTimeout(syncNavH,150));
 if(window.ResizeObserver){const n0=document.getElementById('nav');if(n0)new ResizeObserver(syncNavH).observe(n0)}
 setTimeout(syncNavH,0);
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
-function go(t,opts={}){clearTajweed();$('#nav').classList.toggle('has-n',remCount()>0);if(!opts.fromPop){try{const state={wird:true,tab:t};if(opts.replace)history.replaceState(state,'',location.pathname+location.search+location.hash);else history.pushState(state,'',location.pathname+location.search+location.hash)}catch{}}tab=t;LS.set('wirdLastTab',t);view=null;if(t!=='quran')selectedMushafAyah=null;document.body.classList.remove('qfocus');app.onclick=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');document.body.classList.toggle('night',t==='tasbeeh'||t==='audio');document.querySelectorAll('.mplaybar,.mrail,.mushaf-panel,#radialMenu,#mpbHint,#mpbNote,#mlegendPanel,.qf-exit,.miniplayer').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}requestAnimationFrame(syncNavH);$('#sheet').style.display='none';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===(NAVOF[t]||t)));R_[t]();app.scrollTop=0;LS.set('wirdScroll',0);requestAnimationFrame(syncNavH)}
+function go(t,opts={}){clearTajweed();$('#nav').classList.toggle('has-n',remCount()>0);if(!opts.fromPop){try{const state={wird:true,tab:t};if(opts.replace)history.replaceState(state,'',location.pathname+location.search+location.hash);else history.pushState(state,'',location.pathname+location.search+location.hash)}catch{}}tab=t;LS.set('wirdLastTab',t);view=null;if(t!=='quran')selectedMushafAyah=null;document.body.classList.remove('qfocus');app.onclick=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');document.body.classList.toggle('night',t==='tasbeeh'||t==='audio');document.querySelectorAll('.mplaybar,.mrail,.mushaf-panel,#radialMenu,#mpbHint,#mpbNote,#mlegendPanel,.qf-exit,.miniplayer,#hifzBar').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}requestAnimationFrame(syncNavH);$('#sheet').style.display='none';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===(NAVOF[t]||t)));R_[t]();app.scrollTop=0;LS.set('wirdScroll',0);requestAnimationFrame(syncNavH)}
 function openMushafPage(p){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==='quran'));LS.set('wirdLastTab','quran');mushaf(p)}
 addEventListener('popstate',()=>{go('home',{replace:true,fromPop:true})});
 addEventListener('pagehide',()=>{try{LS.set('wirdScroll',app.scrollTop)}catch{}});
@@ -156,51 +157,58 @@ async function getStoredFont(key=FONT_KEY){const db=await fontDb();return new Pr
 async function putStoredFont(blob,key=FONT_KEY){const db=await fontDb();return new Promise((resolve,reject)=>{const tx=db.transaction(FONT_STORE,'readwrite');tx.objectStore(FONT_STORE).put(blob,key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error)})}
 async function deleteStoredFont(key){const db=await fontDb();return new Promise((resolve,reject)=>{const tx=db.transaction(FONT_STORE,'readwrite');tx.objectStore(FONT_STORE).delete(key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error)})}
 async function ensureOfflineData(){try{const cache=await caches.open('wird-data');const files=['data/quran.json','data/mushaf_pages.json','data/adhkar.json','data/tafsir_map.json','data/tajweed_words.json','data/rub_starts.json','data/reciters.json?v=67'];await Promise.all(files.map(f=>cache.match(f).then(hit=>hit||cache.add(f).catch(()=>{}))))}catch{}}
-async function loadFont(){if(fl.loaded)return true;if(fl.loading)return fl.loading;fl.loading=(async()=>{try{const blob=await getStoredFont();if(!blob)return false;const url=URL.createObjectURL(blob),face=new FontFace('QuranUthmani',`url(${url})`);await face.load();document.fonts.add(face);fl.loaded=true;return true}catch{return false}})();const ok=await fl.loading;fl.loading=null;return ok}
+/* خط المصحف مضمّن داخل المشروع نفسه (fonts/UthmanicHafs1Ver18.woff2) ويُحمَّل من ملفات
+   التطبيق، فلا يعتمد على خط محفوظ على جهاز المستخدم ويظهر بنفس الشكل على كل الأجهزة.
+   يبقى المسار القديم (نسخة محفوظة في IndexedDB) احتياطًا لو تعذّر تحميل الملف المضمّن. */
+async function loadFont(){
+ if(fl.loaded)return true;
+ if(fl.loading)return fl.loading;
+ fl.loading=(async()=>{
+  try{await document.fonts.load('16px QuranUthmani');if(document.fonts.check('16px QuranUthmani')){fl.loaded=true;return true}}catch{}
+  try{const blob=await getStoredFont();if(!blob)return false;const url=URL.createObjectURL(blob),face=new FontFace('QuranUthmani',`url(${url})`);await face.load();document.fonts.add(face);fl.loaded=true;return true}catch{return false}
+ })();
+ const ok=await fl.loading;fl.loading=null;return ok;
+}
 function fontProgress(loaded,total){const el=document.getElementById('mushafFontProgress');if(!el)return;const pct=total?Math.min(100,Math.floor(loaded/total*100)):0;el.querySelector('.mushaf-font-progress-fill').style.width=pct+'%';el.querySelector('.mushaf-font-progress-count').textContent=total?`${(loaded/1048576).toFixed(1)} من ${(total/1048576).toFixed(1)} ميجابايت`:`${(loaded/1048576).toFixed(1)} ميجابايت تم تنزيلها`;el.querySelector('.mushaf-font-progress-note').textContent='يُحفظ الخط على جهازك بعد اكتمال تنزيله.'}
 async function prepareUthmanicFont(){try{if(navigator.storage?.persist)await navigator.storage.persist()}catch{}const show=()=>{app.innerHTML=`<section class="mushaf-font-setup"><div class="mushaf-font-setup-mark">${ic('book')}</div><h2>تجهيز المصحف العثماني</h2><p>يتم تنزيل خط حفص العثماني المخصص للمصحف وحفظه على جهازك. الخط الواحد يدعم صفحات المصحف الـ٦٠٤ كلها، وبيانات الصفحات والنص محفوظة داخل التطبيق؛ وبعد اكتمال التنزيل ستعمل القراءة دون اتصال بالإنترنت.</p><div class="mushaf-font-progress" id="mushafFontProgress"><div class="mushaf-font-progress-track"><i class="mushaf-font-progress-fill" style="width:0%"></i></div><b class="mushaf-font-progress-count">بانتظار بدء التنزيل</b><small class="mushaf-font-progress-note">يُحفظ الخط على جهازك بعد اكتمال تنزيله.</small></div><button class="btn" id="mushafFontRetry">تنزيل الخط</button><small>قد يستغرق التنزيل الأول بعض الوقت حسب سرعة اتصالك.</small></section>`;document.getElementById('mushafFontRetry').onclick=run};
  async function run(){const b=document.getElementById('mushafFontRetry');if(b){b.disabled=true;b.textContent='جارٍ التنزيل…'}try{const partialKey='uthmanic-hafs-partial';let partial=await getStoredFont(partialKey),offset=partial?.size||0;const response=await fetch(UTHMANIC_FONT_URL,{mode:'cors',cache:'no-store',...(offset?{headers:{Range:`bytes=${offset}-`}}:{})});if(!response.ok)throw new Error('تعذّر تنزيل الخط');if(offset&&response.status!==206){offset=0;partial=null;await deleteStoredFont(partialKey)}const range=response.headers.get('content-range')||'',rangeTotal=Number((range.match(/\/(\d+)$/)||[])[1])||0;const contentLength=Number(response.headers.get('content-length'))||0,total=rangeTotal||(contentLength?contentLength+offset:0);let loaded=offset,checkpoint=0;const chunks=offset&&partial?[partial]:[];if(response.body?.getReader){const reader=response.body.getReader();while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);loaded+=value.byteLength;checkpoint+=value.byteLength;fontProgress(loaded,total);if(checkpoint>=262144){await putStoredFont(new Blob(chunks,{type:'font/woff2'}),partialKey);checkpoint=0}}}else{const blob=await response.blob();chunks.push(blob);loaded+=blob.size}const blob=new Blob(chunks,{type:'font/woff2'});if(!blob.size)throw new Error('ملف الخط فارغ');await putStoredFont(blob);await deleteStoredFont(partialKey);await ensureOfflineData();const pages=Object.keys(FB||await j('data/mushaf_pages.json')).length;if(pages<604)throw new Error('بيانات صفحات المصحف غير مكتملة');if(await loadFont()){wirdToast('المصحف جاهز دون اتصال: '+ar(pages)+' صفحة');mushaf(view||1)}else throw new Error('تعذّر تشغيل الخط بعد تنزيله')}catch(err){show();const note=document.querySelector('.mushaf-font-progress-note');if(note)note.textContent=(err.message||'تعذّر تنزيل الخط.')+' اضغط إعادة المحاولة؛ سيحاول التطبيق استكمال الجزء المحفوظ إن كان الخادم يدعم الاستئناف.';const retry=document.getElementById('mushafFontRetry');if(retry)retry.textContent='إعادة المحاولة'}}
  show();await run();}
-const renderMushafWord=w=>{
+/* أحكام التجويد تُرسم امتدادات (spans) داخل الكلمة وقت بناء الصفحة، لا بـCSS Custom
+   Highlight: تلك الواجهة غير موجودة في سفاري الأقدم ولا في متصفحات التطبيقات الداخلية
+   (واتساب/فيسبوك)، فكانت الألوان تختفي عند كثير من الأجهزة. النص نفسه لا يتغيّر. */
+const renderMushafWord=(w,rules)=>{
   // النص يُعرض كما هو مكتوب في بيانات الصفحة: لا استبدال ولا إعادة ترتيب ولا حذف.
   const text=String(w[0]??''),end=/^[٠-٩۰-۹0-9]+$/.test(text);
-  return `<span data-k="${esc(w[1])}"${end?` class="ayah-end" aria-label="نهاية الآية ${text}"`:''}>${esc(text)}</span>`;
+  const head=`<span data-k="${esc(w[1])}"${end?` class="ayah-end" aria-label="نهاية الآية ${text}"`:''}>`;
+  let inner=esc(text);
+  if(!end&&rules&&rules.length){
+    const cls=new Array(text.length).fill(-1);
+    for(const [start,stop,key] of rules){
+      const ri=TC[key];if(ri==null)continue;
+      for(let i=Math.max(0,start);i<Math.min(stop,text.length);i++)if(cls[i]<0)cls[i]=ri;
+    }
+    if(cls.some(c=>c>=0)){
+      inner='';
+      for(let i=0;i<text.length;){
+        const c=cls[i];let j=i+1;while(j<text.length&&cls[j]===c)j++;
+        const seg=esc(text.slice(i,j));
+        inner+=c>=0?`<span class="tj tj-${c}">${seg}</span>`:seg;
+        i=j;
+      }
+    }
+  }
+  return head+inner+'</span>';
 };
 const mushafBasmala=()=>{const l=(FB&&FB[1]&&FB[1][0])||[];return l.filter(w=>w[1]==='1:1'&&!/^[٠-٩]+$/.test(w[0])).map(w=>w[0]).join(' ')};
 // شريط السورة وسطر البسملة يُرسمان داخل الصفحة في موضعهما من المطبوع، لا فوق الصفحة.
 const surahBandHtml=s=>`<div class="mband inpage" role="separator" aria-label="بداية سورة ${esc(sname(Q.surahs[s-1]))}">سورة ${esc(sname(Q.surahs[s-1]))}</div>`;
 const basmalaHtml=()=>`<div class="mline basmala" aria-label="البسملة"><span>${esc(mushafBasmala())}</span></div>`;
-const pageLinesHtml=q=>{const L=(FB&&FB[q])||[];let out='';L.forEach((line,i)=>{const t=String(line[0][1]).split(':'),s0=+t[0],a0=+t[1];if(a0===1&&s0>1){out+=surahBandHtml(s0);if(s0!==9)out+=basmalaHtml()}out+=`<div class="mline fb${q<3?' c':''}" data-l="${i}" style="justify-content:center">${line.map(renderMushafWord).join(' ')}</div>`});return out};
+const pageLinesHtml=(q,color)=>{const L=(FB&&FB[q])||[],T=color?((TW&&TW[q])||{}):{};let out='';L.forEach((line,i)=>{const t=String(line[0][1]).split(':'),s0=+t[0],a0=+t[1];if(a0===1&&s0>1){out+=surahBandHtml(s0);if(s0!==9)out+=basmalaHtml()}out+=`<div class="mline fb${q<3?' c':''}" data-l="${i}" style="justify-content:center">${line.map((w,j)=>renderMushafWord(w,(T[i]||{})[j])).join(' ')}</div>`});return out};
 const sst=(L,i)=>{const k=L[i][0][1].split(':');return k[1]==='1'&&k[0]!=='1'&&(!i||L[i-1].at(-1)[1].split(':')[0]!==k[0])?+k[0]:0};
 const hdr=s=>`<div class="sh">${Q.surahs[s-1].name}</div>`+(s!==9?`<div class="bsm">${Q.basmala}</div>`:'');
 
 // Highlight ranges without putting markup inside Arabic words. The Hafs font shapes
 // some words as a unit; split text nodes can create spurious dotted-circle glyphs.
-function colourTajweed(box,rules,palette,prefix=''){
-  const registry=globalThis.CSS?.highlights;
-  if(!registry||typeof Highlight!=='function')return 'unsupported';
-  const ranges=palette.map(()=>new Highlight());
-  let total=0,invalid=0;
-  // الفهرس من data-l (رقم السطر في ملف الصفحة)، لا من ترتيب العناصر:
-  // سطر البسملة المُدخل ليس سطرًا في البيانات، ووجوده كان يزحزح الفهرسة فيفشل تلوين الصفحة كلها.
-  box.querySelectorAll('.mline[data-l]').forEach(line=>{
-    const li=Number(line.dataset.l);
-    [...line.children].forEach((word,j)=>{
-      const text=word.firstChild;if(!text||word.classList.contains('ayah-end'))return;
-      for(const [start,end,key] of rules?.[li]?.[j]||[]){
-        total++;
-        const ri=TC[key];
-        if(ri==null||!(start>=0)||!(end>start)||end>text.length){invalid++;continue}
-        const range=new Range();range.setStart(text,start);range.setEnd(text,end);ranges[ri].add(range);
-      }
-    });
-  });
-  // If the rules do not line up with the rendered words, show plain text instead of a wrong ruling.
-  if(!total||invalid>0)return 'unreliable';
-  ranges.forEach((highlight,i)=>{box.style.setProperty('--tajweed-'+i,palette[i]);registry.set('wird-tajweed-'+prefix+i,highlight)});
-  return 'ok';
-}
-function tajweedNote(result){return result==='unsupported'?'ألوان التجويد تحتاج متصفحًا أحدث.':result==='unreliable'?'التلوين غير متاح لهذه الصفحة؛ يُعرض النص كما هو.':''}
 function clearTajweed(prefix=''){for(let i=0;i<TJ.length;i++){globalThis.CSS?.highlights?.delete('wird-tajweed-'+prefix+i);if(!prefix)globalThis.CSS?.highlights?.delete('wird-tajweed-g'+i)}}
 
 function quran(){return mushafPicker()}
@@ -232,6 +240,15 @@ function khatmaInfo(){
 }
 const KHATMA_TYPES=['قراءة','حفظ','تدبر','مراجعة'];
 const WEEK_NAMES=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+/* صفحة الختمة: تعرض تقدّم الختمة، وإن لم تكن هناك ختمة تعرض حالها الفارغة. */
+function khatmaPage(){
+  const k=khatmaInfo();
+  if(k){khatmaSheet();return}
+  const o=bigSheet(`<div class="row"><div><b>ختمتك</b><div class="mu">لسه مفيش ختمة</div></div><button class="btn l" data-wclose>إغلاق</button></div>
+    <p class="mu" style="margin:12px 0">ابدأ ختمة وحدد نوعها ومدتها، وتابع نسبة إنجازك وتاريخ الانتهاء.</p>
+    <button class="btn wide" id="khAdd">إضافة ختمة</button>`);
+  o.querySelector('#khAdd').onclick=()=>{o.remove();khatmaSheet()};
+}
 function khatmaSheet(){
   const k=khatmaInfo();
   if(k){
@@ -242,8 +259,8 @@ function khatmaSheet(){
       <button class="btn l wide" id="khNew" style="margin-top:7px">ختمة جديدة</button>
       <button class="btn l wide" id="khEnd" style="margin-top:7px">إنهاء الختمة</button>`);
     o.querySelector('#khGo').onclick=()=>{o.remove();mushaf(Number(LS.get('mp',k.from))||k.from)};
-    o.querySelector('#khNew').onclick=()=>{LS.set('khatma',null);o.remove();khatmaSheet()};
-    o.querySelector('#khEnd').onclick=()=>{if(confirm('إنهاء الختمة الحالية وحذف تقدّمها؟')){LS.set('khatma',null);o.remove();wirdToast('تم إنهاء الختمة')}};
+    o.querySelector('#khNew').onclick=()=>{LS.set('khatma',null);if(tab==='home')home();o.remove();khatmaSheet()};
+    o.querySelector('#khEnd').onclick=()=>{if(confirm('إنهاء الختمة الحالية وحذف تقدّمها؟')){LS.set('khatma',null);if(tab==='home')home();o.remove();wirdToast('تم إنهاء الختمة')}};
     return;
   }
   const st=LS.get('khForm',{type:'قراءة',days:30,from:1,to:604,week:[0,1,2,3,4,5,6]});
@@ -265,6 +282,7 @@ function khatmaSheet(){
     if(!form.week.length){o.querySelector('#khStatus').textContent='اختر يومًا واحدًا على الأقل.';return}
     LS.set('khForm',{...form,days,from,to});
     LS.set('khatma',{id:Date.now(),type:form.type,days,from,to,week:form.week,start:Date.now(),read:{}});
+    if(tab==='home')home();
     o.remove();wirdToast('بدأت ختمتك: '+ar(to-from+1)+' صفحة في '+ar(days)+' يومًا');khatmaSheet();
   };
 }
@@ -283,7 +301,7 @@ function reviewSheet(){
   o.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{o.remove();mushaf(+b.dataset.rv)});
 }
 function wireShortcuts(root){
-  root.querySelectorAll('[data-ms]').forEach(b=>{b.onclick=e=>{e.stopPropagation();const a=b.dataset.ms;if(a==='khatma')khatmaSheet();else if(a==='read')readingSheet();else reviewSheet()}});
+  root.querySelectorAll('[data-ms]').forEach(b=>{b.onclick=e=>{e.stopPropagation();const a=b.dataset.ms;if(a==='khatma')khatmaPage();else if(a==='read')readingSheet();else reviewSheet()}});
 }
 const mshortRow=()=>`<div class="mshort" role="toolbar" aria-label="اختصارات المصحف">
   <button data-ms="khatma">${ic('target')}الختمة</button>
@@ -298,7 +316,7 @@ function mushafPicker(){
   clearTajweed();
   selectedMushafAyah=null;mushafSel=null;view='idx';
   app.classList.remove('mv');document.body.classList.remove('mv','qfocus');
-  document.querySelectorAll('.mplaybar,.mrail,.mushaf-panel,#radialMenu,#mpbHint,#mpbNote,#mlegendPanel,.qf-exit,.miniplayer').forEach(x=>x.remove());
+  document.querySelectorAll('.mplaybar,.mrail,.mushaf-panel,#radialMenu,#mpbHint,#mpbNote,#mlegendPanel,.qf-exit,.miniplayer,#hifzBar').forEach(x=>x.remove());
   if(autoT){clearInterval(autoT);autoT=null}
   app.innerHTML=`<div class="hd"><h1>المصحف الشريف</h1><p>اختر الجزء أو السورة ثم الصفحة</p><div class="searchbox" id="mpickS"><span>${ic('search')}</span><input id="mpickQ" type="search" autocomplete="off" placeholder="ابحث برقم صفحة أو اسم سورة"></div></div>
     <div class="mtabs" id="mtabs">
@@ -393,7 +411,7 @@ function mushafPicker(){
 
 function qidx(){
   clearTajweed();
-  selectedMushafAyah=null;mushafSel=null;app.classList.remove('mv');document.body.classList.remove('mv');document.body.classList.remove('qfocus');document.querySelectorAll('.mplaybar,.mrail,.mushaf-panel,#radialMenu,#mpbHint,#mpbNote,#mlegendPanel,.qf-exit,.miniplayer').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}requestAnimationFrame(syncNavH);
+  selectedMushafAyah=null;mushafSel=null;app.classList.remove('mv');document.body.classList.remove('mv');document.body.classList.remove('qfocus');document.querySelectorAll('.mplaybar,.mrail,.mushaf-panel,#radialMenu,#mpbHint,#mpbNote,#mlegendPanel,.qf-exit,.miniplayer,#hifzBar').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}requestAnimationFrame(syncNavH);
   app.innerHTML=`<div class="hd"><h1>المصحف الشريف</h1><div class="searchbox"><span>${ic('search')}</span><input id="f" placeholder="ابحث عن سورة…"></div></div><div class="chips">${[...Array(30)].map((_,i)=>`<button class="chip" data-p="${Q.ayahs[Q.juzStart[i+1]][2]}">جزء ${ar(i+1)}</button>`).join('')}</div><div id="ls" class="grow"></div>`;
   const draw=f=>$('#ls').innerHTML=Q.surahs.filter(s=>!f||sname(s).includes(f)||String(s.n)===f).map(s=>`<div class="sura" data-p="${Q.ayahs[s.first][2]}"><span class="num">${ar(s.n)}</span><span class="t"><b>${sname(s)}</b><span class="mu">${ar(s.count)} آية</span></span><span class="mu">صفحة ${ar(Q.ayahs[s.first][2])}</span></div>`).join('');
   draw('');$('#f').oninput=e=>draw(e.target.value.trim());
@@ -439,7 +457,11 @@ function measurePage(box){
 function fitPage(){
   const sheet=$('#msheet'),box=$('#mpage');if(!sheet||!box)return;
   const wrap=sheet.closest('.mwrap'),nav=$('#nav'),n=box.querySelectorAll('.mline').length||1;
-  const height=Math.max(320,(app.clientHeight||0)-(document.body.classList.contains('qfocus')?58:0));
+  /* شريط الاستماع ومفتاح ألوان التجويد عناصر ثابتة أسفل الشاشة؛ يُخصم ارتفاعها من
+     ارتفاع الصفحة حتى يبقى النص فوقها ولا تغطيه. */
+  const stackH=el=>{if(!el||el.hidden)return 0;const r=el.getBoundingClientRect().height;return r?Math.round(r)+8:0};
+  const reserved=stackH(document.getElementById('mplaybar'))+stackH(document.getElementById('mlegendPanel'));
+  const height=Math.max(240,(app.clientHeight||0)-(document.body.classList.contains('qfocus')?58:0)-reserved);
   wrap.style.height=height+'px';
   const navH=Math.round(nav?.getBoundingClientRect().height||0);
   $('#mplaybar')?.style.setProperty('--reader-nav',navH+'px');
@@ -460,10 +482,10 @@ async function mushaf(p){
   {const recent=(LS.get('recent',[])||[]).filter(x=>x!==p);recent.unshift(p);LS.set('recent',recent.slice(0,12));
    const kh=LS.get('khatma',null);if(kh){const lo=Math.min(kh.from,kh.to),hi=Math.max(kh.from,kh.to);if(p>=lo&&p<=hi){kh.read=kh.read||{};kh.read[p]=Date.now();LS.set('khatma',kh)}}}
   if(mushafSel)mushafSel.page=p;   /* التحديد يمتد عبر الصفحات: المرساة على مستوى المصحف كله */
-  document.querySelectorAll('.mplaybar,.mrail,.mushaf-panel,#radialMenu,#mpbHint,#mpbNote,#mlegendPanel,.qf-exit,.miniplayer').forEach(x=>x.remove());
+  document.querySelectorAll('.mplaybar,.mrail,.mushaf-panel,#radialMenu,#mpbHint,#mpbNote,#mlegendPanel,.qf-exit,.miniplayer,#hifzBar').forEach(x=>x.remove());
   app.classList.add('mv');document.body.classList.add('mv');requestAnimationFrame(syncNavH);
   let txt=LS.get('mtxt',false);const dk=dark();
-  app.innerHTML=`<div class="mwrap">${mshortRow()}<div class="msheet orn" id="msheet" tabindex="0" aria-label="صفحة المصحف. اضغط مرة لإظهار أو إخفاء الأدوات، ومرتين لخيارات التجويد."><div class="mu" style="text-align:center;padding:30px 0">جارٍ تحميل الصفحة ${ar(p)}…</div></div></div>`;
+  app.innerHTML=`<div class="mwrap">${mshortRow()}<div class="hifz-bar" id="hifzBar" role="status" hidden></div><div class="msheet orn" id="msheet" tabindex="0" aria-label="صفحة المصحف. اضغط مرة لإظهار أو إخفاء الأدوات، ومرتين لخيارات التجويد."><div class="mu" style="text-align:center;padding:30px 0">جارٍ تحميل الصفحة ${ar(p)}…</div></div></div>`;
   const sheet=$('#msheet');wireShortcuts(app);
   try{FB=FB||await j('data/mushaf_pages.json')}catch{}
   try{TW=TW||await j('data/tajweed_words.json')}catch{TW={}}
@@ -474,7 +496,7 @@ async function mushaf(p){
   if(!fontReady){try{await prepareUthmanicFont()}catch{app.innerHTML=`<div class="card"><b>تعذّر تجهيز خط المصحف على هذا الجهاز.</b><div class="mu">تأكد من السماح بالتخزين المحلي وتوفر مساحة كافية، ثم أعد المحاولة.</div><button class="btn" onclick="mushaf(${p})">إعادة المحاولة</button></div>`}return}
   const a0=Q.ayahs[Q.pageStart[p]]||[1,1,1,1],surah=a0[0],juz=a0[3];
   const L=FB[p],T=(TW&&TW[p])||{},P=dk?TN:TJ;
-  const html=pageLinesHtml(p);
+  const html=pageLinesHtml(p,!txt);
   sheet.innerHTML=`<div class="mblock" id="mblock">`
     +`<div class="mpage qpc-page" id="mpage" data-page="${p}" style="font-family:QuranUthmani,serif">${html}</div>`
     +`<div class="mlegend" style="display:none"></div>`
@@ -483,13 +505,15 @@ async function mushaf(p){
   function applyTajweed(plain){
     txt=plain;LS.set('mtxt',plain);legend.style.display=plain?'none':'flex';
     clearTajweed();
-    if(!txt)legend.textContent=tajweedNote(colourTajweed(textBox,T,P));
+    /* إعادة بناء الصفحة نفسها: الألوان جزء من الوسم، والنص لا يتغيّر. */
+    textBox.innerHTML=pageLinesHtml(p,!plain);
+    legend.textContent='';
     showLegend(readerToolsOn);
     rail.querySelector('[data-r="mushaf"]').classList.toggle('on',!txt);
     rail.querySelector('[data-r="txt"]').classList.toggle('on',txt);
     fitPage();
   }
-  if(!txt)legend.textContent=tajweedNote(colourTajweed(textBox,T,P));
+  legend.textContent='';
   const motionClass=skipPageEnter?'':(mushafDirection==='next'?'mushaf-enter-next':'mushaf-enter-prev');skipPageEnter=false;
   sheet.classList.remove('mushaf-enter-next','mushaf-enter-prev');
   if(motionClass)requestAnimationFrame(()=>{sheet.classList.add(motionClass);setTimeout(()=>sheet.classList.remove(motionClass),240)});
@@ -529,12 +553,12 @@ async function mushaf(p){
     const W=innerWidth,H=innerHeight,R=Math.round(Math.min(78,Math.max(58,W*0.2))),pad=R+42;
     const cx=W>2*pad?Math.min(Math.max((left+right)/2,pad),W-pad):W/2;
     const cy=H>2*pad?Math.min(Math.max((top+bottom)/2,pad),H-pad):H/2;
-    const items=[['play','تشغيل',-90],['tafsir','تفسير',150],['mark','علامة',30]];
+    const items=[['play','تشغيل',-90],['hifz','حفظت',210],['tafsir','تفسير',150],['mark','علامة',30]];
     const menu=document.createElement('div');menu.className='radial-backdrop';menu.id='radialMenu';
     menu.innerHTML='<div class="radial" role="menu" aria-label="أدوات الآية" style="left:'+cx+'px;top:'+cy+'px">'
       +items.map(([k,t,ang])=>{
         const dx=Math.cos(ang*Math.PI/180)*R,dy=Math.sin(ang*Math.PI/180)*R;
-        return '<button type="button" class="radial-item" role="menuitem" data-act="'+k+'" style="transform:translate(-50%,-50%) translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px)"><span class="ri-ic">'+ic(k==='play'?'play':k==='tafsir'?'book':'star')+'</span><span class="ri-t">'+t+'</span></button>';
+        return '<button type="button" class="radial-item" role="menuitem" data-act="'+k+'" style="transform:translate(-50%,-50%) translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px)"><span class="ri-ic">'+ic(k==='play'?'play':k==='tafsir'?'book':k==='hifz'?'check':'star')+'</span><span class="ri-t">'+t+'</span></button>';
       }).join('')
       +'<button type="button" class="radial-cancel" data-act="cancel" aria-label="إلغاء">×</button>'
       +'</div>';
@@ -548,6 +572,7 @@ async function mushaf(p){
       if(act==='cancel')return;
       if(act==='play')playSelection();
       else if(act==='tafsir')openTafsir(s2,a2);
+      else if(act==='hifz')markHifz(s2,a2);
       else{saveBookmark({type:'ayah',s:s2,a:a2,page:p});wirdToast('تم حفظ الآية في العلامات')}
     }});
   };
@@ -577,7 +602,7 @@ async function mushaf(p){
     ghost.removeAttribute('id');ghost.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
     ghost.classList.remove('mushaf-enter-next','mushaf-enter-prev');ghost.classList.add('msheet-ghost');
     const gp=ghost.querySelector('.mpage');if(!gp)return null;
-    gp.dataset.page=q;gp.innerHTML=pageLinesHtml(q);
+    gp.dataset.page=q;gp.innerHTML=pageLinesHtml(q,!txt);
     const a0g=Q.ayahs[Q.pageStart[q]]||[1,1,1,1];
     const foot=ghost.querySelector('.mfoot');
     if(foot){const sp=foot.querySelectorAll('span');if(sp[0])sp[0].textContent='سورة '+sname(Q.surahs[a0g[0]-1]);if(sp[1])sp[1].textContent='الجزء '+ar(a0g[3]);const pn=foot.querySelector('[data-idx]');if(pn)pn.textContent=ar(q)}
@@ -597,7 +622,7 @@ async function mushaf(p){
       if(!dragGhost)return;
       sheet.parentNode.insertBefore(dragGhost,sheet.nextSibling);
       const gp=dragGhost.querySelector('.mpage');if(gp)fitGhost(gp);
-      if(!txt&&gp)colourTajweed(gp,(TW&&TW[target])||{},P,'g');
+
     }
     dragX=dx;
     sheet.style.transition='none';sheet.style.transform='translateX('+dx+'px)';
@@ -658,7 +683,7 @@ async function mushaf(p){
     if(wasLong){longFired=false;return}
     if(pendingTap){
       const prev=pendingTap;clearTimeout(prev.timer);pendingTap=null;
-      if(Math.hypot(e.clientX-prev.x,e.clientY-prev.y)<38){hideLegendOnly();return}
+      if(Math.hypot(e.clientX-prev.x,e.clientY-prev.y)<38)return;
       singleTap(prev.word);return;
     }
     pendingTap={word,x:e.clientX,y:e.clientY,timer:setTimeout(()=>{pendingTap=null;singleTap(word)},300)};
@@ -677,7 +702,7 @@ async function mushaf(p){
       if(r.bottom<80||r.top>innerHeight-140)el.scrollIntoView({block:'center',behavior:'smooth'});
     },1400);
   };
-  const bar=document.createElement('div');bar.className='mplaybar';bar.id='mplaybar';bar.hidden=!readerToolsOn;bar.setAttribute('aria-label','شريط الاستماع');
+  const bar=document.createElement('div');bar.className='mplaybar';bar.id='mplaybar';bar.hidden=true;bar.setAttribute('aria-label','شريط الاستماع');
   const r0=rec();
   bar.innerHTML=`<button class="mpb-reciter" data-mpb="reciters" aria-label="قائمة القراء"><img src="${reciterPhoto(r0.reciter)||''}" alt="" loading="lazy"${reciterPhoto(r0.reciter)?'':' style="display:none"'}><span>${esc(r0.reciter)}</span></button><button class="mpb-close" data-mpb="close" aria-label="إغلاق التلاوة">×</button><button class="mpb-play" data-mpb="play" aria-label="تشغيل">${ic('play')}</button>`;
   bar.querySelector('img').onerror=e=>{e.currentTarget.style.display='none'};
@@ -691,7 +716,8 @@ async function mushaf(p){
   const legendPanel=document.createElement('div');legendPanel.className='mlegend-panel';legendPanel.id='mlegendPanel';legendPanel.hidden=true;legendPanel.setAttribute('aria-label','مفتاح ألوان التجويد');
   legendPanel.innerHTML=TL.map((t,i)=>`<b><i style="background:${(dk?TN:TJ)[i]}"></i>${t}</b>`).join('');
   document.body.insertBefore(legendPanel,$('#nav'));
-  const showLegend=show=>{const on=!!show&&!txt;legendPanel.hidden=!on;bar.classList.toggle('with-legend',on);hint.classList.toggle('up',on);note.classList.toggle('up',on)};
+  /* المفتاح ظاهر أسفل الصفحة دائمًا ما دامت ألوان التجويد مفعّلة، ويختفي مع إيقافها. */
+  const showLegend=()=>{const on=!txt;legendPanel.hidden=!on;bar.classList.toggle('with-legend',on);hint.classList.toggle('up',on);note.classList.toggle('up',on);fitPage()};
   const hideLegendOnly=()=>{showLegend(false);buzz(12)};
   let hintTimer=null;
   const barHint=(text,sticky=false)=>{if(hintTimer){clearTimeout(hintTimer);hintTimer=null}hint.textContent=text||'';hint.hidden=!text;if(text&&!sticky)hintTimer=setTimeout(()=>{hint.hidden=true;hint.textContent=''},2600)};
@@ -800,8 +826,45 @@ async function mushaf(p){
     else if(r==='scroll'){toggleAuto(b)}
   };
   panel.onclick=e=>{if(e.target.closest('[data-panel-close]'))closeActionSurface()};
+  /* ---------- ورد الحفظ ----------
+     شريط يظهر في الصفحة التي بها آية الدور فقط، ويسجّل الحفظ في نفس مفاتيح خطة الحفظ. */
+  const hifzBar=$('#hifzBar');
+  let hifzConfirm=null;
+  const paintHifz=()=>{
+    if(!hifzBar)return;
+    const t=hifzTurnAyah(),done=hifzDailyDone(),goal=hifzDailyGoal(),unit=pl(goal,'آية','آيتين','آيات','آية');
+    let html='';
+    if(hifzConfirm){
+      html=`<span class="hz-ic">${ic('check')}</span><span class="hz-t"><b>تم حفظ ${esc(sname(Q.surahs[hifzConfirm.s-1]))} · آية ${ar(hifzConfirm.a)}</b><small>${ar(done)} من ${ar(goal)} ${unit} اليوم</small></span><button class="hz-go" type="button" data-hz="next">التالية</button>`;
+    } else if(t[2]===p){
+      html=`<span class="hz-ic">${ic('book')}</span><span class="hz-t"><b>ورد الحفظ · ${esc(sname(Q.surahs[t[0]-1]))} · آية ${ar(t[1])}</b><small>${ar(done)} من ${ar(goal)} ${unit} اليوم</small></span><button class="hz-go" type="button" data-hz="mark">حفظت الآية</button>`;
+    }
+    hifzBar.classList.toggle('done',!!hifzConfirm);
+    hifzBar.innerHTML=html;
+    /* الشريط تابع لورد الحفظ لا لأدوات المصحف: يظهر حتى والأدوات مخفية، ويغيب في وضع التركيز. */
+    hifzBar.hidden=!html||document.body.classList.contains('qfocus');
+    fitPage();
+  };
+  const markHifz=(s2,a2)=>{
+    const wasTurn=ayahGlobalIndex(s2,a2)===hifzTurnIndex();
+    if(!hifzMarkAyah(s2,a2)){wirdToast('الآية محفوظة بالفعل.');return false}
+    buzz(18);wirdToast('تم تسجيل حفظ الآية.');
+    hifzConfirm=wasTurn?{s:s2,a:a2}:null;
+    paintHifz();return true;
+  };
+  hifzBar.onclick=e=>{
+    const b=e.target.closest('[data-hz]');if(!b)return;
+    e.stopPropagation();
+    if(b.dataset.hz==='mark'){const t=hifzTurnAyah();markHifz(t[0],t[1]);return}
+    const t=hifzTurnAyah(),ix=hifzTurnIndex();
+    hifzConfirm=null;selectedMushafAyah={s:t[0],a:t[1]};
+    if(t[2]!==p){mushaf(t[2]);return}
+    mushafSel={anchor:ix,last:ix,i0:ix,i1:ix,page:p};paintSelection();paintHifz();
+    const w=sheet.querySelector('[data-k="'+t[0]+':'+t[1]+'"]');
+    if(w&&w.scrollIntoView)w.scrollIntoView({block:'center',behavior:'smooth'});
+  };
   let preFocusTools=true;
-  const showControls=show=>{bar.hidden=!show;rail.hidden=!show;readerToolsOn=!!show;showLegend(!!show)};
+  const showControls=show=>{bar.hidden=!(PL.on||PL.surah);rail.hidden=!show;readerToolsOn=!!show;showLegend();paintHifz()};
   const exitFocusBtn=document.createElement('button');
   exitFocusBtn.type='button';exitFocusBtn.className='qf-exit';exitFocusBtn.id='qfExit';
   exitFocusBtn.setAttribute('aria-label','خروج من وضع التركيز');
@@ -866,7 +929,7 @@ async function mushafSearchPanel(){
 }
 
 
-async function dlFonts(){await prepareUthmanicFont()}
+async function dlFonts(){const ok=await loadFont();wirdToast(ok?'خط المصحف جاهز ومضمّن داخل التطبيق.':'تعذّر تحميل خط المصحف.')}
 
 
 /* ---------- الاستماع إلى؟ : تشغيل بالآية من everyayah ---------- */
@@ -932,6 +995,10 @@ function syncPlayBar(){
   const on=PL.on||PL.surah,paused=on&&au.paused;
   const b=document.querySelector('#mplaybar [data-mpb="play"]');
   if(b){b.innerHTML=(on&&!paused)?ic('pause'):ic('play');b.classList.toggle('on',on&&!paused);b.setAttribute('aria-label',on?(paused?'متابعة':'إيقاف مؤقت'):'تشغيل')}
+  /* الشريط تابع للتلاوة وحدها: يظهر مع بدء التشغيل ويختفي بمجرّد توقّفه */
+  const barEl=document.getElementById('mplaybar');
+  if(barEl)barEl.hidden=!on;
+  if(document.getElementById('msheet'))fitPage();
 }
 function closeRecitation(){
   stopPlay();mpbNote(false);
@@ -1424,19 +1491,68 @@ async function homePrayer(){
   };
   tick();HT=setInterval(tick,1000);
 }
+/* صفحة الورد التي جاء دورها: الأولى غير المقروءة داخل نطاق الختمة،
+   وإلا التالية لآخر صفحة مسجّلة في سجل القراءة. */
+function nextReadPage(){
+ const k=khatmaInfo();
+ if(k){for(let p=k.from;p<=k.to;p++)if(!(k.read&&k.read[p]))return p;return k.to}
+ const log=LS.get('log',{})||{};
+ const days=Object.keys(log).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort().reverse();
+ for(const day of days){
+  const ps=((log[day]||{}).p||[]).map(Number).filter(n=>n>=1&&n<=604);
+  if(ps.length)return Math.min(604,Math.max(...ps)+1);
+ }
+ return Math.min(604,Math.max(1,Number(LS.get('mp',1))||1));
+}
+/* ---------- الحفظ: تسجيل الآيات المحفوظة ----------
+   hifzMarks سجل «سورة:آية» لكل آية حُفظت، فلا تُحسب الآية مرتين مهما تكرّر الضغط.
+   hifzDone إجمالي الآيات المحفوظة (تقرأه صفحة الخطة)، وhifzDailyLog ما حُفظ اليوم (تقرأه بطاقة الرئيسية). */
+const hifzKey=(s,a)=>s+':'+a;
+const hifzMarked=(s,a)=>{const m=LS.get('hifzMarks',null);return !!(m&&m[hifzKey(s,a)])};
+function hifzTurnIndex(){
+ const marks=LS.get('hifzMarks',null),n=Math.max(0,Number(LS.get('hifzDone',0))||0);
+ for(let i=0;i<Q.ayahs.length;i++){
+  const x=Q.ayahs[i];if(!x)continue;
+  if(!(marks?!!marks[hifzKey(x[0],x[1])]:i<n))return i;
+ }
+ return Math.max(0,Q.ayahs.length-1);
+}
+/* الآية التي جاء دورها في الحفظ: أول آية لم تُحفظ بعد. */
+function hifzTurnAyah(){const a=Q.ayahs[hifzTurnIndex()]||Q.ayahs[0];return [a[0],a[1],a[2]]}
+const hifzDailyDone=()=>Math.max(0,Number((LS.get('hifzDailyLog',{})||{})[today()])||0);
+const hifzDailyGoal=()=>Math.max(1,Number(LS.get('hifzGoal',3))||1);
+/* تسجيل حفظ آية واحدة. يعيد false لو كانت محفوظة بالفعل فلا عدّ مزدوج. */
+function hifzMarkAyah(s,a){
+ if(hifzMarked(s,a))return false;
+ const m=LS.get('hifzMarks',{})||{};m[hifzKey(s,a)]=Date.now();LS.set('hifzMarks',m);
+ LS.set('hifzDone',Math.max(0,Number(LS.get('hifzDone',0))||0)+1);
+ const dl=LS.get('hifzDailyLog',{})||{};dl[today()]=Math.max(0,Number(dl[today()])||0)+1;LS.set('hifzDailyLog',dl);
+ return true;
+}
+function openWird(kind){
+ if(kind==='khatma'){khatmaPage();return}
+ if(kind==='add'){khatmaSheet();return}
+ if(kind==='read'){go('quran');mushaf(nextReadPage());return}
+ if(kind==='hifz'){const [s,a,page]=hifzTurnAyah();go('quran');selectedMushafAyah={s,a};mushaf(page)}
+}
 function homeWirdBlock(){
  const d=LS.get('log',{})[today()]||{p:[]};
  const readDone=(d.p||[]).length,readGoal=Math.max(1,Number(LS.get('goal',2))||1);
  const hifzDone=Number((LS.get('hifzDailyLog',{})[today()])||0),hifzGoal=Math.max(1,Number(LS.get('hifzGoal',3))||1);
- const row=(icon,title,done,goal,goTo)=>{
+ const row=(icon,title,done,goal,kind)=>{
   const pc=Math.min(100,Math.round(done/goal*100));
   const unit=title==='ورد القراءة'?pl(goal,'صفحة','صفحتين','صفحات','صفحة'):pl(goal,'آية','آيتين','آيات','آية');
-  return `<div class="hw-row"><span class="hw-ic">${ic(icon)}</span><span class="hw-t"><b>${title}</b><small>${ar(done)} من ${ar(goal)} ${unit}</small><span class="hw-bar"><i style="width:${pc}%"></i></span></span><button class="hw-go" data-g="${goTo}">متابعة</button></div>`;
+  return `<div class="hw-row"><span class="hw-ic">${ic(icon)}</span><span class="hw-t"><b>${title}</b><small>${ar(done)} من ${ar(goal)} ${unit}</small><span class="hw-bar"><i style="width:${pc}%"></i></span></span><button class="hw-go" type="button" data-hw="${kind}">متابعة</button></div>`;
  };
- return `<section class="hs-wird" aria-label="نكمل وردك">
-  <div class="hw-h"><b>نكمل وردك</b><small>ورد اليوم</small></div>
-  ${row('book','ورد القراءة',readDone,readGoal,'quran')}
-  ${row('target','ورد الحفظ',hifzDone,hifzGoal,'plan')}
+ const head=`<div class="hw-h"><b>نكمل وردك</b><small>ورد اليوم</small></div>`;
+ const k=khatmaInfo();
+ if(!k)return `<section class="hs-wird" aria-label="نكمل وردك">${head}
+  <div class="hw-add"><p>لسه مفيش ختمة. ابدأ ختمة وحدد نوعها ومدتها، ونسبة إنجازك هتظهر هنا.</p><button type="button" class="btn wide" data-hw="add">إضافة ختمة</button></div>
+ </section>`;
+ const kh=`<div class="hw-kh"><span class="kh-badge">${ic('target')}ختمة ${esc(k.type)}</span><span class="kh-t"><b>${esc(k.type)} — ${ar(k.total)} ${pl(k.total,'صفحة','صفحتين','صفحات','صفحة')} في ${ar(k.days)} ${pl(k.days,'يوم','يومان','أيام','يومًا')}</b><small>${ar(k.done)} من ${ar(k.total)} صفحة · تنتهي ${esc(k.end.toLocaleDateString('ar-EG',{day:'numeric',month:'long'}))}</small><span class="hw-bar"><i style="width:${k.pct}%"></i></span></span><button class="hw-go" type="button" data-hw="khatma">متابعة</button></div>`;
+ return `<section class="hs-wird" aria-label="نكمل وردك">${head}${kh}
+  ${row('book','ورد القراءة',readDone,readGoal,'read')}
+  ${row('target','ورد الحفظ',hifzDone,hifzGoal,'hifz')}
  </section>`;
 }
 function setupBannerInfo(){
@@ -1502,7 +1618,7 @@ function home(){
     </div>${mpBar}${mpBar?'<div class="mp-spacer" aria-hidden="true"></div>':''}</section>`;
   const sb=document.getElementById('setupBanner');
   if(sb)sb.onclick=()=>runSetupBanner(sb.dataset.setup);
-  app.onclick=e=>{const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)};
+  app.onclick=e=>{const h=e.target.closest('[data-hw]');if(h){openWird(h.dataset.hw);return}const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)};
   const mp=document.getElementById('miniPlayer');
   if(mp)mp.onclick=e=>{const b=e.target.closest('[data-mp]');if(!b)return;if(b.dataset.mp==='toggle'){if(au.paused)au.play().catch(()=>{});else au.pause()}else stopAnyAudio()};
   const dua=$('#duaBtn');if(dua)dua.onclick=()=>sendDua(dua);
@@ -1749,7 +1865,7 @@ function ramadan(){app.innerHTML=`${pageTitle('رمضان والحج والعم�
  <div class="card grow"><div class="mu">${ic('mosque')}</div><h3>الحج والعمرة</h3><a href="https://www.haj.gov.sa/" target="_blank" rel="noopener">وزارة الحج والعمرة</a></div>`;$('#ramplan').onclick=()=>go('plan')}
 
 function downloads(){app.innerHTML=`${pageTitle('التنزيلات','إدارة المحتوى دون إنترنت')}
- <div class="card"><b>المصحف</b><button class="btn" id="fontdl">تنزيل خط حفص العثماني</button></div>
+ <div class="card"><b>المصحف</b><p class="mu">خط حفص العثماني مضمّن داخل التطبيق نفسه (fonts/UthmanicHafs1Ver18.woff2)، فلا يحتاج تنزيلًا ويظهر بنفس الشكل على كل الأجهزة.</p><button class="btn l" id="fontdl">فحص الخط</button></div>
  <div class="card"><b>التلاوات</b><button class="btn l" id="audgo">إدارة التلاوات</button></div>
  <div class="card grow"><b>مساحة التخزين</b><p class="mu" id="storage">جارٍ فحص المساحة…</p><button class="btn l" id="refreshstorage">تحديث</button></div>`;
  const update=async()=>{try{const q=await navigator.storage.estimate();$('#storage').textContent=`المستخدم: ${ar(((q.usage||0)/1048576).toFixed(1)).replace('.','٫')} ميجابايت • الحد التقريبي: ${ar(((q.quota||0)/1048576).toFixed(0))} ميجابايت`}catch{$('#storage').textContent='معلومات التخزين غير متاحة في هذا المتصفح'}};update();$('#refreshstorage').onclick=update;$('#fontdl').onclick=e=>dlFonts(e.target);$('#audgo').onclick=()=>go('audio')}
