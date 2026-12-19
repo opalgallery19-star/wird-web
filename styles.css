@@ -1047,3 +1047,13 @@ body.hm:has(.miniplayer) header{bottom:calc(142px + env(safe-area-inset-bottom,0
 .grp-ch .t small{font-size:12px;color:var(--mu)}
 .grp-ch .row{display:flex;gap:6px;flex:none}
 .grp-ch .btn{min-height:34px;padding:0 12px;font-size:12px}
+
+/* ---------- الشريط السفلي مثبّت على حافة الشاشة ----------
+   position:fixed بالنسبة لنافذة العرض، فلا يتحرك مع تمرير الصفحة،
+   ولا مع اختفاء شريط العنوان، ولا مع التكبير والتصغير،
+   وارتفاعه محسوب في --nav-h كي لا تغطي الصفحة تحته. */
+html{height:100%}
+body{height:100%;overflow:hidden}
+nav{position:fixed;inset-inline:0;bottom:0;left:0;right:0;margin:0 auto;width:100%;max-width:430px;z-index:60}
+#app{margin-bottom:var(--nav-h,77px)}
+@media print{nav{position:static}}

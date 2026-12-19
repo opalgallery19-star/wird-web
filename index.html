@@ -25,7 +25,7 @@ try{const savedTheme=JSON.parse(localStorage.getItem('th'));document.documentEle
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>#splash{position:fixed;inset:0;z-index:9999;background:#FBEDC9;background:var(--cream,#FBEDC9);display:flex;justify-content:center;transition:opacity .45s ease}#splash.out{opacity:0;pointer-events:none}#splash img{width:100%;max-width:430px;height:100%;object-fit:cover;object-position:center 40%;display:block}#splash .splash-word{position:absolute;inset-inline:0;top:35.7%;transform:translateY(-50%);text-align:center;font:700 120px/1 H,serif;font-size:14.3vh;color:#0E7742;pointer-events:none}#splash .splash-word .kw{position:relative;display:inline-block;top:-.235em;right:-.10em}</style>
-<link rel="stylesheet" href="styles.css?v=71">
+<link rel="stylesheet" href="styles.css?v=72">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="img/splash.webp" alt="وِرد — رفيقك في القرآن والعبادة" decoding="async" fetchpriority="high"><span class="splash-word">و<span class="kw">ِ</span>رد</span></div>
@@ -131,8 +131,13 @@ const tabs=[['home','home','الرئيسية'],['quran','book','المصحف'],[
 const NAVOF={quran:'quran',adhkar:'more',prayer:'more',library:'library',audio:'more',tasbeeh:'more',qibla:'more',settings:'more',stats:'more',search:'more',plan:'more',hadith:'more',sources:'more',downloads:'more',bookmarks:'more',notifications:'more',profile:'more',groups:'more',ramadan:'more',tajweed:'more',tafsirlib:'more'};
 const remCount=()=>[LS.get('reminderEnabled',true),LS.get('morningAdhkarEnabled',true),LS.get('eveningAdhkarEnabled',true),LS.get('challengeReminderEnabled',true),true].filter(Boolean).length;
 $('#nav').innerHTML='<div class="navin">'+tabs.map(([t,k,label])=>`<button type="button" data-t="${t}">${ic(k)}<span>${label}</span>${k==='bell'?'<span class="nav-dot" aria-hidden="true"></span>':''}</button>`).join('')+'</div>';
+function syncNavH(){const n=document.getElementById('nav');if(!n)return;const r=n.getBoundingClientRect();const h=(n.offsetParent===null&&getComputedStyle(n).display==='none')?0:Math.round(r.height);document.documentElement.style.setProperty('--nav-h',h+'px')}
+addEventListener('resize',syncNavH,{passive:true});
+addEventListener('orientationchange',()=>setTimeout(syncNavH,150));
+if(window.ResizeObserver){const n0=document.getElementById('nav');if(n0)new ResizeObserver(syncNavH).observe(n0)}
+setTimeout(syncNavH,0);
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
-function go(t,opts={}){clearTajweed();$('#nav').classList.toggle('has-n',remCount()>0);if(!opts.fromPop){try{const state={wird:true,tab:t};if(opts.replace)history.replaceState(state,'',location.pathname+location.search+location.hash);else history.pushState(state,'',location.pathname+location.search+location.hash)}catch{}}tab=t;LS.set('wirdLastTab',t);view=null;if(t!=='quran')selectedMushafAyah=null;document.body.classList.remove('qfocus');app.onclick=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');document.body.classList.toggle('night',t==='tasbeeh'||t==='audio');document.querySelectorAll('.mplaybar,.mrail,.mushaf-panel,#radialMenu,#mpbHint,#mpbNote,#mlegendPanel,.qf-exit,.miniplayer').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}$('#sheet').style.display='none';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===(NAVOF[t]||t)));R_[t]();app.scrollTop=0;LS.set('wirdScroll',0)}
+function go(t,opts={}){clearTajweed();$('#nav').classList.toggle('has-n',remCount()>0);if(!opts.fromPop){try{const state={wird:true,tab:t};if(opts.replace)history.replaceState(state,'',location.pathname+location.search+location.hash);else history.pushState(state,'',location.pathname+location.search+location.hash)}catch{}}tab=t;LS.set('wirdLastTab',t);view=null;if(t!=='quran')selectedMushafAyah=null;document.body.classList.remove('qfocus');app.onclick=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');document.body.classList.toggle('night',t==='tasbeeh'||t==='audio');document.querySelectorAll('.mplaybar,.mrail,.mushaf-panel,#radialMenu,#mpbHint,#mpbNote,#mlegendPanel,.qf-exit,.miniplayer').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}requestAnimationFrame(syncNavH);$('#sheet').style.display='none';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===(NAVOF[t]||t)));R_[t]();app.scrollTop=0;LS.set('wirdScroll',0);requestAnimationFrame(syncNavH)}
 function openMushafPage(p){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==='quran'));LS.set('wirdLastTab','quran');mushaf(p)}
 addEventListener('popstate',()=>{go('home',{replace:true,fromPop:true})});
 addEventListener('pagehide',()=>{try{LS.set('wirdScroll',app.scrollTop)}catch{}});
@@ -388,7 +393,7 @@ function mushafPicker(){
 
 function qidx(){
   clearTajweed();
-  selectedMushafAyah=null;mushafSel=null;app.classList.remove('mv');document.body.classList.remove('mv');document.body.classList.remove('qfocus');document.querySelectorAll('.mplaybar,.mrail,.mushaf-panel,#radialMenu,#mpbHint,#mpbNote,#mlegendPanel,.qf-exit,.miniplayer').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}
+  selectedMushafAyah=null;mushafSel=null;app.classList.remove('mv');document.body.classList.remove('mv');document.body.classList.remove('qfocus');document.querySelectorAll('.mplaybar,.mrail,.mushaf-panel,#radialMenu,#mpbHint,#mpbNote,#mlegendPanel,.qf-exit,.miniplayer').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}requestAnimationFrame(syncNavH);
   app.innerHTML=`<div class="hd"><h1>المصحف الشريف</h1><div class="searchbox"><span>${ic('search')}</span><input id="f" placeholder="ابحث عن سورة…"></div></div><div class="chips">${[...Array(30)].map((_,i)=>`<button class="chip" data-p="${Q.ayahs[Q.juzStart[i+1]][2]}">جزء ${ar(i+1)}</button>`).join('')}</div><div id="ls" class="grow"></div>`;
   const draw=f=>$('#ls').innerHTML=Q.surahs.filter(s=>!f||sname(s).includes(f)||String(s.n)===f).map(s=>`<div class="sura" data-p="${Q.ayahs[s.first][2]}"><span class="num">${ar(s.n)}</span><span class="t"><b>${sname(s)}</b><span class="mu">${ar(s.count)} آية</span></span><span class="mu">صفحة ${ar(Q.ayahs[s.first][2])}</span></div>`).join('');
   draw('');$('#f').oninput=e=>draw(e.target.value.trim());
@@ -456,7 +461,7 @@ async function mushaf(p){
    const kh=LS.get('khatma',null);if(kh){const lo=Math.min(kh.from,kh.to),hi=Math.max(kh.from,kh.to);if(p>=lo&&p<=hi){kh.read=kh.read||{};kh.read[p]=Date.now();LS.set('khatma',kh)}}}
   if(mushafSel&&mushafSel.page!==p)mushafSel=null;
   document.querySelectorAll('.mplaybar,.mrail,.mushaf-panel,#radialMenu,#mpbHint,#mpbNote,#mlegendPanel,.qf-exit,.miniplayer').forEach(x=>x.remove());
-  app.classList.add('mv');document.body.classList.add('mv');
+  app.classList.add('mv');document.body.classList.add('mv');requestAnimationFrame(syncNavH);
   let txt=LS.get('mtxt',false);const dk=dark();
   app.innerHTML=`<div class="mwrap">${mshortRow()}<div class="msheet orn" id="msheet" tabindex="0" aria-label="صفحة المصحف. اضغط مرة لإظهار أو إخفاء الأدوات، ومرتين لخيارات التجويد."><div class="mu" style="text-align:center;padding:30px 0">جارٍ تحميل الصفحة ${ar(p)}…</div></div></div>`;
   const sheet=$('#msheet');wireShortcuts(app);
@@ -499,14 +504,15 @@ async function mushaf(p){
     });
     barHint(mushafSel?selectionHintText():'');
   };
+  window.clearMushafSelection=()=>{if(!mushafSel)return;mushafSel=null;selectedMushafAyah=null;paintSelection()};
   const tapAyah=word=>{
+    /* الضغط السريع لا يحدّد آية. التحديد بالضغط المطول فقط.
+       ولمسة خارج التحديد الحالي تُلغي التحديد. */
+    if(!mushafSel||mushafSel.page!==p)return;
     const [s2,a2]=word.dataset.k.split(':').map(Number),i=ayahGlobalIndex(s2,a2);
     if(i==null)return;
-    if(!mushafSel||mushafSel.page!==p){mushafSel={anchor:i,last:i,i0:i,i1:i,page:p}}
-    else if(i===mushafSel.last){mushafSel=null}
-    else{mushafSel.last=i;mushafSel.i0=Math.min(mushafSel.anchor,i);mushafSel.i1=Math.max(mushafSel.anchor,i)}
-    selectedMushafAyah={s:s2,a:a2};LS.set('last',{s:s2,a:a2});
-    paintSelection();
+    if(i>=mushafSel.i0&&i<=mushafSel.i1)return;
+    mushafSel=null;paintSelection();
   };
   const singleTap=word=>{
     if(!sheet.isConnected)return;
@@ -1055,7 +1061,7 @@ async function listenSheet(){
    +`<button class="btn wide" id="lisgo" ${av?'':'disabled'} ${PL.on?'disabled':''}>${PL.on?'يعمل الآن':'▶ تشغيل'}</button>`
    +`<button class="btn l wide" id="lisstop" ${PL.on?'':'disabled'} style="margin-top:7px">■ إيقاف</button>`
    +`<button class="btn l wide" id="lisdownload" ${av?'':'disabled'} style="margin-top:7px">⬇ تنزيل النطاق المحدد</button><div id="lisDlStatus" class="mu" style="margin-top:6px"></div>`;
-  $('#lisx').onclick=()=>{closeActionSurface();restore()};
+  $('#lisx').onclick=()=>{closeActionSurface();restore();try{window.clearMushafSelection&&window.clearMushafSelection()}catch{}};
   $('#pkopen').onclick=()=>pickerSheet(()=>listenSheet());
   sh.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const s2=LS.get('lis',{});s2.scope=b.dataset.sc;s2.scopeNumber=null;LS.set('lis',s2);listenSheet()});
   const scopeNumber=sh.querySelector('#scopeNumber');if(scopeNumber)scopeNumber.onchange=()=>{const s2=LS.get('lis',{});s2.scopeNumber=+scopeNumber.value;LS.set('lis',s2);listenSheet()};
