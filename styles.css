@@ -680,6 +680,7 @@ body.hm #app{padding:0;gap:0;overscroll-behavior:contain}
 .mpb-reciter img{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;border:1.5px solid var(--gold)}
 .mpb-reciter span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mpb-play{width:46px;height:46px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#fff}
+.mpb-close{width:34px;height:34px;flex:none;margin-inline-end:2px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--mu);font:400 19px/1 M,sans-serif;padding:0 0 2px}
 .mpb-play.on{background:var(--gold);color:var(--ink)}
 .mpb-play svg{width:22px;height:22px}
 .mpage .mline .playing-ayah{background:var(--gold-soft);border-radius:7px;box-shadow:0 0 0 2px var(--gold-soft)}

@@ -559,7 +559,12 @@ async function mushaf(p){
       buzz(25);
       if(!word)return;
       const [s2,a2]=word.dataset.k.split(':').map(Number),i=ayahGlobalIndex(s2,a2);
-      if(i!=null&&!(mushafSel&&i>=mushafSel.i0&&i<=mushafSel.i1)){mushafSel={anchor:i,last:i,i0:i,i1:i,page:p};selectedMushafAyah={s:s2,a:a2};paintSelection()}
+      if(i!=null){
+        if(!mushafSel||mushafSel.page!==p){mushafSel={anchor:i,last:i,i0:i,i1:i,page:p}}
+        else if(i!==mushafSel.anchor){mushafSel.last=i;mushafSel.i0=Math.min(mushafSel.anchor,i);mushafSel.i1=Math.max(mushafSel.anchor,i)}
+        selectedMushafAyah={s:s2,a:a2};
+        paintSelection();
+      }
       bump(d=>{if(!d.p.includes(p))d.p.push(p)});
       openRadial(s2,a2);
     },550);
@@ -674,7 +679,7 @@ async function mushaf(p){
   };
   const bar=document.createElement('div');bar.className='mplaybar';bar.id='mplaybar';bar.hidden=!readerToolsOn;bar.setAttribute('aria-label','شريط الاستماع');
   const r0=rec();
-  bar.innerHTML=`<button class="mpb-reciter" data-mpb="reciters" aria-label="قائمة القراء"><img src="${reciterPhoto(r0.reciter)||''}" alt="" loading="lazy"${reciterPhoto(r0.reciter)?'':' style="display:none"'}><span>${esc(r0.reciter)}</span></button><button class="mpb-play" data-mpb="play" aria-label="تشغيل">${ic('play')}</button>`;
+  bar.innerHTML=`<button class="mpb-reciter" data-mpb="reciters" aria-label="قائمة القراء"><img src="${reciterPhoto(r0.reciter)||''}" alt="" loading="lazy"${reciterPhoto(r0.reciter)?'':' style="display:none"'}><span>${esc(r0.reciter)}</span></button><button class="mpb-close" data-mpb="close" aria-label="إغلاق التلاوة">×</button><button class="mpb-play" data-mpb="play" aria-label="تشغيل">${ic('play')}</button>`;
   bar.querySelector('img').onerror=e=>{e.currentTarget.style.display='none'};
   document.body.insertBefore(bar,$('#nav'));
   const hint=document.createElement('div');hint.className='mpb-hint';hint.id='mpbHint';hint.hidden=true;hint.setAttribute('role','status');
@@ -751,7 +756,11 @@ async function mushaf(p){
   };
   bar.onclick=e=>{const b=e.target.closest('[data-mpb]');if(!b)return;e.stopPropagation();
     if(b.dataset.mpb==='reciters'){pickerSheet();return}
-    if(PL.on||PL.surah){stopPlay();syncPlayBar();barHint('',true);return}
+    if(b.dataset.mpb==='close'){closeRecitation();return}
+    if(PL.on||PL.surah){
+      if(au.paused){au.play().catch(()=>{});}else{au.pause();}
+      syncPlayBar();return;
+    }
     playSelection();
   };
   const rail=document.createElement('div');rail.className='mrail';rail.id='mrail';rail.hidden=!readerToolsOn;rail.setAttribute('aria-label','الشريط الجانبي للمصحف');
@@ -913,9 +922,16 @@ async function buildList(kind,page){
   return out;
 }
 function syncPlayBar(){
-  const on=PL.on||PL.surah;
+  const on=PL.on||PL.surah,paused=on&&au.paused;
   const b=document.querySelector('#mplaybar [data-mpb="play"]');
-  if(b){b.innerHTML=on?ic('stop'):ic('play');b.classList.toggle('on',on);b.setAttribute('aria-label',on?'إيقاف':'تشغيل')}
+  if(b){b.innerHTML=(on&&!paused)?ic('pause'):ic('play');b.classList.toggle('on',on&&!paused);b.setAttribute('aria-label',on?(paused?'متابعة':'إيقاف مؤقت'):'تشغيل')}
+}
+function closeRecitation(){
+  stopPlay();mpbNote(false);
+  try{window.clearMushafSelection&&window.clearMushafSelection()}catch{}
+  clearPlayingMark();
+  const b=document.getElementById('mplaybar');if(b)b.hidden=true;
+  syncPlayBar();
 }
 function mpbNote(show,reciter){
   const n=document.getElementById('mpbNote');if(!n)return;
