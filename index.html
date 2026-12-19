@@ -459,7 +459,7 @@ async function mushaf(p){
   p=Math.min(604,Math.max(1,p|0||1));view=p;LS.set('mp',p);app.onclick=null;$('#sheet').style.display='none';
   {const recent=(LS.get('recent',[])||[]).filter(x=>x!==p);recent.unshift(p);LS.set('recent',recent.slice(0,12));
    const kh=LS.get('khatma',null);if(kh){const lo=Math.min(kh.from,kh.to),hi=Math.max(kh.from,kh.to);if(p>=lo&&p<=hi){kh.read=kh.read||{};kh.read[p]=Date.now();LS.set('khatma',kh)}}}
-  if(mushafSel&&mushafSel.page!==p)mushafSel=null;
+  if(mushafSel)mushafSel.page=p;   /* التحديد يمتد عبر الصفحات: المرساة على مستوى المصحف كله */
   document.querySelectorAll('.mplaybar,.mrail,.mushaf-panel,#radialMenu,#mpbHint,#mpbNote,#mlegendPanel,.qf-exit,.miniplayer').forEach(x=>x.remove());
   app.classList.add('mv');document.body.classList.add('mv');requestAnimationFrame(syncNavH);
   let txt=LS.get('mtxt',false);const dk=dark();
@@ -560,7 +560,7 @@ async function mushaf(p){
       if(!word)return;
       const [s2,a2]=word.dataset.k.split(':').map(Number),i=ayahGlobalIndex(s2,a2);
       if(i!=null){
-        if(!mushafSel||mushafSel.page!==p){mushafSel={anchor:i,last:i,i0:i,i1:i,page:p}}
+        if(!mushafSel){mushafSel={anchor:i,last:i,i0:i,i1:i,page:p}}
         else if(i!==mushafSel.anchor){mushafSel.last=i;mushafSel.i0=Math.min(mushafSel.anchor,i);mushafSel.i1=Math.max(mushafSel.anchor,i)}
         selectedMushafAyah={s:s2,a:a2};
         paintSelection();
@@ -737,19 +737,26 @@ async function mushaf(p){
     if(!perAyah()){await playSurahForSelection(list[0][0]);return}
     let cache=null;try{cache=await caches.open('wird-ayah')}catch{}
     const missing=[];
-    if(cache){for(const [s2,a2] of list){const u=ayahUrl(s2,a2);if(u&&!(await cache.match(u)))missing.push([s2,a2,u])}}
+    if(cache){
+      /* نزّل السورة كاملة للقارئ الحالي، لا الآيات المحددة وحدها */
+      const surahs=[...new Set(list.map(x=>x[0]))],targets=[];
+      for(const s0 of surahs)for(const x of Q.ayahs)if(x[0]===s0)targets.push([x[0],x[1]]);
+      for(const [s2,a2] of targets){const u=ayahUrl(s2,a2);if(u&&!(await cache.match(u)))missing.push([s2,a2,u])}
+    }
     if(cache&&missing.length){
-      let done=0,failed=0;barPlayProgress(0,missing.length);
-      for(const [s2,a2,u] of missing){
-        try{const res=await fetch(u);if(!res.ok)throw new Error('x');await cache.put(u,res.clone())}catch{failed++}
-        done++;barPlayProgress(done,missing.length);
-      }
-      barPlayProgress(null);
-      if(failed>=missing.length){
-        if(aurl(list[0][0])){await playSurahForSelection(list[0][0]);return}
-        barHint('تعذّر تنزيل التلاوة. تحقق من الاتصال.',false);return;
-      }
-      if(failed)barHint('تعذّر تنزيل '+ar(failed)+' آية، وسيُشغَّل ما نُزّل.',false);else barHint('',true);
+      /* التشغيل يبدأ فورًا، وتنزيل السورة يكمل في الخلفية مع شريط تقدّم */
+      PL.on=true;
+      playAyah(0);
+      (async()=>{
+        let done=0,failed=0;barPlayProgress(0,missing.length);
+        for(const [s2,a2,u] of missing){
+          try{const res=await fetch(u);if(!res.ok)throw new Error('x');await cache.put(u,res.clone())}catch{failed++}
+          done++;barPlayProgress(done,missing.length);
+        }
+        barPlayProgress(null);
+        if(failed)barHint('تعذّر تنزيل '+ar(failed)+' آية من السورة.',false);
+      })();
+      return;
     }
     PL.on=true;
     await playAyah(0);
@@ -996,7 +1003,28 @@ async function playAyah(i){
     const cached=await cache.match(url);
     if(cached){objectUrl=URL.createObjectURL(await cached.blob());source=objectUrl;}
     else {
-      fetch(url).then(async r=>{if(r.ok)await cache.put(url,r.clone())}).catch(()=>{});
+      /* تشغيل آية غير منزّلة ينزّل السورة كلها لهذا القارئ (لا الآية وحدها)،
+         مع تقدّم ظاهر، والملفات الموجودة لا تُنزَّل مرتين. */
+      const rr=rec(),sy=Q.surahs[v[0]-1];
+      if(sy){
+        (async()=>{
+          const c=await caches.open('wird-ayah');
+          const all=[];for(const x of Q.ayahs){if(x[0]===v[0])all.push([x[0],x[1]])}
+          const order=[v].concat(all.filter(x=>x[1]!==v[1]));
+          let done=0;const total=order.length,stEl=document.getElementById('st');
+          const label=()=>{try{return sname(Q.surahs[v[0]-1])}catch{return 'السورة'}};
+          for(const [s2,a2] of order){
+            try{
+              if(u&&!(await c.match(u))){const res=await fetch(u);if(res.ok)await c.put(u,res.clone())}
+            }catch{}
+            done++;
+            try{if(stEl&&PL.on)stEl.textContent='تنزيل '+label()+': '+ar(done)+' / '+ar(total)}catch{}
+          }
+          try{if(stEl&&PL.on)stEl.textContent='▶ '+label()+' '+ar(v[1])}catch{}
+        })();
+      }else{
+        fetch(url).then(async r=>{if(r.ok)await cache.put(url,r.clone())}).catch(()=>{});
+      }
     }
   }catch{}
   if(!PL.on){if(objectUrl)URL.revokeObjectURL(objectUrl);return}
