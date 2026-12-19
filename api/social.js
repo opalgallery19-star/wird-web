@@ -8,7 +8,8 @@ const actions = {
   reminder: require('../lib/actions/group-reminder.js'),
   community: require('../lib/actions/community.js'),
   publish: require('../lib/actions/challenge-publish.js'),
-  progress: require('../lib/actions/challenge-progress.js')
+  progress: require('../lib/actions/challenge-progress.js'),
+  edit: require('../lib/actions/challenge-edit.js')
 };
 
 module.exports = async function handler(req, res) {

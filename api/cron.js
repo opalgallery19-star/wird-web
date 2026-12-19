@@ -1,7 +1,7 @@
 const webpush = require('web-push');
 const { getAdminClient, send } = require('../lib/supabase.cjs');
 const { buildPushPayload, adviceFor } = require('../lib/push-payload.cjs');
-const { DUA_REMINDER_TIME } = require('../lib/reminders.cjs');
+const { loadDuaReminder, TZ: DUA_TZ } = require('../lib/reminders.cjs');
 
 const PRAYERS = [
   ['Fajr', 'الفجر'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']
@@ -66,7 +66,7 @@ async function pickChallenge(admin, userId, date) {
     if (!ids.size) return null;
     const { data: challenges } = await admin.from('wird_challenges')
       .select('id,name,kind,unit,target_count,ends_on')
-      .in('group_id', [...ids]).lte('starts_on', date).gte('ends_on', date)
+      .in('group_id', [...ids]).is('deleted_at', null).lte('starts_on', date).gte('ends_on', date)
       .order('ends_on', { ascending: true }).limit(6);
     for (const challenge of challenges || []) {
       const { data: progress } = await admin.rpc('get_wird_challenge', { p_challenge_id: challenge.id, p_user_id: userId });
@@ -94,6 +94,9 @@ module.exports = async (req, res) => {
     const { data: devices, error } = await admin.from('wird_devices').select('*').not('subscription', 'is', null).limit(1000);
     if (error) throw error;
     const now = new Date();
+    // إعداد تذكير الدعاء من صاحب التطبيق؛ لو الصف مش موجود أو حصل خطأ يرجع للافتراضي ٩:٣٠ م.
+    const dua = await loadDuaReminder(admin);
+    const duaLocal = localParts(now, DUA_TZ);
     let sent = 0, failed = 0;
 
     for (const device of devices || []) {
@@ -158,11 +161,12 @@ module.exports = async (req, res) => {
           }
         }
 
-        // تذكير الدعاء اليومي: إجباري، الوقت ثابت في السيرفر ولا يتأثر بإعدادات الجهاز.
-        if (local.time === DUA_REMINDER_TIME && device.last_dua_reminder_date !== local.date) {
-          await notify(device.subscription, 'دعاء لصاحب التطبيق', 'دعاء بظهر الغيب في دقيقة. افتح وِرد واضغط «دعاء بظهر الغيب».', `dua-${local.date}`, requestOrigin(req), '/?dua=1');
-          await admin.from('wird_devices').update({ last_dua_reminder_date: local.date }).eq('device_id', device.device_id);
-          device.last_dua_reminder_date = local.date;
+        // تذكير الدعاء اليومي: وقته يحدده صاحب التطبيق من صفحة المالك، ويُحسب بتوقيت القاهرة.
+        // لو الإعداد مقفول لا يُرسل لأحد. الغياب أو الخطأ = الافتراضي ٩:٣٠ م.
+        if (dua.enabled && duaLocal.time === dua.time && device.last_dua_reminder_date !== duaLocal.date) {
+          await notify(device.subscription, 'دعاء لصاحب التطبيق', 'دعاء بظهر الغيب في دقيقة. افتح وِرد واضغط «دعاء بظهر الغيب».', `dua-${duaLocal.date}`, requestOrigin(req), '/?dua=1');
+          await admin.from('wird_devices').update({ last_dua_reminder_date: duaLocal.date }).eq('device_id', device.device_id);
+          device.last_dua_reminder_date = duaLocal.date;
           sent++;
         }
       } catch (error) {

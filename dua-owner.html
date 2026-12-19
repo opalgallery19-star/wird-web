@@ -31,6 +31,23 @@
   .do-state{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center;font-family:M;font-size:14px;color:var(--mu)}
   .do-state b{display:block;font-size:16px;color:var(--head);margin-bottom:6px}
   .do-skel{height:58px;border-radius:14px;background:var(--chip);margin-bottom:8px;opacity:.55}
+  .do-rem{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 16px}
+  .do-rem[hidden]{display:none}
+  .do-rem-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .do-rem-hd b{font-family:M;font-size:15px;color:var(--head)}
+  .do-rem-hd span{font-family:M;font-size:12px;color:var(--mu)}
+  .do-switch{display:flex;align-items:center;gap:10px;font-family:M;font-size:13px;color:var(--tx);margin-bottom:12px;cursor:pointer}
+  .do-switch input{position:absolute;opacity:0;width:0;height:0}
+  .do-slider{width:44px;height:26px;border-radius:999px;background:var(--chip);border:1px solid var(--line);position:relative;flex:none;transition:background .15s}
+  .do-slider::after{content:'';position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;background:var(--card);border:1px solid var(--line);transition:transform .15s}
+  .do-switch input:checked + .do-slider{background:var(--green)}
+  .do-switch input:checked + .do-slider::after{transform:translateX(-18px);background:var(--gold)}
+  .do-time{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .do-time label{display:flex;flex-direction:column;gap:4px;font-family:M;font-size:11px;color:var(--mu)}
+  .do-time select{font-family:M;font-size:14px;color:var(--tx);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 6px}
+  .do-save{width:100%;border:0;border-radius:12px;background:var(--green);color:#fff;font-family:M;font-size:14px;font-weight:600;padding:11px;cursor:pointer}
+  .do-save[disabled]{opacity:.6}
+  .do-rem-s{font-family:M;font-size:12px;color:var(--mu);margin:8px 0 0;min-height:16px;text-align:center}
 </style>
 </head>
 <body>
@@ -41,6 +58,17 @@
   </div>
   <h1 class="do-title">من دعا لك</h1>
   <p class="do-sub">دعوات بظهر الغيب سُجّلت في وِرد.</p>
+  <section class="do-rem" id="rem" hidden>
+    <div class="do-rem-hd"><b>تذكير الدعاء</b><span id="remState">—</span></div>
+    <label class="do-switch"><input type="checkbox" id="remOn"><span class="do-slider" aria-hidden="true"></span><span>يشتغل كل يوم</span></label>
+    <div class="do-time">
+      <label>الساعة<select id="remH"></select></label>
+      <label>الدقيقة<select id="remM"></select></label>
+      <label>الفترة<select id="remP"><option value="am">ص</option><option value="pm">م</option></select></label>
+    </div>
+    <button type="button" class="do-save" id="remSave">حفظ تذكير الدعاء</button>
+    <p class="do-rem-s" id="remMsg"></p>
+  </section>
   <div id="stats" class="do-stats"></div>
   <h2 class="do-h3">آخر الدعوات</h2>
   <div id="list"><div class="do-skel"></div><div class="do-skel"></div><div class="do-skel"></div></div>
@@ -102,6 +130,47 @@ async function token(){
   return data && data.session ? data.session.access_token : '';
 }
 
+const AR_DIGITS='٠١٢٣٤٥٦٧٨٩';
+const arNum=v=>String(v).replace(/\d/g,d=>AR_DIGITS[+d]);
+function timeText(H,M){const p=H<12?'ص':'م',h12=H%12===0?12:H%12;return arNum(h12)+':'+arNum(String(M).padStart(2,'0'))+' '+p}
+function fillPickers(){
+  const h=$('#remH'),m=$('#remM');
+  if(h.options.length===0)h.innerHTML=Array.from({length:12},(_,i)=>i+1).map(v=>`<option value="${v}">${arNum(v)}</option>`).join('');
+  if(m.options.length===0)m.innerHTML=Array.from({length:60},(_,i)=>String(i).padStart(2,'0')).map(v=>`<option value="${v}">${arNum(v)}</option>`).join('');
+}
+function paintReminder(rem){
+  fillPickers();
+  const parts=String((rem&&rem.time)||'21:30').split(':'),H=Number(parts[0])||0,M=Number(parts[1])||0;
+  const on=!(rem&&rem.enabled===false);
+  $('#remH').value=String(H%12===0?12:H%12);
+  $('#remM').value=String(M).padStart(2,'0');
+  $('#remP').value=H>=12?'pm':'am';
+  $('#remOn').checked=on;
+  $('#remState').textContent=(on?'مشتغل':'موقوف')+' · '+timeText(H,M);
+  $('#rem').hidden=false;
+}
+function pickedTime(){
+  const h=Number($('#remH').value)%12,m=Number($('#remM').value),pm=$('#remP').value==='pm';
+  return String(pm?h+12:h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+}
+function wireReminder(bearer){
+  $('#remH').onchange=()=>paintReminder({enabled:$('#remOn').checked,time:pickedTime()});
+  $('#remM').onchange=()=>paintReminder({enabled:$('#remOn').checked,time:pickedTime()});
+  $('#remP').onchange=()=>paintReminder({enabled:$('#remOn').checked,time:pickedTime()});
+  $('#remOn').onchange=()=>paintReminder({enabled:$('#remOn').checked,time:pickedTime()});
+  $('#remSave').onclick=async()=>{
+    const btn=$('#remSave');btn.disabled=true;$('#remMsg').textContent='جارٍ الحفظ…';
+    try{
+      const response=await fetch('/api/dua-reminder',{method:'POST',headers:{'Content-Type':'application/json',authorization:'Bearer '+bearer},body:JSON.stringify({enabled:$('#remOn').checked,time:pickedTime()})});
+      const body=await response.json().catch(()=>({}));
+      if(!response.ok){$('#remMsg').textContent=body.error||'تعذّر الحفظ.';return}
+      paintReminder(body.reminder||{enabled:$('#remOn').checked,time:pickedTime()});
+      $('#remMsg').textContent='تم الحفظ.';
+    }catch(error){$('#remMsg').textContent='تعذّر الاتصال.'}
+    finally{btn.disabled=false}
+  };
+}
+
 (async function start(){
   let bearer = '';
   try { bearer = await token(); } catch (error) { state('تعذّر الاتصال', 'أعد تحميل الصفحة بعد لحظات.'); return; }
@@ -117,6 +186,8 @@ async function token(){
   if (!response.ok) { state('تعذّر التحميل', (body && body.error) || 'حاول مرة أخرى.'); return; }
   stats(body);
   $('#list').innerHTML = rows(body.items || []);
+  wireReminder(bearer);
+  paintReminder(body.reminder || { enabled: true, time: '21:30' });
 })();
 </script>
 </body>

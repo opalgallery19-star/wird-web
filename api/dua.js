@@ -4,7 +4,9 @@ const { send } = require('../lib/supabase.cjs');
 
 const actions = {
   post: require('../lib/actions/dua.js'),
-  owner: require('../lib/actions/dua-owner.js')
+  owner: require('../lib/actions/dua-owner.js'),
+  whoami: require('../lib/actions/dua-whoami.js'),
+  reminder: require('../lib/actions/dua-reminder.js')
 };
 
 module.exports = async function handler(req, res) {

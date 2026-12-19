@@ -80,6 +80,18 @@
     {
       "source": "/api/profile",
       "destination": "/api/me?action=profile"
+    },
+    {
+      "source": "/api/dua-whoami",
+      "destination": "/api/dua?action=whoami"
+    },
+    {
+      "source": "/api/dua-reminder",
+      "destination": "/api/dua?action=reminder"
+    },
+    {
+      "source": "/api/challenge-edit",
+      "destination": "/api/social?action=edit"
     }
   ]
 }
