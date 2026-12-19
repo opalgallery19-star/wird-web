@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E3A21">
+<meta name="robots" content="noindex,nofollow">
+<title>وِرد — من دعا لك</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<script>try{const t=JSON.parse(localStorage.getItem('th'));document.documentElement.dataset.theme=t==='dark'?'dark':'light'}catch{document.documentElement.dataset.theme='light'}</script>
+<style>
+  .do-wrap{max-width:520px;margin:0 auto;padding:20px 16px 44px}
+  .do-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .do-brand{font-family:H;font-size:22px;font-weight:700;color:var(--head)}
+  .do-brand .kw{position:relative;display:inline-block;top:-.235em;right:-.10em}
+  .do-back{font-family:M;font-size:13px;color:var(--mu);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:7px 12px;background:var(--card)}
+  .do-title{font-family:H;font-size:26px;font-weight:700;color:var(--head);margin:6px 0 4px}
+  .do-sub{font-family:M;font-size:13px;color:var(--mu);margin:0 0 16px}
+  .do-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+  .do-stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center}
+  .do-num{font-family:M;font-size:24px;font-weight:700;color:var(--head);line-height:1.1}
+  .do-lbl{font-family:M;font-size:12px;color:var(--mu);margin-top:4px}
+  .do-h3{font-family:M;font-size:14px;font-weight:600;color:var(--head);margin:0 0 10px}
+  .do-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:8px}
+  .do-who{min-width:0}
+  .do-name{font-family:M;font-size:15px;font-weight:600;color:var(--tx);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .do-meta{font-family:M;font-size:12px;color:var(--mu);margin-top:2px}
+  .do-badge{font-family:M;font-size:11px;font-weight:600;color:var(--gold-ink);background:var(--gold-soft);border-radius:999px;padding:4px 9px;white-space:nowrap}
+  .do-time{font-family:M;font-size:12px;color:var(--mu);white-space:nowrap}
+  .do-state{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center;font-family:M;font-size:14px;color:var(--mu)}
+  .do-state b{display:block;font-size:16px;color:var(--head);margin-bottom:6px}
+  .do-skel{height:58px;border-radius:14px;background:var(--chip);margin-bottom:8px;opacity:.55}
+</style>
+</head>
+<body>
+<main class="do-wrap">
+  <div class="do-head">
+    <span class="do-brand">و<span class="kw">ِ</span>رد</span>
+    <a class="do-back" href="./">التطبيق</a>
+  </div>
+  <h1 class="do-title">من دعا لك</h1>
+  <p class="do-sub">دعوات بظهر الغيب سُجّلت في وِرد.</p>
+  <div id="stats" class="do-stats"></div>
+  <h2 class="do-h3">آخر الدعوات</h2>
+  <div id="list"><div class="do-skel"></div><div class="do-skel"></div><div class="do-skel"></div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const ar = v => String(v).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const $ = s => document.querySelector(s);
+const TZ = 'Africa/Cairo';
+
+function whenText(iso){
+  const date = new Date(iso);
+  if (isNaN(date)) return '';
+  const day = d => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
+  const time = new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit', timeZone: TZ }).format(date);
+  const today = day(new Date());
+  const yesterday = day(new Date(Date.now() - 86400000));
+  const d = day(date);
+  if (d === today) return 'اليوم ' + time;
+  if (d === yesterday) return 'أمس ' + time;
+  return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', timeZone: TZ }).format(date) + ' — ' + time;
+}
+
+function stats(data){
+  const box = $('#stats');
+  box.innerHTML = [
+    ['المجموع', data.total],
+    ['اليوم', data.today],
+    ['بلا اسم', data.anonymous]
+  ].map(([label, value]) => `<div class="do-stat"><div class="do-num">${ar(value)}</div><div class="do-lbl">${label}</div></div>`).join('');
+}
+
+function rows(items){
+  if (!items.length) return `<div class="do-state"><b>لا دعوات بعد</b>شارك رابط وِرد ليدعو لك من تحب.</div>`;
+  return items.map(item => `
+    <div class="do-row">
+      <span class="do-who">
+        <span class="do-name">${escapeHtml(item.name)}</span>
+        <span class="do-meta">${item.anonymous ? 'دعوة بلا اسم' : (item.phone ? escapeHtml(item.phone) : 'حساب بلا ملف')}</span>
+      </span>
+      <span class="do-time">${whenText(item.at)}</span>
+    </div>`).join('');
+}
+
+function escapeHtml(value){
+  return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+function state(title, text){
+  $('#stats').innerHTML = '';
+  $('#list').innerHTML = `<div class="do-state"><b>${title}</b>${text}</div>`;
+}
+
+async function token(){
+  const cfg = await fetch('/api/config', { headers: { accept: 'application/json' } }).then(r => r.json());
+  if (!cfg || !cfg.supabaseUrl || !cfg.supabaseAnonKey) throw new Error('config');
+  const client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+  const { data } = await client.auth.getSession();
+  return data && data.session ? data.session.access_token : '';
+}
+
+(async function start(){
+  let bearer = '';
+  try { bearer = await token(); } catch (error) { state('تعذّر الاتصال', 'أعد تحميل الصفحة بعد لحظات.'); return; }
+  if (!bearer) { state('سجّل الدخول أولًا', 'افتح التطبيق وسجّل الدخول بحسابك، ثم ارجع إلى هذه الصفحة.'); return; }
+  let response, body;
+  try {
+    response = await fetch('/api/dua-owner', { headers: { authorization: 'Bearer ' + bearer, accept: 'application/json' } });
+    body = await response.json().catch(() => ({}));
+  } catch (error) { state('تعذّر الاتصال', 'أعد المحاولة بعد لحظات.'); return; }
+  if (response.status === 401) { state('سجّل الدخول أولًا', 'انتهت الجلسة. سجّل الدخول من التطبيق ثم أعد المحاولة.'); return; }
+  if (response.status === 403) { state('غير متاح', 'هذه الصفحة لصاحب التطبيق فقط.'); return; }
+  if (response.status === 503) { state('لم يُضبط حساب المالك', 'لم يُضبط رقم المالك في إعدادات الخادم بعد.'); return; }
+  if (!response.ok) { state('تعذّر التحميل', (body && body.error) || 'حاول مرة أخرى.'); return; }
+  stats(body);
+  $('#list').innerHTML = rows(body.items || []);
+})();
+</script>
+</body>
+</html>

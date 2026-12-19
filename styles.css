@@ -257,6 +257,10 @@ body.qfocus .mrail{display:none!important}
 .mblock{flex:1;display:flex;flex-direction:column;min-height:0}
 .mband{flex:0 0 30px;margin-block-end:4px;display:grid;place-items:center;background:var(--banner);border:1.5px solid var(--gold);color:var(--ink);text-align:center;font:700 14px/1 H,serif;border-radius:999px}
 .mpage{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;font-kerning:none;text-rendering:optimizeLegibility;color:var(--ink)}
+/* شريط السورة داخل الصفحة في موضعه من المطبوع، وسطر البسملة تحته */
+.mband.inpage{flex:0 0 1.9em;margin:.08em 0 .22em;font:700 .62em/1 H,serif}
+.mline.basmala{flex:0 0 1.9em;justify-content:center;align-items:center;cursor:default}
+
 /* نص المصحف الاحتياطي/الوضع الداكن: لون صريح عالي التباين */
 .mpage.text-page{font-family:Q,serif!important;color:var(--ink)!important}
 .mpage.text-page .mline span{color:var(--ink)!important}
@@ -821,6 +825,7 @@ button.pn{border:0;background:none;color:inherit;font:inherit;padding:0 6px}
 .hs-dua-card{position:relative;margin-top:40px;container-type:inline-size;width:100%;aspect-ratio:1212/514;border-radius:2.3cqw;background:url(img/home/dua-card-plate.png) center/cover no-repeat;overflow:hidden;box-shadow:0 8px 22px rgba(14,58,33,.16);margin:42px 0 22px}
 .hdc-t{position:absolute;top:29%;right:34%;transform:translateY(-50%);margin:0;font:700 5.7cqw/1.12 M,sans-serif;color:#FFFFFF;text-shadow:0 1px 7px rgba(0,0,0,.3);white-space:nowrap}
 .hdc-s{position:absolute;top:46%;right:34%;transform:translateY(-50%);margin:0;font:400 2.8cqw/1.2 M,sans-serif;color:#F2E3C2;text-shadow:0 1px 6px rgba(0,0,0,.28);white-space:nowrap}
+.hdc-n{position:absolute;top:58%;right:34%;transform:translateY(-50%);margin:0;font:400 2.35cqw/1.2 M,sans-serif;color:#E4D3AB;opacity:.92;text-shadow:0 1px 5px rgba(0,0,0,.3);white-space:nowrap}
 .hdc-row{position:absolute;top:71%;right:34%;transform:translateY(-50%);display:flex;align-items:center;gap:2.2cqw}
 .hdc-pill{display:inline-flex;align-items:center;gap:1.6cqw;height:8.0cqw;padding-inline:2.9cqw;border-radius:999px;font:600 2.95cqw/1 M,sans-serif;white-space:nowrap;cursor:pointer;border:0;background:none;color:inherit}
 .hdc-gold{background:linear-gradient(180deg,#EDD192,#CFA15A);color:#0E3A21;box-shadow:0 3px 10px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.35)}

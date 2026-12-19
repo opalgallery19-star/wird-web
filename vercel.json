@@ -50,16 +50,36 @@
       "destination": "/api/auth?action=admin-recovery"
     },
     {
-      "source": "/api/challenge-publish",
-      "destination": "/api/challenges?action=publish"
-    },
-    {
-      "source": "/api/challenge-progress",
-      "destination": "/api/challenges?action=progress"
+      "source": "/api/groups",
+      "destination": "/api/social?action=groups"
     },
     {
       "source": "/api/group-reminder",
-      "destination": "/api/groups?action=reminder"
+      "destination": "/api/social?action=reminder"
+    },
+    {
+      "source": "/api/community",
+      "destination": "/api/social?action=community"
+    },
+    {
+      "source": "/api/challenge-publish",
+      "destination": "/api/social?action=publish"
+    },
+    {
+      "source": "/api/challenge-progress",
+      "destination": "/api/social?action=progress"
+    },
+    {
+      "source": "/api/dua-owner",
+      "destination": "/api/dua?action=owner"
+    },
+    {
+      "source": "/api/activity",
+      "destination": "/api/me?action=activity"
+    },
+    {
+      "source": "/api/profile",
+      "destination": "/api/me?action=profile"
     }
   ]
 }

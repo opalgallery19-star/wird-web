@@ -25,7 +25,7 @@ try{const savedTheme=JSON.parse(localStorage.getItem('th'));document.documentEle
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>#splash{position:fixed;inset:0;z-index:9999;background:#FBEDC9;background:var(--cream,#FBEDC9);display:flex;justify-content:center;transition:opacity .45s ease}#splash.out{opacity:0;pointer-events:none}#splash img{width:100%;max-width:430px;height:100%;object-fit:cover;object-position:center 40%;display:block}#splash .splash-word{position:absolute;inset-inline:0;top:35.7%;transform:translateY(-50%);text-align:center;font:700 120px/1 H,serif;font-size:14.3vh;color:#0E7742;pointer-events:none}#splash .splash-word .kw{position:relative;display:inline-block;top:-.235em;right:-.10em}</style>
-<link rel="stylesheet" href="styles.css?v=64">
+<link rel="stylesheet" href="styles.css?v=66">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="img/splash.webp" alt="وِرد — رفيقك في القرآن والعبادة" decoding="async" fetchpriority="high"><span class="splash-word">و<span class="kw">ِ</span>رد</span></div>
@@ -159,7 +159,11 @@ const renderMushafWord=w=>{
   const text=String(w[0]??''),end=/^[٠-٩۰-۹0-9]+$/.test(text);
   return `<span data-k="${esc(w[1])}"${end?` class="ayah-end" aria-label="نهاية الآية ${text}"`:''}>${esc(text)}</span>`;
 };
-const pageLinesHtml=q=>{const L=(FB&&FB[q])||[];return L.map((line,i)=>`<div class="mline fb${q<3?' c':''}" data-l="${i}" style="justify-content:center">${line.map(renderMushafWord).join(' ')}</div>`).join('')};
+const mushafBasmala=()=>{const l=(FB&&FB[1]&&FB[1][0])||[];return l.filter(w=>w[1]==='1:1'&&!/^[٠-٩]+$/.test(w[0])).map(w=>w[0]).join(' ')};
+// شريط السورة وسطر البسملة يُرسمان داخل الصفحة في موضعهما من المطبوع، لا فوق الصفحة.
+const surahBandHtml=s=>`<div class="mband inpage" role="separator" aria-label="بداية سورة ${esc(sname(Q.surahs[s-1]))}">سورة ${esc(sname(Q.surahs[s-1]))}</div>`;
+const basmalaHtml=()=>`<div class="mline basmala" aria-label="البسملة"><span>${esc(mushafBasmala())}</span></div>`;
+const pageLinesHtml=q=>{const L=(FB&&FB[q])||[];let out='';L.forEach((line,i)=>{const t=String(line[0][1]).split(':'),s0=+t[0],a0=+t[1];if(a0===1&&s0>1){out+=surahBandHtml(s0);if(s0!==9)out+=basmalaHtml()}out+=`<div class="mline fb${q<3?' c':''}" data-l="${i}" style="justify-content:center">${line.map(renderMushafWord).join(' ')}</div>`});return out};
 const sst=(L,i)=>{const k=L[i][0][1].split(':');return k[1]==='1'&&k[0]!=='1'&&(!i||L[i-1].at(-1)[1].split(':')[0]!==k[0])?+k[0]:0};
 const hdr=s=>`<div class="sh">${Q.surahs[s-1].name}</div>`+(s!==9?`<div class="bsm">${Q.basmala}</div>`:'');
 
@@ -459,9 +463,8 @@ async function mushaf(p){
   if(!fontReady){try{await prepareUthmanicFont()}catch{app.innerHTML=`<div class="card"><b>تعذّر تجهيز خط المصحف على هذا الجهاز.</b><div class="mu">تأكد من السماح بالتخزين المحلي وتوفر مساحة كافية، ثم أعد المحاولة.</div><button class="btn" onclick="mushaf(${p})">إعادة المحاولة</button></div>`}return}
   const a0=Q.ayahs[Q.pageStart[p]]||[1,1,1,1],surah=a0[0],juz=a0[3];
   const L=FB[p],T=(TW&&TW[p])||{},P=dk?TN:TJ;
-  let html='';
-  html=L.map((line,i)=>`<div class="mline fb${p<3?' c':''}" data-l="${i}" style="justify-content:center">${line.map(renderMushafWord).join(' ')}</div>`).join('');
-  sheet.innerHTML=`<div class="mblock" id="mblock"><div class="mband" id="mband">سورة ${sname(Q.surahs[surah-1])}</div>`
+  const html=pageLinesHtml(p);
+  sheet.innerHTML=`<div class="mblock" id="mblock">`
     +`<div class="mpage qpc-page" id="mpage" data-page="${p}" style="font-family:QuranUthmani,serif">${html}</div>`
     +`<div class="mlegend" style="display:none"></div>`
     +`<div class="mfoot"><span>سورة ${sname(Q.surahs[surah-1])}</span><span>الجزء ${ar(juz)}</span><button class="pn" type="button" data-idx aria-label="الفهرس">${ar(p)}</button></div></div>`;
@@ -559,7 +562,6 @@ async function mushaf(p){
     const gp=ghost.querySelector('.mpage');if(!gp)return null;
     gp.dataset.page=q;gp.innerHTML=pageLinesHtml(q);
     const a0g=Q.ayahs[Q.pageStart[q]]||[1,1,1,1];
-    const band=ghost.querySelector('.mband');if(band)band.textContent='سورة '+sname(Q.surahs[a0g[0]-1]);
     const foot=ghost.querySelector('.mfoot');
     if(foot){const sp=foot.querySelectorAll('span');if(sp[0])sp[0].textContent='سورة '+sname(Q.surahs[a0g[0]-1]);if(sp[1])sp[1].textContent='الجزء '+ar(a0g[3]);const pn=foot.querySelector('[data-idx]');if(pn)pn.textContent=ar(q)}
     ghost.style.cssText='position:absolute;left:'+sheet.offsetLeft+'px;top:'+sheet.offsetTop+'px;width:'+sheet.offsetWidth+'px;height:'+sheet.offsetHeight+'px;pointer-events:none;will-change:transform;z-index:2;background:var(--paper)';
@@ -1367,6 +1369,7 @@ function home(){
       <section class="hs-dua-card" aria-label="دعاء لصاحب التطبيق">
         <h3 class="hdc-t">دعاء لصاحب التطبيق</h3>
         <p class="hdc-s">ولا تنسوا صاحب التطبيق بدعوة له ولوالديه</p>
+        <p class="hdc-n">تظهر لصاحب التطبيق أسماء من دعا له.</p>
         <div class="hdc-row">
           <button type="button" id="duaBtn" class="hdc-pill hdc-gold"><span class="hdc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span>دعاء بظهر الغيب</span></button>
           <button type="button" id="duaShare" class="hdc-pill hdc-ghost"><span>شارك بدعوة</span><span class="hdc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.3 10.8 15.7 6.3M8.3 13.2l7.4 4.5"/></svg></span></button>
