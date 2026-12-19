@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>وِرد</title>
-<meta name="application-name" content="وِرد">
-<meta name="apple-mobile-web-app-title" content="وِرد">
+<title>ورد</title>
+<meta name="application-name" content="ورد">
+<meta name="apple-mobile-web-app-title" content="ورد">
 <meta name="description" content="ورد — رفيقك في القرآن والعبادة: المصحف والأذكار والورد اليومي.">
 <meta name="keywords" content="ورد, وِرد, المصحف, القرآن الكريم, الأذكار, الورد اليومي">
 <meta property="og:site_name" content="وِرد">
-<meta property="og:title" content="وِرد">
+<meta property="og:title" content="ورد">
 <meta property="og:description" content="رفيقك في القرآن والعبادة">
 <meta name="twitter:title" content="وِرد">
 <meta name="theme-color" content="#0E3A21">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest?v=82">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -26,7 +26,7 @@ try{const savedTheme=JSON.parse(localStorage.getItem('th'));document.documentEle
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>#splash{position:fixed;inset:0;z-index:9999;background:#FBEDC9;background:var(--cream,#FBEDC9);display:flex;justify-content:center;transition:opacity .45s ease}#splash.out{opacity:0;pointer-events:none}#splash img{width:100%;max-width:430px;height:100%;object-fit:cover;object-position:center 40%;display:block}#splash .splash-word{position:absolute;inset-inline:0;top:35.7%;transform:translateY(-50%);text-align:center;font:700 120px/1 H,serif;font-size:14.3vh;color:#0E7742;pointer-events:none}#splash .splash-word .kw{position:relative;display:inline-block;top:-.235em;right:-.10em}</style>
-<link rel="stylesheet" href="styles.css?v=82">
+<link rel="stylesheet" href="styles.css?v=83">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="img/splash.webp" alt="وِرد — رفيقك في القرآن والعبادة" decoding="async" fetchpriority="high"><span class="splash-word">و<span class="kw">ِ</span>رد</span></div>
@@ -87,8 +87,15 @@ function pushState(){
 function pushLabel(state){state=state||pushState();
   return state==='on'?'مفعّلة':state==='granted'?'إعادة التفعيل':state==='denied'?'مقفولة':state==='unsupported'?(isIOSDevice()&&!isStandaloneApp()?'ثبّت التطبيق':'غير مدعومة'):'تفعيل';
 }
+/* المسار بالظبط حسب الجهاز، عشان مايبقاش فيه لف ودوران */
+function pushPath(){
+  const ios=isIOSDevice(),standalone=isStandaloneApp();
+  if(ios)return standalone?'الإعدادات ← إشعارات ← وِرد ← السماح':'ثبّت وِرد على الشاشة الرئيسية، افتحه من الأيقونة، وبعدين اسمح بالإشعارات من جواه';
+  if(/android/i.test(navigator.userAgent))return standalone?'إعدادات الجهاز ← التطبيقات ← وِرد ← الإشعارات ← السماح':'أيقونة القفل جنب العنوان ← الأذونات ← الإشعارات ← السماح';
+  return'أيقونة القفل في شريط العنوان ← الإشعارات ← السماح';
+}
 function pushHint(state){state=state||pushState();
-  if(state==='denied')return'الإشعارات مقفولة من إعدادات الجهاز. اسمح بها من إعدادات المتصفح أو التطبيق وارجع — الحالة بتتحدث لوحدها.';
+  if(state==='denied')return'الإشعارات مقفولة. '+pushPath()+'. الحالة هتتحدث لوحدها لما ترجع.';
   if(state==='unsupported')return isIOSDevice()&&!isStandaloneApp()?'آيفون بيسمح بالإشعارات للتطبيق المثبّت بس: ثبّت وِرد وافتحه من الشاشة الرئيسية.':'المتصفح ده مش بيدعم الإشعارات.';
   if(state==='granted')return'الإذن موجود بس الاشتراك محتاج يتجدد. اضغط «إعادة التفعيل».';
   return'';
@@ -120,6 +127,8 @@ function syncPushUI(){
   document.querySelectorAll('#enablePushBtn').forEach(b=>{b.textContent=label;b.classList.toggle('on',state==='on')});
   const hintEl=document.getElementById('pushHint');if(hintEl){hintEl.textContent=hint;hintEl.hidden=!hint}
   const wc=document.getElementById('wcNotif');if(wc){const done=pushStepDone();wc.textContent=done?'✓ تم':(state==='denied'?'مقفولة':state==='unsupported'?'غير مدعومة':'لم يكتمل');wc.classList.toggle('is-complete',done)}
+  const rs=document.getElementById('remStatus');
+  if(rs&&pushStepDone()&&/مقفولة|غير مدعومة|لم يتم السماح|تعذّر|مفتاح VAPID/.test(rs.textContent||''))rs.textContent='الإشعارات مفعّلة.';
   const wp=document.getElementById('welcomePush');if(wp)wp.textContent=state==='on'?'الإشعارات مفعّلة':'تفعيل الإشعارات';
   if(pushStepDone())document.querySelectorAll('[data-setup="push"]').forEach(b=>b.remove());
 }
@@ -127,7 +136,7 @@ async function enablePush(){
   if(!pushSupported())throw new Error(isIOSDevice()&&!isStandaloneApp()?'الإشعارات على آيفون للتطبيق المثبّت بس: ثبّت وِرد وافتحه من الشاشة الرئيسية.':'الإشعارات غير مدعومة في هذا المتصفح.');
   if(!SBConfig?.vapidPublicKey)throw new Error('مفتاح VAPID العام غير متاح في إعدادات السيرفر.');
   let permission=pushPermission();
-  if(permission==='denied')throw new Error('الإشعارات مقفولة من إعدادات الجهاز. اسمح بها من إعدادات المتصفح أو التطبيق وبعدين ارجع.');
+  if(permission==='denied')throw new Error('الإشعارات مقفولة. '+pushPath());
   if(permission!=='granted')permission=await Notification.requestPermission();
   if(permission!=='granted')throw new Error('لم يتم السماح بالإشعارات.');
   const sub=await subscribePush();
@@ -1807,12 +1816,51 @@ function setupBannerInfo(){
   const checks=welcomeStepState();
   if(!checks[0])return {k:'push',icon:'bell',title:'فعّل الإشعارات',why:'عشان توصلك التذكيرات على طول',act:'تفعيل'};
   if(!checks[1])return {k:'loc',icon:'pin',title:'فعّل موقعك',why:'لمواقيت صلاة مضبوطة على مكانك',act:'تحديد'};
-  if(!checks[2])return {k:'inst',icon:'download',title:'ثبّت التطبيق',why:'يفتح أسرع ويشتغل من غير إنترنت',act:'تثبيت'};
   return null;
 }
 function setupBannerHtml(){
   const b=setupBannerInfo();if(!b)return '';
   return `<button type="button" class="setup-banner" id="setupBanner" data-setup="${b.k}" aria-label="${esc(b.title)}"><span class="sb-ic">${ic(b.icon)}</span><span class="sb-txt"><b>${esc(b.title)}</b><small>${esc(b.why)}</small></span><span class="sb-act">${esc(b.act)}</span></button>`;
+}
+function installState(){
+  if(isStandaloneApp()){if(!LS.get('wirdInstallDone',false))LS.set('wirdInstallDone',true);return'done'}
+  if(deferredInstallPrompt)return'ready';
+  if(LS.get('wirdInstallDone',false))return'done';
+  return isIOSDevice()?'ios':'manual';
+}
+function reinstallSteps(){
+  if(isIOSDevice())return['اضغط مطول على أيقونة وِرد في الشاشة الرئيسية وامسحها.','افتح وِرد من Safari، اضغط زر المشاركة، وبعدين «إضافة إلى الشاشة الرئيسية».'];
+  if(/android/i.test(navigator.userAgent))return['امسح أيقونة وِرد من الشاشة الرئيسية أو من إعدادات التطبيقات.','افتح وِرد من المتصفح واضغط «تثبيت» في الشريط اللي فوق.'];
+  return['شيل تثبيت وِرد من أيقونة التثبيت في شريط العنوان.','افتح وِرد تاني واضغط «تثبيت» في الشريط اللي فوق.'];
+}
+function reinstallSheet(){
+  const steps=reinstallSteps().map((t,i)=>`<div class="ri-step"><span>${ar(i+1)}</span><p>${esc(t)}</p></div>`).join('');
+  const sh=openActionSurface(`<div class="ri-sheet"><b>إعادة تثبيت وِرد</b><p class="mu">المتصفح مش بيسمح بإعادة التثبيت من جوه التطبيق. الخطوتين دول بيعملوا نفس الحاجة:</p>${steps}<button class="btn wide" id="riClose">تمام</button></div>`);
+  const b=sh.querySelector('#riClose');if(b)b.onclick=()=>closeActionSurface();
+}
+/* شريط التثبيت بيفضل فوق الرئيسية دايمًا: قبل التثبيت بيعرض التثبيت، وبعده «تم التثبيت». */
+function installStripHtml(){
+  const st=installState();
+  if(st==='done')return `<button type="button" class="setup-banner is-done" id="installStrip" data-install="done" data-install-btn="1" aria-label="إعادة تثبيت وِرد"><span class="sb-ic">${ic('check')}</span><span class="sb-txt"><b>تم التثبيت</b><small>وِرد مثبّت على جهازك</small></span><span class="sb-act">إعادة تثبيت</span></button>`;
+  const small=st==='ios'?'من Safari: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»':st==='ready'?'افتحه من الشاشة الرئيسية زي أي تطبيق':'من قائمة المتصفح: «تثبيت وِرد»';
+  return `<button type="button" class="setup-banner" id="installStrip" data-install="${st}" data-install-btn="1" aria-label="تثبيت وِرد على جهازك"><span class="sb-ic">${ic('download')}</span><span class="sb-txt"><b>ثبّت وِرد على جهازك</b><small>${esc(small)}</small></span><span class="sb-act">تثبيت</span></button>`;
+}
+function syncInstallStrip(){
+  const el=document.getElementById('installStrip');if(!el)return;
+  if(el.dataset.install!==installState()){try{if(tab==='home')home()}catch{}}
+}
+async function installAction(){
+  if(installState()==='done'&&!deferredInstallPrompt){reinstallSheet();return}
+  if(deferredInstallPrompt){
+    try{
+      deferredInstallPrompt.prompt();
+      const c=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;
+      if(c&&c.outcome==='accepted'){LS.set('wirdInstallDone',true);refreshWelcomeChecks();wirdToast('تم تثبيت وِرد');}
+      syncInstallStrip();
+    }catch(e){wirdToast('تعذّر بدء التثبيت','err')}
+    return;
+  }
+  wirdToast(isIOSDevice()?'من Safari: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».':'من قائمة المتصفح: «تثبيت وِرد».');
 }
 async function runSetupBanner(k){
   try{
@@ -1844,7 +1892,7 @@ function home(){
     <div class="hs-hero"><h1 class="hs-visually-hidden">وِرد، رفيقك في القرآن والعبادة</h1><img src="img/home/hero-art.webp" width="852" height="391" alt=""><span class="hs-word" aria-hidden="true">و<span class="kw">ِ</span>رد</span>
     <button type="button" class="hs-profile" data-g="profile" aria-label="حسابي">${ic('user')}</button>
     <button type="button" class="hs-bell" data-g="notifications" aria-label="التنبيهات">${ic('bell')}${n?`<span aria-hidden="true">${ar(n)}</span>`:''}</button></div>
-    ${setupBannerHtml()}
+    ${installStripHtml()}${setupBannerHtml()}
     <div class="hs-content">
       <button type="button" class="hs-prayer" data-g="prayer">
         <span class="hs-pt-head"><span class="hs-pt-mark">${ic('mosque')}</span><b>مواقيت الصلاة</b><span class="hs-pt-city">${ic('pin')}<small>${esc(city)}</small></span></span>
@@ -1866,6 +1914,8 @@ function home(){
     </div>${mpBar}${mpBar?'<div class="mp-spacer" aria-hidden="true"></div>':''}</section>`;
   const sb=document.getElementById('setupBanner');
   if(sb)sb.onclick=()=>runSetupBanner(sb.dataset.setup);
+  const ist=document.getElementById('installStrip');
+  if(ist)ist.onclick=()=>installAction();
   app.onclick=e=>{const h=e.target.closest('[data-hw]');if(h){openWird(h.dataset.hw);return}const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)};
   const mp=document.getElementById('miniPlayer');
   if(mp)mp.onclick=e=>{const b=e.target.closest('[data-mp]');if(!b)return;if(b.dataset.mp==='toggle'){if(au.paused)au.play().catch(()=>{});else au.pause()}else stopAnyAudio()};
@@ -1965,7 +2015,7 @@ function wireReminders(){
  const btn=$('#saveRem');if(!btn)return;
  document.querySelectorAll('.rem-time').forEach(btn=>{btn.onclick=()=>openTimeSheet(btn.dataset.for,btn.dataset.label||'التذكير')});
  const push=$('#enablePushBtn');
- if(push)push.onclick=async()=>{push.disabled=true;try{await enablePush();await syncPushState(true);$('#remStatus').textContent=pushStepDone()?'الإشعارات مفعّلة.':'الإذن متسجل بس الاشتراك لسه.'}catch(e){$('#remStatus').textContent=e.message;syncPushState(false).catch(()=>{})}finally{push.disabled=false;syncPushUI()}};
+ if(push)push.onclick=async()=>{push.disabled=true;try{await enablePush();await syncPushState(true);$('#remStatus').textContent=pushStepDone()?'الإشعارات مفعّلة.':'الإذن متسجل بس الاشتراك لسه.'}catch(e){$('#remStatus').textContent=pushState()==='denied'?'':e.message;syncPushState(false).catch(()=>{})}finally{push.disabled=false;syncPushUI()}};
  btn.onclick=async()=>{LS.set('reminderEnabled',$('#remEnabled').checked);LS.set('reminderTime',$('#remTime').value||'20:00');LS.set('morningAdhkarEnabled',$('#morningEnabled').checked);LS.set('morningAdhkarTime',$('#morningTime').value||'07:00');LS.set('eveningAdhkarEnabled',$('#eveningEnabled').checked);LS.set('eveningAdhkarTime',$('#eveningTime').value||'17:00');LS.set('challengeReminderEnabled',$('#challengeRemEnabled').checked);LS.set('challengeReminderTime',$('#challengeRemTime').value||'19:00');$('#nav').classList.toggle('has-n',remCount()>0);btn.disabled=true;try{await syncDevice();$('#remStatus').textContent='تم الحفظ.'}catch(e){$('#remStatus').textContent='حُفظ على هذا الجهاز.'}finally{btn.disabled=false}};
 }
 function settings(){
@@ -2566,8 +2616,8 @@ function locateOnMap(mapId,statusId){
 }
 async function saveCoordinates(coords){if(!coords)return;LS.set('wirdCoords',{lat:+coords.lat,lon:+coords.lon});PT=null;try{await syncDevice()}catch(e){console.warn(e)}}
 let deferredInstallPrompt=null;
-addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;});
-addEventListener('appinstalled',()=>{LS.set('wirdInstallDone',true);refreshWelcomeChecks()});
+addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;syncInstallStrip()});
+addEventListener('appinstalled',()=>{LS.set('wirdInstallDone',true);refreshWelcomeChecks();syncInstallStrip()});
 function welcomeStepState(){
  const locationSaved=!!LS.get('wirdCoords',null);
  const installed=!!(LS.get('wirdInstallDone',false)||window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone);
@@ -2788,7 +2838,7 @@ const R_={home,quran,audio,adhkar,tasbeeh,qibla,prayer,stats,more,settings,group
       await navigator.serviceWorker.ready;
       syncPushState(true).catch(()=>{});
       addEventListener('focus',()=>{syncPushState(true).catch(()=>{})});
-      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncPushState(true).catch(()=>{})});
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){syncPushState(true).catch(()=>{});syncInstallStrip()}});
       swRegistration.update().catch(()=>{});
       setInterval(()=>{if(document.visibilityState==='visible')swRegistration.update().catch(()=>{})},60000);
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')swRegistration.update().catch(()=>{})});

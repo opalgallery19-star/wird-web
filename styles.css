@@ -1120,3 +1120,14 @@ nav{position:fixed;inset-inline:0;bottom:0;left:0;right:0;margin:0 auto;width:10
 .setup-banner .sb-txt small{font-size:11px;color:var(--mu);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .setup-banner .sb-act{flex:none;border-radius:999px;padding:6px 14px;background:var(--green);color:#fff;font:700 12px M,sans-serif}
 .setup-banner:active{filter:brightness(.97)}
+.setup-banner.is-done{cursor:pointer}
+.setup-banner.is-done .sb-ic{background:var(--green)}
+.setup-banner.is-done .sb-act{background:transparent;color:var(--green);border:1px solid var(--green);padding:5px 12px}
+
+.ri-sheet b{font-size:16px;color:var(--head)}
+.ri-sheet .mu{margin:6px 0 12px}
+.ri-step{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
+.ri-step span{flex:none;width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font:700 12px M,sans-serif}
+.ri-step p{margin:0;font-size:13.5px;line-height:1.6}
+
+
