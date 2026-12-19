@@ -389,12 +389,13 @@ body.mv .mrail{display:flex}
 .mushaf-result{width:100%;text-align:start;display:flex;flex-direction:column;gap:5px;padding:10px 12px;border:1px solid var(--line);border-radius:15px;background:var(--bg);color:var(--tx)}
 .mushaf-result span{font:19px/1.9 Q,H,serif;text-align:right;color:var(--head)}
 .mushaf-result small{color:var(--mu);font-size:11px}
-.pkrow-wrap{display:flex;align-items:stretch;gap:7px;border-bottom:1px solid var(--line);padding:6px 0}
-.pkrow.pkchoose{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;text-align:start;border:0;background:transparent;color:var(--tx);padding:8px 4px}
-.pkrow.pkchoose span:first-child{display:flex;flex-direction:column;gap:3px}
-.pkrow.pkchoose small{color:var(--mu);font-size:11px}
+.pkrow-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:7px;border-bottom:1px solid var(--line);padding:7px 0}
+.pkrow.pkchoose{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:flex-start;gap:9px;text-align:start;border:0;background:transparent;color:var(--tx);padding:2px 2px}
+.pkrow.pkchoose small{color:var(--mu);font-size:11px;display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-txt b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-ini{font:700 15px H,serif;color:var(--head);opacity:.8}
 .pkrow.pkchoose.on{color:var(--gold-ink);font-weight:700}
-.pkdownload{align-self:center;min-width:82px;white-space:nowrap}
+.pkdownload{align-self:center;min-width:0;white-space:nowrap;padding:7px 11px;font-size:12px}
 #pklist{display:flex;flex-direction:column;gap:0}
 .mushaf-panel #lisrows{display:flex;flex-direction:column;gap:5px}
 .mushaf-panel .searchbox input{min-width:0}
@@ -669,7 +670,7 @@ body.hm #app{padding:0;gap:0;overscroll-behavior:contain}
 
 /* ---------- الضغط المطوّل على الآية وقائمة القراء ---------- */
 .mpage .mline .pressing{background:var(--gold-soft);border-radius:7px}
-.pk-progress{margin:4px 0 12px;padding:0 4px}
+.pk-progress{flex:1 0 100%;margin:2px 0 8px;padding:0 4px}
 .pk-progress small{display:block;margin-top:5px;color:var(--muted);font-size:11px}
 
 /* ---------- شريط الاستماع السفلي ---------- */
@@ -702,6 +703,15 @@ button.pn{border:0;background:none;color:inherit;font:inherit;padding:0 6px}
 /* ---------- تلميح فوق شريط الاستماع ---------- */
 .mpb-hint{position:fixed;left:0;right:0;bottom:calc(var(--reader-nav,58px) + 70px);z-index:32;margin:0 auto;width:max-content;max-width:min(340px,calc(100vw - 24px));padding:8px 14px;border-radius:14px;background:var(--green);color:#fff;font:600 12px M,sans-serif;text-align:center;box-shadow:var(--shadow);pointer-events:none}
 .mpb-hint[hidden]{display:none}
+/* ملاحظة القارئ الذي لا يتتبّع الآية: تشغيل السورة كاملة + مخرج واضح */
+.mpb-note{position:fixed;left:0;right:0;bottom:calc(var(--reader-nav,58px) + 70px);z-index:33;margin:0 auto;width:max-content;max-width:min(370px,calc(100vw - 20px));display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:14px;background:var(--card);color:var(--tx);border:1px solid var(--gold);box-shadow:var(--shadow);font:600 12px M,sans-serif}
+.mpb-note[hidden]{display:none}
+.mpb-note.up{bottom:calc(var(--reader-nav,58px) + 136px)}
+.mpb-note-txt{line-height:1.45}
+.mpb-note-btn{flex:none;border:0;border-radius:10px;padding:6px 10px;background:var(--green);color:#fff;font:700 11px M,sans-serif;white-space:nowrap}
+.pk-kind{display:inline-block;padding:0 5px;border-radius:6px;background:var(--cream-soft);color:var(--mu);font-weight:700;font-size:10px}
+.pk-kind.on{background:var(--green-tint);color:var(--head)}
+.pk-sep{padding:10px 4px 6px;font:600 11px M,sans-serif;color:var(--mu);text-align:center}
 .mplaybar.need-sel{box-shadow:0 0 0 2px var(--gold),var(--shadow)}
 .mplaybar.need-sel .mpb-play{animation:needSel .6s ease}
 @keyframes needSel{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}60%{transform:translateX(5px)}}
@@ -759,7 +769,12 @@ button.pn{border:0;background:none;color:inherit;font:inherit;padding:0 6px}
 .pk-photo{width:38px;height:38px;flex:none;border-radius:50%;overflow:hidden;background:var(--green-tint);display:grid;place-items:center}
 .pk-photo img{width:100%;height:100%;object-fit:cover}
 .pkrow .pk-txt{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
-.pk-dl-label{font:600 11px M,sans-serif;color:var(--gold-ink);white-space:nowrap}
+.pk-dl-label{font:600 10px M,sans-serif;color:var(--gold-ink);white-space:nowrap;flex:none}
+.pkchips{gap:6px;margin:0 0 10px}
+.pkchips .chip{flex:1 1 0;min-height:36px;padding:4px 8px;font-size:12px;text-align:center}
+#pkkind{margin-top:2px}
+.pkrow-wrap{flex-wrap:wrap}
+.pk-photo{width:36px;height:36px}
 
 /* ---------- إطار الصفحة المزخرف: نفس الزخرفة للصفحة وللصور المصغّرة ---------- */
 .orn{
