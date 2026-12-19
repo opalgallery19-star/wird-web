@@ -120,6 +120,10 @@ module.exports = async (req, res) => {
       if (memberError) throw memberError;
       return send(res, 201, { ok: true, group: { id: group.id, name: group.name, description: group.description, isPublic: false, inviteCode: group.invite_code, memberCount: 1, myRole: 'owner' } });
     }
+    if (body.action === 'joinPublic') {
+      const group = await ensurePublicMember(admin, user.id);
+      return send(res, 200, { ok: true, group: { id: group.id, name: group.name } });
+    }
     if (body.action === 'join') {
       const code = String(body.inviteCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
       if (code.length < 6) return jsonError(res, 400, 'رابط أو كود الدعوة غير صالح.');

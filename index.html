@@ -25,7 +25,7 @@ try{const savedTheme=JSON.parse(localStorage.getItem('th'));document.documentEle
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>#splash{position:fixed;inset:0;z-index:9999;background:#FBEDC9;background:var(--cream,#FBEDC9);display:flex;justify-content:center;transition:opacity .45s ease}#splash.out{opacity:0;pointer-events:none}#splash img{width:100%;max-width:430px;height:100%;object-fit:cover;object-position:center 40%;display:block}#splash .splash-word{position:absolute;inset-inline:0;top:35.7%;transform:translateY(-50%);text-align:center;font:700 120px/1 H,serif;font-size:14.3vh;color:#0E7742;pointer-events:none}#splash .splash-word .kw{position:relative;display:inline-block;top:-.235em;right:-.10em}</style>
-<link rel="stylesheet" href="styles.css?v=52">
+<link rel="stylesheet" href="styles.css?v=64">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="img/splash.webp" alt="وِرد — رفيقك في القرآن والعبادة" decoding="async" fetchpriority="high"><span class="splash-word">و<span class="kw">ِ</span>رد</span></div>
@@ -61,7 +61,7 @@ async function syncDevice(){
   const id=deviceIdentity(),log=LS.get('log',{})[today()]||{p:[]},goal=LS.get('goal',2),complete=(log.p||[]).length>=goal?today():null;
   const sub=await currentPushSubscription();
   const coords=LS.get('wirdCoords',null);
-  const body={...id,subscription:sub?sub.toJSON():null,coordinates:coords,city:LS.get('prayerCity',''),country:LS.get('prayerCountry','Egypt'),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'Africa/Cairo',method:LS.get('prayerMethod',5),school:LS.get('prayerSchool',0),reminderTime:LS.get('reminderTime','20:00'),reminderEnabled:LS.get('reminderEnabled',true),morningAdhkarEnabled:LS.get('morningAdhkarEnabled',true),morningAdhkarTime:LS.get('morningAdhkarTime','07:00'),eveningAdhkarEnabled:LS.get('eveningAdhkarEnabled',true),eveningAdhkarTime:LS.get('eveningAdhkarTime','17:00'),goal,completedOn:complete};
+  const body={...id,subscription:sub?sub.toJSON():null,coordinates:coords,city:LS.get('prayerCity',''),country:LS.get('prayerCountry','Egypt'),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'Africa/Cairo',method:LS.get('prayerMethod',5),school:LS.get('prayerSchool',0),reminderTime:LS.get('reminderTime','20:00'),reminderEnabled:LS.get('reminderEnabled',true),morningAdhkarEnabled:LS.get('morningAdhkarEnabled',true),morningAdhkarTime:LS.get('morningAdhkarTime','07:00'),eveningAdhkarEnabled:LS.get('eveningAdhkarEnabled',true),eveningAdhkarTime:LS.get('eveningAdhkarTime','17:00'),challengeReminderEnabled:LS.get('challengeReminderEnabled',true),challengeReminderTime:LS.get('challengeReminderTime','19:00'),duaReminderEnabled:true,duaReminderTime:DUA_REMINDER_TIME,goal,completedOn:complete};
   const token=await authToken();
   const r=await fetch('/api/device',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)});
   if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||'تعذّر مزامنة الجهاز')}
@@ -83,20 +83,51 @@ function authEnglishDigits(value){return String(value||'').replace(/[٠-٩۰-۹]
 function normalizeAuthPhone(value){let ph=authEnglishDigits(value).trim().replace(/[\s().-]/g,'');if(ph.startsWith('00'))ph='+'+ph.slice(2);if(/^01\d{9}$/.test(ph))ph='+20'+ph.slice(1);else if(/^20\d{10}$/.test(ph))ph='+'+ph;return /^\+[1-9]\d{7,14}$/.test(ph)?ph:null}
 function phoneLoginEmail(value){const ph=normalizeAuthPhone(value);return ph?'wird-'+ph.replace(/\D/g,'')+'@phone.wird.invalid':null}
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const pl=(n,one,two,few,many)=>{n=Math.round(n);if(n===1)return one;if(n===2)return two;if(n>=3&&n<=10)return few;return many};
 const pad=n=>String(n).padStart(3,'0');
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const buzz=p=>{if(LS.get('vib',true)&&navigator.vibrate)navigator.vibrate(p)};
 async function syncActivityDate(date){if(!SB)return;const token=await authToken();if(!token)return;const d=LS.get('log',{})[date]||{p:[]};const response=await fetch('/api/activity',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({date,pages:(d.p||[]).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=604)})});if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.error||'تعذّرت مزامنة القراءة')}}
 async function syncAllActivity(){const log=LS.get('log',{}),cutoff=new Date();cutoff.setDate(cutoff.getDate()-30);const min=cutoff.toISOString().slice(0,10);for(const date of Object.keys(log).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&k>=min&&k<=today()).sort())await syncActivityDate(date)}
 function bump(f){const l=LS.get('log',{}),d=l[today()]||(l[today()]={p:[],t:0,a:0}),before=(d.p||[]).length;f(d);LS.set('log',l);if((d.p||[]).length!==before){syncDevice().catch(()=>{});syncActivityDate(today()).catch(()=>{})}}
+// ---------- زمن المكوث ----------
+// الصفحة لا تُحتسب في ترتيب المجتمع ولا في تحديات القراءة إلا بعد مكوث فعلي عليها،
+// بوقت مرئي متراكم (لا فتح صفحة ولا تمرير). العتبة في مكان واحد: dwellSec().
+const DWELL_OPTS=[60,90,120];
+function dwellSec(){const v=Number(LS.get('dwellSec',60));return DWELL_OPTS.includes(v)?v:60}
+function dwellState(){const d=today(),s=LS.get('dwell',null)||{};if(s.date!==d||!s.pages||!s.credited)return {date:d,pages:{},credited:[]};return s}
+function dwellVisiblePage(){
+  if(document.visibilityState!=='visible'||!document.hasFocus())return null;
+  const el=document.querySelector('#mpage[data-page]');if(!el)return null;
+  const p=Number(el.dataset.page);if(!(p>=1&&p<=604))return null;
+  const r=el.getBoundingClientRect();if(r.bottom<80||r.top>innerHeight-80)return null;
+  return p;
+}
+let dwellTimer=null,dwellLast=0;
+function dwellSave(){const s=dwellState();LS.set('dwell',s);return s}
+function dwellTick(){
+  const now=performance.now(),delta=Math.min(3,(now-dwellLast)/1000);dwellLast=now;
+  const p=dwellVisiblePage();if(!p)return;
+  const s=dwellState(),key=String(p),before=s.pages[key]||0;
+  s.pages[key]=before+delta;
+  if(!s.credited.includes(key)&&s.pages[key]>=dwellSec()){s.credited.push(key);LS.set('dwell',s);syncCreditedPages().catch(()=>{});return}
+  LS.set('dwell',s);
+}
+function dwellStart(){if(dwellTimer)return;dwellLast=performance.now();dwellTimer=setInterval(dwellTick,1000)}
+async function syncCreditedPages(){
+  const s=dwellState();if(!SB||!s.credited.length)return;
+  const token=await authToken();if(!token)return;
+  const r=await fetch('/api/activity',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({date:s.date,credited:s.credited.map(Number)})});
+  if(!r.ok)throw new Error('تعذّرت مزامنة صفحات الترتيب');
+}
 let Q,A,R,T,tab='quran',view=null;
 const IC={home:'<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',book:'<path d="M12 6.5C10 5 7 4.500 3 5v13c4-.5 7 0 9 1.500 2-1.500 5-2 9-1.500V5c-4-.5-7 0-9 1.500zM12 6.500v13"/>',adhkar:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',stats:'<path d="M5 20V10M12 20V4M19 20v-7"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',tasbeeh:'<circle cx="12" cy="5" r="2"/><circle cx="5.5" cy="10" r="2"/><circle cx="18.5" cy="10" r="2"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="18" r="2"/>',qibla:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',audio:'<path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 0 1-1z"/>',
-sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',tsb:'<circle cx="12" cy="6" r="2.6"/><path d="M7 10a2.6 2.6 0 1 0 0 5M17 10a2.6 2.6 0 1 1 0 5M9.5 17a2.6 2.6 0 0 0 5 0"/>',library:'<path d="M5 4h4v16H5zM9 4h4v16H9zM14.5 5l3.8-1 3 15.5-3.8 1z"/>',mosque:'<path d="M4 20v-7h16v7M6 13c0-4 3-5 6-8 3 3 6 4 6 8M10 20v-3a2 2 0 0 1 4 0v3M3 20h18"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>',download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',star:'<path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.8 5.4-.7z"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',flame:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 1 1 2 2 2 3 2-2 2-5 2-8z"/>',pen:'<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',page:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',focus:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',loop:'<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2M19 4v5h-5M5 20v-5h5"/>',play:'<path d="M8 5l11 7-11 7z"/>',prev:'<path d="M9 6l6 6-6 6"/>',next:'<path d="M15 6l-6 6 6 6"/>',list:'<path d="M9 7h11M9 12h11M9 17h11M4 7h1M4 12h1M4 17h1"/>',moon:'<path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2.5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/>',pin:'<path d="M12 21s6.5-6 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/>'};
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',tsb:'<circle cx="12" cy="6" r="2.6"/><path d="M7 10a2.6 2.6 0 1 0 0 5M17 10a2.6 2.6 0 1 1 0 5M9.5 17a2.6 2.6 0 0 0 5 0"/>',library:'<path d="M5 4h4v16H5zM9 4h4v16H9zM14.5 5l3.8-1 3 15.5-3.8 1z"/>',mosque:'<path d="M4 20v-7h16v7M6 13c0-4 3-5 6-8 3 3 6 4 6 8M10 20v-3a2 2 0 0 1 4 0v3M3 20h18"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>',download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',star:'<path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.8 5.4-.7z"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',flame:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 1 1 2 2 2 3 2-2 2-5 2-8z"/>',pen:'<path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/>',page:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',focus:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',loop:'<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2M19 4v5h-5M5 20v-5h5"/>',play:'<path d="M8 5l11 7-11 7z"/>',prev:'<path d="M9 6l6 6-6 6"/>',next:'<path d="M15 6l-6 6 6 6"/>',list:'<path d="M9 7h11M9 12h11M9 17h11M4 7h1M4 12h1M4 17h1"/>',moon:'<path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2.5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/>',pin:'<path d="M12 21s6.5-6 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const num=v=>+String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const tabs=[['home','home','الرئيسية'],['quran','book','المصحف'],['library','library','الأقسام'],['more','menu','المزيد']];
 const NAVOF={quran:'quran',adhkar:'more',prayer:'more',library:'library',audio:'more',tasbeeh:'more',qibla:'more',settings:'more',stats:'more',search:'more',plan:'more',hadith:'more',sources:'more',downloads:'more',bookmarks:'more',notifications:'more',profile:'more',groups:'more',ramadan:'more',tajweed:'more',tafsirlib:'more'};
-const remCount=()=>[LS.get('reminderEnabled',true),LS.get('morningAdhkarEnabled',true),LS.get('eveningAdhkarEnabled',true)].filter(Boolean).length;
+const remCount=()=>[LS.get('reminderEnabled',true),LS.get('morningAdhkarEnabled',true),LS.get('eveningAdhkarEnabled',true),LS.get('challengeReminderEnabled',true),true].filter(Boolean).length;
 $('#nav').innerHTML='<div class="navin">'+tabs.map(([t,k,label])=>`<button type="button" data-t="${t}">${ic(k)}<span>${label}</span>${k==='bell'?'<span class="nav-dot" aria-hidden="true"></span>':''}</button>`).join('')+'</div>';
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 function go(t,opts={}){clearTajweed();$('#nav').classList.toggle('has-n',remCount()>0);if(!opts.fromPop){try{const state={wird:true,tab:t};if(opts.replace)history.replaceState(state,'',location.pathname+location.search+location.hash);else history.pushState(state,'',location.pathname+location.search+location.hash)}catch{}}tab=t;LS.set('wirdLastTab',t);view=null;if(t!=='quran')selectedMushafAyah=null;document.body.classList.remove('qfocus');app.onclick=null;app.classList.remove('mv');document.body.classList.remove('mv','hm');document.body.classList.toggle('night',t==='tasbeeh'||t==='audio');document.querySelectorAll('.mplaybar,.mrail,.mushaf-panel,#radialMenu,#mpbHint,#mlegendPanel').forEach(x=>x.remove());if(autoT){clearInterval(autoT);autoT=null}$('#sheet').style.display='none';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===(NAVOF[t]||t)));R_[t]();app.scrollTop=0;LS.set('wirdScroll',0)}
@@ -244,6 +275,7 @@ const mshortRow=()=>`<div class="mshort" role="toolbar" aria-label="اختصار
   <button data-ms="khatma">${ic('target')}الختمة</button>
   <button data-ms="read">${ic('book')}القراءة</button>
   <button data-ms="review">${ic('loop')}المراجعة</button></div>`;
+function pageChip(p){return `<button class="pnum" data-p="${p}" aria-label="صفحة ${ar(p)}">صفحة ${ar(p)}</button>`}
 function thumbCard(p){
   const m=pageMeta(p),names=m.s===m.s2?sname(Q.surahs[m.s-1]):sname(Q.surahs[m.s-1])+' – '+sname(Q.surahs[m.s2-1]);
   return `<button class="mtn" data-p="${p}" aria-label="صفحة ${ar(p)}"><span class="mtn-frame orn"><span class="mtn-inner"><span class="mtn-page qpc-page" style="font-family:QuranUthmani,serif">${pageLinesHtml(p)}</span></span></span><span class="mtn-cap"><b>صفحة ${ar(p)}</b><small>${esc(names)} · الجزء ${ar(m.juz)}</small></span></button>`;
@@ -254,7 +286,7 @@ function mushafPicker(){
   app.classList.remove('mv');document.body.classList.remove('mv','qfocus');
   document.querySelectorAll('.mplaybar,.mrail,.mushaf-panel,#radialMenu,#mpbHint,#mlegendPanel').forEach(x=>x.remove());
   if(autoT){clearInterval(autoT);autoT=null}
-  app.innerHTML=`<div class="hd"><h1>المصحف الشريف</h1><p>اختر الجزء أو السورة ثم الصفحة</p></div>
+  app.innerHTML=`<div class="hd"><h1>المصحف الشريف</h1><p>اختر الجزء أو السورة ثم الصفحة</p><div class="searchbox" id="mpickS"><span>${ic('search')}</span><input id="mpickQ" type="search" autocomplete="off" placeholder="ابحث برقم صفحة أو اسم سورة"></div></div>
     <div class="mtabs" id="mtabs">
       <button data-tab="juz" class="on">الأجزاء</button>
       <button data-tab="surah">السور</button>
@@ -279,8 +311,25 @@ function mushafPicker(){
     const recent=LS.get('recent',[]).slice(0,12);
     return recent.length?recent.map(p=>{const m=pageMeta(p);return `<button class="scrow" data-rv="${p}"><span>صفحة ${ar(p)}</span><span class="mu">${esc(sname(Q.surahs[m.s-1]))} · الجزء ${ar(m.juz)}</span></button>`}).join(''):'<div class="card mu">لم تقف على صفحة بعد. افتح صفحة من المصحف وستظهر هنا آخر مواضعك.</div>';
   };
+  const mpickNorm=s=>String(s).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/^ال/,'').trim();
+  const mpickLatin=s=>s.replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  const mpickSearch=q=>{
+    const raw=mpickLatin(q).trim(),nq=mpickNorm(raw),digits=(raw.match(/\d+/)||[])[0]||'',out=[];
+    if(tab==='juz'){
+      for(let i=1;i<=30;i++){const [a,b]=pagesOfJuz(i),m=pageMeta(a),m2=pageMeta(b);
+        const nm=`الجزء ${JUZ_ORD[i-1]} من سورة ${sname(Q.surahs[m.s-1])} إلى سورة ${sname(Q.surahs[m2.s2-1])}`;
+        const hitN=nq&&mpickNorm(nm).includes(nq),hitD=digits&&+digits>=a&&+digits<=b;
+        if(hitN||hitD)out.push({p:a,t:`الجزء ${JUZ_ORD[i-1]}`,s:`من سورة ${sname(Q.surahs[m.s-1])} إلى سورة ${sname(Q.surahs[m2.s2-1])} · صفحة ${ar(a)} - ${ar(b)}`});}
+    }else if(nq){
+      Q.surahs.forEach(s2=>{if(!mpickNorm(sname(s2)).includes(nq))return;const [a,b]=pageRangeOf(s2.first,s2.count);out.push({p:a,t:`سورة ${sname(s2)}`,s:`${surahReveal(s2.n)} · ${ar(s2.count)} آية · صفحة ${ar(a)} - ${ar(b)}`})});
+    }
+    if(digits){for(let pp=1;pp<=604&&out.length<120;pp++){if(!String(pp).includes(digits))continue;const m=pageMeta(pp);out.push({p:pp,t:`صفحة ${ar(pp)}`,s:`سورة ${sname(Q.surahs[m.s-1])} · الجزء ${ar(m.juz)}`})}}
+    return out;
+  };
   const draw=()=>{
     const list=$('#mplist');
+    const mq=($('#mpickQ')?.value||'').trim();
+    if(mq){const res=mpickSearch(mq);list.innerHTML=res.length?res.map(r=>`<button class="scrow" data-p="${r.p}"><span>${r.t}</span><span class="mu">${r.s}</span></button>`).join(''):`<div class="card"><b>لا توجد صفحة أو سورة بهذا الاسم</b><p class="mu">جرّب رقم صفحة من ١ إلى ٦٠٤ أو اسم سورة.</p></div>`;return}
     if(tab==='review'){list.innerHTML=reviewCard();return}
     if(tab==='khatma'){list.innerHTML=khatmaCard();return}
     if(tab==='juz'){
@@ -309,9 +358,7 @@ function mushafPicker(){
       }else{
         const sy=Q.surahs[+n-1],[a,b]=pageRangeOf(sy.first,sy.count);
         const pages=[];for(let p=a;p<=b;p++)pages.push(p);
-        try{FB=FB||await j('data/mushaf_pages.json')}catch{}
-        await loadFont().catch(()=>false);
-        body.innerHTML=`<div class="mtn-grid">${pages.map(thumbCard).join('')}</div>`;
+        body.innerHTML=`<div class="pnum-grid">${pages.map(pageChip).join('')}</div>`;
       }
       body.dataset.done='1';
     }
@@ -324,7 +371,8 @@ function mushafPicker(){
     const kh=e.target.closest('[data-kh]');if(kh){if(kh.dataset.kh==='go'){const k=khatmaInfo();mushaf(Number(LS.get('mp',k.from))||k.from)}else khatmaSheet();return}
     const h=e.target.closest('[data-open]');if(h)toggle(h);
   };
-  $('#mtabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;$('#mtabs').querySelectorAll('button').forEach(c=>c.classList.toggle('on',c===b));draw()};
+  $('#mpickQ').oninput=()=>draw();
+  $('#mtabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;$('#mtabs').querySelectorAll('button').forEach(c=>c.classList.toggle('on',c===b));const sb=$('#mpickS');if(sb)sb.style.display=(tab==='juz'||tab==='surah')?'':'none';draw()};
   draw();
 }
 
@@ -755,9 +803,9 @@ function bookmarks(){
 async function openTafsir(s,a){
   const inMushaf=document.body.classList.contains('mv'),bars=[...document.querySelectorAll('.mrail,.mplaybar')];
   if(!inMushaf)bars.forEach(b=>b.style.display='none');
-  const sh=openActionSurface(`<div class="row"><b>تفسير ${sname(Q.surahs[s-1])} — آية ${ar(a)}</b><button class="btn l" id="tfclose">إغلاق</button></div><p id="tf" class="mu">جارٍ التحميل…</p>`);
+  const sh=openActionSurface(`<div class="row"><b>تفسير ${sname(Q.surahs[s-1])} — آية ${ar(a)}</b><button class="btn l" id="tfclose">إغلاق</button></div><p id="tf" class="mu">جارٍ التحميل…</p><p id="tfsrc" class="tf-src" hidden></p>`);
   sh.querySelector('#tfclose').onclick=()=>{closeActionSurface();if(!inMushaf)bars.forEach(b=>b.style.display='flex')};
-  try{T=T||await j('data/tafsir_map.json');const tf=sh.querySelector('#tf');tf.style.cssText='color:var(--tx);font-size:16px;line-height:2.1';tf.textContent=T[s+':'+a]||'لا يوجد تفسير لهذه الآية.'}
+  try{T=T||await j('data/tafsir_map.json');const tf=sh.querySelector('#tf');tf.style.cssText='color:var(--tx);font-size:16px;line-height:2.1';const body=T[s+':'+a];tf.textContent=body||'لا يوجد تفسير لهذه الآية.';const src=sh.querySelector('#tfsrc');if(src&&body){src.textContent='المصدر: التفسير الميسر — توزيع مشروع تنزيل';src.hidden=false}}
   catch{const tf=sh.querySelector('#tf');if(tf)tf.textContent='التفسير يحتاج اتصالًا بالإنترنت في أول مرة، وبعدها يمكن أن يعمل دون اتصال إذا تم تخزينه.'}
 }
 
@@ -1149,8 +1197,40 @@ async function audio(){
 
 /* ---------- الأذكار ---------- */
 let ac=0,ai=0;
+const ADK_W={1:'١',3:'ثلاث مرات',4:'أربع مرات',7:'سبع مرات',10:'عشر مرات',100:'مائة مرة'};
+/* نص الذكر القرآني يُبنى من بيانات القرآن نفسها (data/quran.json) */
+function adhkarQText(it){const q=it.q||{};let out='';
+ if(q.istiadha)out+=`<p class="istiadha">${esc(q.istiadha)}</p>`;
+ (q.surahs||[]).forEach(sn=>{const sy=Q.surahs[sn-1];out+=`<p class="basmala">${Q.basmala}</p>`;let line='';for(let k=0;k<sy.count;k++){const a=Q.ayahs[sy.first+k];line+=esc(a[4])+`<span class="ayah-end">${ar(a[1])}</span> `}out+=`<p class="aya">${line.trim()}</p>`});
+ (q.ayahs||[]).forEach(pair=>{const sy=Q.surahs[pair[0]-1],ay=Q.ayahs[sy.first+pair[1]-1];out+=`<p class="aya">${esc(ay[4])}<span class="ayah-end">${ar(pair[1])}</span></p>`});
+ if(q.ref)out+=`<span class="ref">${esc(q.ref)}</span>`;
+ return out}
+/* أذكار المساء: قائمة كاملة، كل ذكر ببطاقته وعدّاده */
+function adhkarList(c){
+ const key='ad:'+today()+':'+c.id,st=LS.get(key,{}),items=c.items,n=items.length;
+ const need=it=>it.r||1;
+ const doneOf=()=>items.filter((x,i)=>(st[i]||0)>=need(x)).length;
+ const card=(it,i)=>{const nd=need(it),have=Math.min(st[i]||0,nd),state=have>=nd?'done':(have>0?'part':'todo');
+  const btn=state==='done'?'✓':(state==='part'?`${ar(have)}/${ar(nd)}`:ar(nd));
+  const lbl=state==='done'?'<span class="adk-done">تمّ</span>':(state==='part'?'<span class="adk-done" style="opacity:.85">جاري</span>':'');
+  const body=it.t?`<p>${it.t}</p>`:adhkarQText(it);
+  const ref=(it.t&&it.q&&it.q.ref)?`<span class="ref">${esc(it.q.ref)}</span>`:'';
+  const w=it.w||ADK_W[nd]||ar(nd);
+  return `<article class="adk" data-i="${i}" data-state="${state}"><div class="dhikr"><div class="text">${body}${ref}</div></div><div class="adk-foot"><span class="adk-rep">التكرار <b>${w}</b></span><span class="adk-act">${lbl}<span class="adk-btn">${btn}</span></span></div></article>`};
+ app.innerHTML=`<div class="hd"><h1>${c.title}</h1><p id="adkP"></p></div>
+ <div class="chips">${A.categories.map((x,i)=>`<button class="chip ${i===ac?'on':''}" data-c="${i}">${x.title}</button>`).join('')}</div>
+ <div class="adk-prog"><div class="bar"><i id="adkB"></i></div><span id="adkPct"></span></div>
+ <div class="adk-list grow" id="adkL">${items.map(card).join('')}</div>
+ ${c.source?`<p class="adk-src">${esc(c.source)}</p>`:''}`;
+ const upd=()=>{const d=doneOf(),pct=Math.round(d/n*100);$('#adkP').textContent=`${ar(d)} من ${ar(n)} · باقي ${ar(n-d)}`;$('#adkB').style.width=pct+'%';$('#adkPct').textContent=ar(pct)+'٪'};
+ upd();
+ document.querySelector('.chips').onclick=e=>{const b=e.target.closest('[data-c]');if(b){ac=+b.dataset.c;ai=0;adhkar()}};
+ $('#adkL').onclick=e=>{const a=e.target.closest('[data-i]');if(!a)return;const i=+a.dataset.i,it=items[i],nd=need(it),have=st[i]||0;if(have>=nd)return;st[i]=have+1;LS.set(key,st);buzz(12);if(st[i]>=nd){bump(d=>d.a++);buzz([40,30,40])}a.outerHTML=card(it,i);upd()};
+}
 function adhkar(){
-  const c=A.categories[ac],key='ad:'+today()+':'+c.id,st=LS.get(key,{}),it=c.items[ai],need=it.r||1,have=st[ai]||0;
+ const c0=A.categories[ac];if(c0&&c0.list)return adhkarList(c0);
+ const c=A.categories[ac],key=
+'ad:'+today()+':'+c.id,st=LS.get(key,{}),it=c.items[ai],need=it.r||1,have=st[ai]||0;
   const done=c.items.filter((x,i)=>(st[i]||0)>=(x.r||1)).length,n=c.items.length;
   app.innerHTML=`<div class="hd"><h1>${c.title}</h1><p>${ar(done)} من ${ar(n)}</p></div>
   <div class="chips">${A.categories.map((x,i)=>`<button class="chip ${i===ac?'on':''}" data-c="${i}">${x.title}</button>`).join('')}</div>
@@ -1246,6 +1326,21 @@ async function homePrayer(){
   };
   tick();HT=setInterval(tick,1000);
 }
+function homeWirdBlock(){
+ const d=LS.get('log',{})[today()]||{p:[]};
+ const readDone=(d.p||[]).length,readGoal=Math.max(1,Number(LS.get('goal',2))||1);
+ const hifzDone=Number((LS.get('hifzDailyLog',{})[today()])||0),hifzGoal=Math.max(1,Number(LS.get('hifzGoal',3))||1);
+ const row=(icon,title,done,goal,goTo)=>{
+  const pc=Math.min(100,Math.round(done/goal*100));
+  const unit=title==='ورد القراءة'?pl(goal,'صفحة','صفحتين','صفحات','صفحة'):pl(goal,'آية','آيتين','آيات','آية');
+  return `<div class="hw-row"><span class="hw-ic">${ic(icon)}</span><span class="hw-t"><b>${title}</b><small>${ar(done)} من ${ar(goal)} ${unit}</small><span class="hw-bar"><i style="width:${pc}%"></i></span></span><button class="hw-go" data-g="${goTo}">متابعة</button></div>`;
+ };
+ return `<section class="hs-wird" aria-label="نكمل وردك">
+  <div class="hw-h"><b>نكمل وردك</b><small>ورد اليوم</small></div>
+  ${row('book','ورد القراءة',readDone,readGoal,'quran')}
+  ${row('target','ورد الحفظ',hifzDone,hifzGoal,'plan')}
+ </section>`;
+}
 function home(){
   document.body.classList.add('hm');
   const ld=LS.get('last',null),a=ld&&Q.ayahs[Q.surahs[ld.s-1]?.first+ld.a-1],lastPage=LS.get('mp',1),position=(a?.[2]===lastPage?a:null)||Q.ayahs[Q.pageStart[lastPage]]||Q.ayahs[0];
@@ -1265,6 +1360,7 @@ function home(){
         <span class="hs-pt-count"><span class="hs-pt-count-top">متبقٍ لصلاة <b class="hs-next-name">—</b><i class="hs-next-time"></i></span><span class="hs-count">جارٍ تحميل المواقيت…</span></span>
         <span class="hs-pt-row">${PN.map((label,i)=>`<span class="hs-pt-col"><b>${label}</b><span data-pt="${i}">--:--</span></span>`).join('')}</span>
       </button>
+      ${homeWirdBlock()}
       <div class="hs-reading"><div><h2>أكمل قراءتك</h2><p>سورة ${esc(name)} <span>• آية ${ar(ayN)}</span></p><button type="button" data-g="quran" class="btn" id="hsContinue">${ic('book')} متابعة القراءة</button></div><img src="img/home/reading-art.webp" width="373" height="273" alt=""></div>
       <section><h2>عبادتك اليومية</h2>${row([['quran','book','المصحف'],['adhkar','adhkar','الأذكار'],['tasbeeh','tasbeeh','التسبيح'],['plan','target','خطة الورد']])}</section>
       <section><h2>اكتشف المزيد</h2>${row([['library','library','المكتبة'],['audio','audio','الاستماع'],['qibla','qibla','القبلة'],['stats','stats','إحصائياتي'],['settings','gear','الإعدادات'],['notifications','bell','التنبيهات'],['groups','star','المسابقات'],['search','search','البحث']])}</section>
@@ -1278,17 +1374,32 @@ function home(){
       </section>
     </div></section>`;
   app.onclick=e=>{const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)};
-  const dua=$('#duaBtn');if(dua)dua.onclick=e=>showDuaConsent(e.currentTarget);
+  const dua=$('#duaBtn');if(dua)dua.onclick=()=>sendDua(dua);
   const dshare=$('#duaShare');if(dshare)dshare.onclick=async()=>{const url=location.origin+'/',text='وِرد — رفيقك في القرآن والعبادة';try{if(navigator.share){await navigator.share({title:'وِرد',text,url});return}}catch(err){if(err&&err.name==='AbortError')return}try{await navigator.clipboard.writeText(url);wirdToast('تم نسخ رابط وِرد.')}catch{prompt('انسخ رابط وِرد:',url)}};
+  if(duaRequested()){setTimeout(()=>{const card=document.querySelector('.hs-dua-card');if(!card)return;try{card.scrollIntoView({block:'center',behavior:'smooth'})}catch{card.scrollIntoView()}card.classList.add('dua-focus');setTimeout(()=>card.classList.remove('dua-focus'),2600)},420)}
   homePrayer();
 }
-function showDuaConsent(button){
-  const layer=document.createElement('div');layer.className='dua-prompt-backdrop';layer.innerHTML=`<section class="dua-prompt" role="dialog" aria-modal="true" aria-label="دعاء لصاحب التطبيق"><button class="dua-prompt-close" aria-label="إغلاق">×</button><div class="dua-prompt-mark">${ic('heart')}</div><h2>جزاكم الله خيرًا</h2><p>إن أكّدت، يُحفظ اسمك ورقم هاتفك لدى صاحب التطبيق وحده.</p><div class="dua-prompt-actions"><button class="btn" data-dua-confirm>تسجيل الدعاء</button><button class="btn l" data-dua-cancel>إغلاق</button></div></section>`;
+async function sendDua(button){
+  if(button&&button.dataset.busy==='1')return;
+  if(button){button.dataset.busy='1';button.disabled=true}
+  try{
+    let anon=LS.get('duaAnonymousId','');
+    if(!anon){anon=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2);LS.set('duaAnonymousId',anon)}
+    const response=await authFetch('/api/dua',{anonymousId:anon});
+    if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'تعذّر إرسال الدعاء الآن.')}
+    showDuaThanks();
+  }catch(err){
+    const msg=(err&&err.message)||'تعذّر إرسال الدعاء الآن.';
+    if(typeof wirdToast==='function')wirdToast(msg);else alert(msg);
+  }finally{
+    if(button){button.dataset.busy='';button.disabled=false}
+  }
+}
+function showDuaThanks(){
+  const layer=document.createElement('div');layer.className='dua-prompt-backdrop';
+  layer.innerHTML=`<section class="dua-prompt" role="dialog" aria-modal="true" aria-label="جزاك الله خيرًا"><h2>جزاك الله خيرًا</h2><button type="button" class="btn wide" data-dua-close>إغلاق</button></section>`;
   document.body.appendChild(layer);
-  const close=()=>layer.remove();
-  layer.querySelector('.dua-prompt-close').onclick=close;
-  layer.querySelector('[data-dua-cancel]').onclick=close;
-  layer.querySelector('[data-dua-confirm]').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='جارٍ التسجيل…';try{let anon=LS.get('duaAnonymousId','');if(!anon){anon=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2);LS.set('duaAnonymousId',anon)}const response=await authFetch('/api/dua',{anonymousId:anon});if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'تعذّر التسجيل')}LS.set('duaAcknowledged',true);button.disabled=true;button.textContent='جزاكم الله خيرًا';button.classList.add('is-done');layer.querySelector('p').textContent='جزاكم الله خيرًا، تم تسجيل دعائك.';b.textContent='تم';setTimeout(close,1200)}catch(err){b.disabled=false;b.textContent='تسجيل الدعاء';layer.querySelector('p').textContent=err.message||'تعذّر التسجيل الآن.'}};
+  layer.querySelector('[data-dua-close]').onclick=()=>layer.remove();
 }
 
 /* ---------- الإحصائيات ---------- */
@@ -1305,34 +1416,63 @@ function stats(){
 /* ---------- المزيد والإعدادات ---------- */
 function more(){app.innerHTML=`${pageTitle('المزيد','أدواتك وإعداداتك')}<div class="list grow">${[['library','library','المكتبة','القرآن والتفسير والحديث'],['audio','audio','الاستماع','التلاوات والقراء'],['tasbeeh','tasbeeh','السبحة','عداد التسبيح'],['qibla','qibla','القبلة','اتجاه القبلة'],['stats','stats','إحصائياتي','سجل التقدم'],['plan','target','خطة الختم','هدف القراءة'],['search','search','البحث الشامل','الآيات والتفسير والأذكار'],['downloads','download','التنزيلات','خط المصحف والتلاوات'],['bookmarks','star','علاماتي','العلامات والملاحظات'],['notifications','bell','التذكيرات','أذكار الصباح والمساء'],['profile','user','حسابي','الاسم ورقم الهاتف'],['groups','stats','المجموعات والتحديات','مجموعات الأهل والأصدقاء'],['settings','gear','الإعدادات','المظهر والتذكيرات'],['sources','shield','المصادر','مراجع النص والرسم']].map(x=>`<button class="item" data-g="${x[0]}">${ic(x[1])}<span class="t"><b>${x[2]}</b><small>${x[3]}</small></span>${ic('next')}</button>`).join('')}</div>`;app.onclick=e=>{const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)}}
 function theme(){let t=LS.get('th','light');if(t==='auto'||!['light','dark'].includes(t)){t='light';LS.set('th','light')}document.documentElement.dataset.theme=t}
+const DUA_REMINDER_TIME='21:30';
+const fmtTimeAr=value=>{const parts=String(value||'00:00').split(':');const h=Number(parts[0])||0,m=Number(parts[1])||0;const p=h<12?'ص':'م',h12=h%12===0?12:h%12;return `${ar(h12)}:${ar(String(m).padStart(2,'0'))} ${p}`};
+function openTimeSheet(inputId,label){
+  const cur=String(($('#'+inputId)||{}).value||'00:00'),parts=cur.split(':'),H=Number(parts[0])||0,M=Number(parts[1])||0;
+  const h12=H%12===0?12:H%12,pm=H>=12;
+  const hours=Array.from({length:12},(_,i)=>i+1),minutes=Array.from({length:60},(_,i)=>i);
+  const sh=openActionSurface(`<div class="tsheet"><b>موعد ${esc(label)}</b>
+   <div class="tsheet-row">
+    <label>الساعة<select id="tsH">${hours.map(v=>`<option value="${v}" ${v===h12?'selected':''}>${ar(v)}</option>`).join('')}</select></label>
+    <label>الدقيقة<select id="tsM">${minutes.map(v=>`<option value="${v}" ${v===M?'selected':''}>${ar(String(v).padStart(2,'0'))}</option>`).join('')}</select></label>
+    <label>الفترة<select id="tsP"><option value="am" ${pm?'':'selected'}>ص</option><option value="pm" ${pm?'selected':''}>م</option></select></label>
+   </div>
+   <div class="row"><button class="btn l" id="tsCancel" type="button">إلغاء</button><button class="btn" id="tsOk" type="button">تم</button></div></div>`);
+  const close=()=>{sh.style.display='none'};
+  $('#tsCancel').onclick=close;
+  $('#tsOk').onclick=()=>{
+    const h=Number($('#tsH').value)%12,m=Number($('#tsM').value),isPm=$('#tsP').value==='pm';
+    const H24=isPm?h+12:h;
+    const value=String(H24).padStart(2,'0')+':'+String(m).padStart(2,'0');
+    $('#'+inputId).value=value;
+    const btn=document.querySelector('.rem-time[data-for="'+inputId+'"]');
+    if(btn)btn.textContent=fmtTimeAr(value);
+    close();
+  };
+}
 function remindersCard(){
- const me=LS.get('morningAdhkarEnabled',true),mt=LS.get('morningAdhkarTime','07:00'),ee=LS.get('eveningAdhkarEnabled',true),et=LS.get('eveningAdhkarTime','17:00'),en=LS.get('reminderEnabled',true),rt=LS.get('reminderTime','20:00');
+ const me=LS.get('morningAdhkarEnabled',true),mt=LS.get('morningAdhkarTime','07:00'),ee=LS.get('eveningAdhkarEnabled',true),et=LS.get('eveningAdhkarTime','17:00'),en=LS.get('reminderEnabled',true),rt=LS.get('reminderTime','20:00'),ce=LS.get('challengeReminderEnabled',true),ct=LS.get('challengeReminderTime','19:00');
  const pushOn='Notification'in window&&Notification.permission==='granted';
  return `<div class="card" id="remCard"><b>التذكيرات</b>
- <div class="rem-row"><span>أذكار الصباح</span><input type="time" id="morningTime" value="${esc(mt)}" aria-label="موعد أذكار الصباح"><input type="checkbox" id="morningEnabled" ${me?'checked':''} aria-label="تفعيل أذكار الصباح"></div>
- <div class="rem-row"><span>أذكار المساء</span><input type="time" id="eveningTime" value="${esc(et)}" aria-label="موعد أذكار المساء"><input type="checkbox" id="eveningEnabled" ${ee?'checked':''} aria-label="تفعيل أذكار المساء"></div>
- <div class="rem-row"><span>تذكير الورد</span><input type="time" id="remTime" value="${esc(rt)}" aria-label="موعد تذكير الورد"><input type="checkbox" id="remEnabled" ${en?'checked':''} aria-label="تفعيل تذكير الورد"></div>
+ <div class="rem-row"><span>أذكار الصباح</span><input type="hidden" id="morningTime" value="${esc(mt)}"><button type="button" class="rem-time" data-for="morningTime" data-label="أذكار الصباح">${fmtTimeAr(mt)}</button><input type="checkbox" id="morningEnabled" ${me?'checked':''} aria-label="تفعيل أذكار الصباح"></div>
+ <div class="rem-row"><span>أذكار المساء</span><input type="hidden" id="eveningTime" value="${esc(et)}"><button type="button" class="rem-time" data-for="eveningTime" data-label="أذكار المساء">${fmtTimeAr(et)}</button><input type="checkbox" id="eveningEnabled" ${ee?'checked':''} aria-label="تفعيل أذكار المساء"></div>
+ <div class="rem-row"><span>تذكير الورد</span><input type="hidden" id="remTime" value="${esc(rt)}"><button type="button" class="rem-time" data-for="remTime" data-label="تذكير الورد">${fmtTimeAr(rt)}</button><input type="checkbox" id="remEnabled" ${en?'checked':''} aria-label="تفعيل تذكير الورد"></div>
+ <div class="rem-row"><span>تذكير التحدي</span><input type="hidden" id="challengeRemTime" value="${esc(ct)}"><button type="button" class="rem-time" data-for="challengeRemTime" data-label="تذكير التحدي">${fmtTimeAr(ct)}</button><input type="checkbox" id="challengeRemEnabled" ${ce?'checked':''} aria-label="تفعيل تذكير التحدي"></div>
+ <div class="rem-row rem-locked"><span>تذكير الدعاء</span><span class="rem-fixed">${fmtTimeAr(DUA_REMINDER_TIME)}<b class="rem-lock">${ic('lock')} مقفول</b></span></div>
  <div class="rem-row"><span>إشعارات الجهاز</span><button class="btn l" id="enablePushBtn">${pushOn?'مفعّلة':'تفعيل'}</button></div>
  <button class="btn wide" id="saveRem">حفظ</button><div class="mu" id="remStatus"></div></div>`;
 }
 function wireReminders(){
  const btn=$('#saveRem');if(!btn)return;
+ document.querySelectorAll('.rem-time').forEach(btn=>{btn.onclick=()=>openTimeSheet(btn.dataset.for,btn.dataset.label||'التذكير')});
  const push=$('#enablePushBtn');
  if(push)push.onclick=async()=>{push.disabled=true;try{await enablePush();LS.set('wirdPushDone',true);push.textContent='مفعّلة';$('#remStatus').textContent='الإشعارات مفعّلة.'}catch(e){$('#remStatus').textContent=e.message}finally{push.disabled=false}};
- btn.onclick=async()=>{LS.set('reminderEnabled',$('#remEnabled').checked);LS.set('reminderTime',$('#remTime').value||'20:00');LS.set('morningAdhkarEnabled',$('#morningEnabled').checked);LS.set('morningAdhkarTime',$('#morningTime').value||'07:00');LS.set('eveningAdhkarEnabled',$('#eveningEnabled').checked);LS.set('eveningAdhkarTime',$('#eveningTime').value||'17:00');$('#nav').classList.toggle('has-n',remCount()>0);btn.disabled=true;try{await syncDevice();$('#remStatus').textContent='تم الحفظ.'}catch(e){$('#remStatus').textContent='حُفظ على هذا الجهاز.'}finally{btn.disabled=false}};
+ btn.onclick=async()=>{LS.set('reminderEnabled',$('#remEnabled').checked);LS.set('reminderTime',$('#remTime').value||'20:00');LS.set('morningAdhkarEnabled',$('#morningEnabled').checked);LS.set('morningAdhkarTime',$('#morningTime').value||'07:00');LS.set('eveningAdhkarEnabled',$('#eveningEnabled').checked);LS.set('eveningAdhkarTime',$('#eveningTime').value||'17:00');LS.set('challengeReminderEnabled',$('#challengeRemEnabled').checked);LS.set('challengeReminderTime',$('#challengeRemTime').value||'19:00');$('#nav').classList.toggle('has-n',remCount()>0);btn.disabled=true;try{await syncDevice();$('#remStatus').textContent='تم الحفظ.'}catch(e){$('#remStatus').textContent='حُفظ على هذا الجهاز.'}finally{btn.disabled=false}};
 }
 function settings(){
  const th=LS.get('th','light'),g=LS.get('goal',2);
  app.innerHTML=`${pageTitle('الإعدادات','المظهر والتذكيرات والنسخة الاحتياطية')}
  <div class="list"><div class="item"><b>المظهر</b><select id="th">${[['light','فاتح'],['dark','داكن']].map(x=>`<option value="${x[0]}" ${x[0]===th?'selected':''}>${x[1]}</option>`).join('')}</select></div>
  <div class="item"><b>ورد القراءة اليومي</b><select id="gl">${[1,2,5,10,20].map(x=>`<option value="${x}" ${x===g?'selected':''}>${ar(x)} صفحة</option>`).join('')}</select></div>
- <div class="item"><b>الاهتزاز</b><input type="checkbox" id="vb" ${LS.get('vib',true)?'checked':''}></div></div>
+ <div class="item"><b>الاهتزاز</b><input type="checkbox" id="vb" ${LS.get('vib',true)?'checked':''}></div>
+ <div class="item"><b>الصفحة تُحتسب بعد</b><select id="dw">${[60,90,120].map(x=>`<option value="${x}" ${x===dwellSec()?'selected':''}>${ar(x)} ثانية</option>`).join('')}</select></div></div>
  ${remindersCard()}
  <div class="list">
  <button class="item" id="setupOpen">${ic('download')}<span class="t"><b>إعداد وِرد على جهازك</b><small>الإشعارات والموقع والتثبيت</small></span>${ic('next')}</button>
  <button class="item" id="offlineBtn">${ic('book')}<span class="t"><b>خط المصحف</b><small id="fontState">جارٍ الفحص…</small></span>${ic('next')}</button></div>
  <div class="card"><b>النسخة الاحتياطية</b><div class="row" style="margin-top:10px"><button class="btn" id="ex">تصدير</button><button class="btn l" id="im">استعادة</button></div><input type="file" id="fl" accept=".json" hidden></div>`;
- $('#th').onchange=e=>{LS.set('th',e.target.value);theme()};$('#gl').onchange=e=>{LS.set('goal',+e.target.value);syncDevice().catch(()=>{})};$('#vb').onchange=e=>LS.set('vib',e.target.checked);
+ $('#th').onchange=e=>{LS.set('th',e.target.value);theme()};$('#gl').onchange=e=>{LS.set('goal',+e.target.value);syncDevice().catch(()=>{})};$('#vb').onchange=e=>LS.set('vib',e.target.checked);$('#dw').onchange=e=>LS.set('dwellSec',+e.target.value);
  wireReminders();
  $('#setupOpen').onclick=()=>showWelcomeWizard(true);
  $('#offlineBtn').onclick=e=>dlFonts(e.currentTarget);
@@ -1388,32 +1528,79 @@ function tajweed(){app.innerHTML=`${pageTitle('دليل التجويد','أحك�
  <div class="action-grid grow">${[[0,'المدود','أحكام المد ومقاديره'],[6,'الغنة','مواضع الغنة'],[2,'الإخفاء','الإخفاء وأمثلته'],[4,'القلقلة','حروف القلقلة'],[3,'الإدغام','أنواع الإدغام'],[null,'تطبيق عملي','الانتقال إلى المصحف']].map(x=>`<div class="action-tile"><span class="ico">${x[0]===null?ic('book'):`<i class="dot" style="background:${TJ[x[0]]}"></i>`}</span><b>${x[1]}</b><small>${x[2]}</small></div>`).join('')}</div><button class="btn wide" id="tajgo">تطبيق على صفحات المصحف</button>`;$('#tajgo').onclick=()=>go('quran')}
 
 function plan(){
- const kind=LS.get('planKind','read'),goal=LS.get('goal',2),days=LS.get('planDays',30),hgoal=LS.get('hifzGoal',3),hdays=LS.get('hifzDays',180),pages=604,verses=6236;
- const done=Object.values(LS.get('log',{})).reduce((n,x)=>n+(x.p||[]).length,0),hifzDone=LS.get('hifzDone',0),dailyHifz=LS.get('hifzDailyLog',{})[today()]||0;
- const durationLabel=n=>n%30===0?`ختمة في ${ar(n/30)} ${n===30?'شهر':'أشهر'} بإذن الله`:`ختمة في ${ar(n)} يوم إن شاء الله`;
- const per=Math.ceil(pages/days),hper=Math.ceil(verses/hdays);
- app.innerHTML=`${pageTitle('خطة الورد','اختر خطة القراءة أو الحفظ')}
- <div style="display:flex;gap:8px;margin-bottom:14px"><button class="btn ${kind==='read'?'':'l'}" id="readPlan" style="flex:1">قراءة صفحات</button><button class="btn ${kind==='hifz'?'':'l'}" id="hifzPlan" style="flex:1">حفظ آيات</button></div>
- ${kind==='read'?`
- <div class="card"><div class="row"><b>هدف القراءة اليومي</b><b id="pggoalLabel">${ar(goal)} صفحة</b></div><input id="pggoal" type="range" min="1" max="604" value="${goal}"></div>
- <div class="grid2"><div class="card"><div class="mu">إجمالي الصفحات المسجلة</div><b style="font-size:25px">${ar(done)}</b></div><div class="card"><div class="mu">الصفحات يوميًا للختم</div><b style="font-size:25px">${ar(per)}</b></div></div>
- <div class="card grow"><b>مدة ختم القرآن قراءةً</b><select id="pdays">${[7,15,30,60,90,120,150,180,210,240,270,300,330,360].map(n=>`<option value="${n}" ${n===days?'selected':''}>${durationLabel(n)}</option>`).join('')}</select><div class="plan-promise" id="planPromise">${durationLabel(days)}</div><div class="progress-line"><i style="width:${Math.min(100,done/604*100)}%"></i></div><div class="mu" style="margin-top:7px">${ar(Math.round(done/604*100))}٪ من ٦٠٤ صفحة بحسب سجل القراءة.</div><button class="btn" id="saveplan" style="width:100%;margin-top:12px">حفظ خطة القراءة</button></div>
- `:`
- <div class="card"><div class="row"><b>هدف الحفظ اليومي</b><b id="hgoalLabel">${ar(hgoal)} آيات</b></div><input id="hgoal" type="range" min="1" max="6236" value="${hgoal}"></div>
- <div class="grid2"><div class="card"><div class="mu">إجمالي الآيات التي سجلت حفظها</div><b style="font-size:25px">${ar(hifzDone)}</b></div><div class="card"><div class="mu">المطلوب يوميًا للختم حفظًا</div><b style="font-size:25px">${ar(hper)} آية</b></div></div>
- <div class="card grow"><b>مدة ختم القرآن حفظًا</b><select id="hdays">${[30,60,90,120,150,180,210,240,270,300,330,360,540,720].map(n=>`<option value="${n}" ${n===hdays?'selected':''}>حفظ القرآن في ${n%30===0?ar(n/30)+' أشهر':ar(n)+' يوم'} بإذن الله</option>`).join('')}</select><div class="plan-promise">${ar(hper)} آية يوميًا بإذن الله</div><div class="progress-line"><i style="width:${Math.min(100,hifzDone/6236*100)}%"></i></div><div class="mu" style="margin-top:7px">${ar(Math.round(hifzDone/6236*100))}٪ من ٦٢٣٦ آية بحسب تسجيلك.</div><div class="mu" style="margin-top:10px">إنجاز اليوم: ${ar(dailyHifz)} من ${ar(hgoal)} آيات</div><button class="btn l wide" id="hifzDoneBtn" style="margin-top:10px">تسجيل إنجاز الحفظ اليوم</button><button class="btn wide" id="saveHifz" style="margin-top:8px">حفظ خطة الحفظ</button></div>
- `}`;
- $('#readPlan').onclick=()=>{LS.set('planKind','read');plan()};$('#hifzPlan').onclick=()=>{LS.set('planKind','hifz');plan()};
- if(kind==='read'){
-  $('#pggoal').oninput=e=>{$('#pggoalLabel').textContent=ar(e.target.value)+' صفحة'};
-  $('#pdays').onchange=e=>{const next=Math.ceil(604/+e.target.value);$('#pggoal').value=next;$('#pggoalLabel').textContent=ar(next)+' صفحة';$('#planPromise').textContent=durationLabel(+e.target.value)};
-  $('#saveplan').onclick=()=>{LS.set('goal',+$('#pggoal').value);LS.set('planDays',+$('#pdays').value);LS.set('planKind','read');syncDevice().catch(()=>{});wirdToast('تم حفظ خطة القراءة بإذن الله.');plan()};
- }else{
-  $('#hgoal').oninput=e=>{$('#hgoalLabel').textContent=ar(e.target.value)+' آيات'};$('#hdays').onchange=e=>{const next=Math.ceil(6236/+e.target.value);$('#hgoal').value=next;$('#hgoalLabel').textContent=ar(next)+' آيات'};
-  $('#saveHifz').onclick=()=>{LS.set('hifzGoal',+$('#hgoal').value);LS.set('hifzDays',+$('#hdays').value);LS.set('planKind','hifz');wirdToast('تم حفظ خطة الحفظ بإذن الله.');plan()};
-  $('#hifzDoneBtn').onclick=()=>{const logs=LS.get('hifzDailyLog',{}),already=logs[today()]||0,n=Math.min(+$('#hgoal').value,Math.max(0,+$('#hgoal').value-already));if(!n){wirdToast('أتممت هدف الحفظ اليوم، تقبّل الله منك.');return}logs[today()]=already+n;LS.set('hifzDailyLog',logs);LS.set('hifzDone',hifzDone+n);wirdToast(`تم تسجيل حفظ ${ar(n)} آيات. تقبّل الله.`);plan()};
- }
+ const PLV={tab:LS.get('planKind','read'),
+  read:{mode:LS.get('planModeRead','amount'),goal:LS.get('goal',2),days:LS.get('planDays',30),done:Object.values(LS.get('log',{})).reduce((n,x)=>n+(x.p||[]).length,0)},
+  hifz:{mode:LS.get('planModeHifz','amount'),goal:LS.get('hifzGoal',3),days:LS.get('hifzDays',180),unit:LS.get('hifzUnit','آيات'),done:LS.get('hifzDone',0)},
+  tad:{mode:LS.get('planModeTad','amount'),goal:LS.get('tadGoal',5),days:LS.get('tadDays',180),done:LS.get('tadDone',0)}};
+ const PAGES=604,AYAHS=6236,SURAHS=114;
+ const fmtDays=d=>{d=Math.max(1,Math.round(d));if(d<60)return `${ar(d)} ${pl(d,'يوم','يومان','أيام','يومًا')}`;const mo=Math.round(d/30);if(mo<24)return `${ar(mo)} ${pl(mo,'شهر','شهران','أشهر','شهرًا')}`;const y=Math.floor(mo/12),m=mo%12;const yr=`${ar(y)} ${pl(y,'سنة','سنتان','سنوات','سنة')}`;if(!m)return yr;if(m===1)return `${yr} وشهر`;if(m===2)return `${yr} وشهرين`;if(m===6)return `${yr} ونصف`;return `${yr} و${ar(m)} ${pl(m,'شهر','شهران','أشهر','شهرًا')}`};
+ const ICON={read:'<svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5v13"/></svg>',
+  hifz:'<svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4.2L6 21z"/><path d="M12 8.2l1.1 2.2 2.4.3-1.7 1.7.4 2.4-2.2-1.2-2.2 1.2.4-2.4-1.7-1.7 2.4-.3z"/></svg>',
+  tad:'<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.4.3.5.7.5 1.1h6c0-.4.1-.8.5-1.1A6 6 0 0 0 12 3z"/></svg>'};
+ const stepper=(v,u)=>`<div class="plv-step"><button class="sq" data-d="-1">−</button><div class="val"><b>${ar(v)}</b><small>${u}</small></div><button class="sq" data-d="1">+</button></div>`;
+ const opts=st=>`<div class="plv-opts"><button class="plv-opt ${st.mode==='amount'?'on':''}" data-m="amount"><i class="plv-radio"></i><span>أحدد الكمية اليومية</span></button><button class="plv-opt ${st.mode==='days'?'on':''}" data-m="days"><i class="plv-radio"></i><span>أحدد عدد الأيام</span></button></div>`;
+ const render=()=>{
+  const t=PLV.tab;
+  const tabs=[['read','قراءة'],['hifz','حفظ'],['tad','تدبر']];
+  const head=`<div class="plv-hd"><button class="bk" id="plvBack" aria-label="رجوع">‹</button><h1>خطة الورد</h1><p>اختر خطة القراءة، الحفظ، أو التدبر</p></div>`;
+  const tabRow=`<div class="plv-tabs">${tabs.map(([k,l])=>`<button class="plv-tab ${t===k?'on':''}" data-t="${k}">${ICON[k]}<span>${l}</span></button>`).join('')}</div>`;
+  let body='';
+  if(t==='read'){
+   const st=PLV.read;
+   const days=st.mode==='amount'?PAGES/st.goal:st.days;
+   const per=st.mode==='amount'?st.goal:PAGES/st.days;
+   const res=st.mode==='amount'?`هتختم في <b>${fmtDays(days)}</b>`:`تقرأ <b>${ar(Math.round(per))} صفحة</b> يوميًا`;
+   const val=st.mode==='amount'?st.goal:st.days;
+   const ttl=st.mode==='amount'?'هدف القراءة اليومي':'مدة ختم القرآن';
+   body=`<div class="plv-card"><h3>${ttl}</h3>${stepper(val,st.mode==='amount'?'صفحة':'يوم')}</div>
+   <div class="plv-stats"><div class="plv-stat"><small>إجمالي الصفحات المسجلة</small><b>${ar(st.done)}</b><small>${pl(st.done,'صفحة مسجلة','صفحتان مسجلتان','صفحات مسجلة','صفحة مسجلة')}</small></div>
+   <div class="plv-stat"><small>الصفحات يوميًا للختم</small><b>${ar(Math.round(per))}</b><small>${pl(Math.round(per),'صفحة','صفحتان','صفحات','صفحة')} يوميًا</small></div></div>
+   <div class="plv-card"><h3>مدة ختم القرآن قراءةً</h3><div class="plv-sub">طريقة حساب الختمة:</div>${opts(st)}<div class="plv-res">${res}</div><div class="plv-bar"><i style="width:${Math.min(100,st.done/PAGES*100).toFixed(1)}%"></i></div></div>
+   <button class="plv-save" id="plvSave">حفظ خطة القراءة</button>`;
+  } else if(t==='hifz'){
+   const st=PLV.hifz,isA=st.unit==='آيات';
+   const days=st.mode==='amount'?(isA?AYAHS/st.goal:PAGES/st.goal):st.days;
+   const dailyAyahs=st.mode==='amount'?(isA?st.goal:st.goal*AYAHS/PAGES):AYAHS/st.days;
+   let res;
+   if(st.mode==='amount')res=`هتختم في <b>${fmtDays(days)}</b>`;
+   else{const spd=st.days/SURAHS;const surahTxt=spd>=1?`سورة كل ${ar(Math.round(spd))} ${pl(Math.round(spd),'يوم','يومان','أيام','يومًا')}`:`${ar(Math.round(SURAHS/st.days))} سورة يوميًا`;res=`<b>${ar(Math.round(dailyAyahs))} آية</b> يوميًا · ${surahTxt}`}
+   const val=st.mode==='amount'?st.goal:st.days;
+   const ttl=st.mode==='amount'?'هدف الحفظ اليومي':'مدة الحفظ';
+   body=`<div class="plv-card"><h3>${ttl}</h3>${stepper(val,st.mode==='amount'?st.unit:'يوم')}
+   ${st.mode==='amount'?`<div class="plv-unit"><button class="${isA?'on':''}" data-u="آيات">آيات</button><button class="${!isA?'on':''}" data-u="صفحة">صفحة</button></div>`:''}</div>
+   <div class="plv-stats"><div class="plv-stat"><small>إجمالي الآيات المحفوظة</small><b>${ar(st.done)}</b><small>${pl(st.done,'آية محفوظة','آيتان محفوظتان','آيات محفوظة','آية محفوظة')}</small></div>
+   <div class="plv-stat"><small>الآيات يوميًا للإتمام</small><b>${ar(Math.round(dailyAyahs))}</b><small>${pl(Math.round(dailyAyahs),'آية','آيتان','آيات','آية')} يوميًا</small></div></div>
+   <div class="plv-card"><h3>مدة إتمام حفظ القرآن</h3><div class="plv-sub">طريقة حساب الحفظ:</div>${opts(st)}<div class="plv-res">${res}</div><div class="plv-bar"><i style="width:${Math.min(100,st.done/AYAHS*100).toFixed(1)}%"></i></div></div>
+   <button class="plv-save" id="plvSave">حفظ خطة الحفظ</button>`;
+  } else {
+   const st=PLV.tad;
+   const days=st.mode==='amount'?AYAHS/st.goal:st.days;
+   const per=st.mode==='amount'?st.goal:AYAHS/st.days;
+   const res=st.mode==='amount'?`هتختم في <b>${fmtDays(days)}</b>`:`تتدبر <b>${ar(Math.round(per))} آية</b> يوميًا`;
+   const val=st.mode==='amount'?st.goal:st.days;
+   const ttl=st.mode==='amount'?'هدف التدبر اليومي':'مدة التدبر';
+   body=`<div class="plv-card"><h3>${ttl}</h3>${stepper(val,st.mode==='amount'?'آيات':'يوم')}</div>
+   <div class="plv-stats"><div class="plv-stat"><small>إجمالي الآيات التي تدبرتها</small><b>${ar(st.done)}</b><small>آية متدبرة</small></div>
+   <div class="plv-stat"><small>الآيات يوميًا للإتمام</small><b>${ar(Math.round(per))}</b><small>${pl(Math.round(per),'آية','آيتان','آيات','آية')} يوميًا</small></div></div>
+   <div class="plv-card"><h3>مدة إتمام تدبر القرآن</h3><div class="plv-sub">طريقة حساب التدبر:</div>${opts(st)}<div class="plv-res">${res}</div><div class="plv-bar"><i style="width:${Math.min(100,st.done/AYAHS*100).toFixed(1)}%"></i></div></div>
+   <button class="plv-save" id="plvSave">حفظ خطة التدبر</button>`;
+  }
+  app.innerHTML=`<div class="plv">${head}${tabRow}${body}</div>`;
+  $('#plvBack').onclick=()=>go('more');
+  app.querySelectorAll('.plv-tab').forEach(b=>b.onclick=()=>{PLV.tab=b.dataset.t;LS.set('planKind',PLV.tab);render()});
+  app.querySelectorAll('.plv-step .sq').forEach(b=>b.onclick=()=>{const d=+b.dataset.d,o=PLV[PLV.tab],step=o.mode==='days'?5:1;o[o.mode==='amount'?'goal':'days']=Math.max(1,(o.mode==='amount'?o.goal:o.days)+d*step);render()});
+  app.querySelectorAll('.plv-unit button').forEach(b=>b.onclick=()=>{PLV.hifz.unit=b.dataset.u;render()});
+  app.querySelectorAll('.plv-opt').forEach(b=>b.onclick=()=>{PLV[PLV.tab].mode=b.dataset.m;render()});
+  const save=$('#plvSave');
+  if(save)save.onclick=()=>{
+   if(PLV.tab==='read'){LS.set('goal',PLV.read.goal);LS.set('planDays',PLV.read.days);LS.set('planModeRead',PLV.read.mode);syncDevice().catch(()=>{});wirdToast('تم حفظ خطة القراءة.')}
+   else if(PLV.tab==='hifz'){LS.set('hifzGoal',PLV.hifz.goal);LS.set('hifzDays',PLV.hifz.days);LS.set('hifzUnit',PLV.hifz.unit);LS.set('planModeHifz',PLV.hifz.mode);wirdToast('تم حفظ خطة الحفظ.')}
+   else {LS.set('tadGoal',PLV.tad.goal);LS.set('tadDays',PLV.tad.days);LS.set('planModeTad',PLV.tad.mode);wirdToast('تم حفظ خطة التدبر.')}
+  };
+ };
+ render();
 }
+
 function ramadan(){app.innerHTML=`${pageTitle('رمضان والحج والعمرة','مواسم وعبادات')}
  <div class="card grow"><div class="mu">${ic('moon')}</div><h3>خطة رمضان</h3><button class="btn" style="margin-top:10px" id="ramplan">إنشاء خطة قراءة</button></div>
  <div class="card grow"><div class="mu">${ic('mosque')}</div><h3>الحج والعمرة</h3><a href="https://www.haj.gov.sa/" target="_blank" rel="noopener">وزارة الحج والعمرة</a></div>`;$('#ramplan').onclick=()=>go('plan')}
@@ -1429,7 +1616,7 @@ function notifications(){
  wireReminders();
 }
 function profile(){
- const name=LS.get('profileName',''),goal=LS.get('goal',2);
+ const name=LS.get('profileName','');
  app.innerHTML=`${pageTitle('ملفي الشخصي','حسابك وبياناتك في وِرد')}
  <div class="card" id="accountCard">
   <div id="authForms">
@@ -1467,7 +1654,7 @@ function profile(){
   <button class="btn wide" id="gateContinue" type="button" hidden style="margin-top:12px">متابعة إلى وِرد</button>
    <div id="recoveryCodeBox" hidden style="margin-top:14px;border:1px solid var(--gold);border-radius:14px;padding:14px;background:var(--paper)"><b>كود الاسترداد الجديد — يظهر الآن فقط</b><p class="mu">انسخه واكتبه في مكان آمن. لا تشاركه مع أي شخص.</p><div id="recoveryCodeValue" dir="ltr" style="font:700 18px/1.8 monospace;letter-spacing:1px;text-align:center;overflow-wrap:anywhere"></div><button class="btn wide" id="copyRecoveryCode" type="button">نسخ كود الاسترداد</button><button class="btn l wide" id="hideRecoveryCode" type="button" style="margin-top:7px">حفظته، إخفاء الكود</button></div>
  </div>
- <div class="card grow"><label>الورد اليومي بالصفحات</label><select id="pgoal">${[1,2,3,5,10,15,20].map(n=>`<option value="${n}" ${n===goal?'selected':''}>${ar(n)}</option>`).join('')}</select><button class="btn wide" id="psave">حفظ هدف الورد</button></div>`;
+`;
 
  let authMode='login',currentRecoveryCode='';
  const status=$('#authStatus');
@@ -1533,45 +1720,234 @@ function profile(){
  $('#logout').onclick=async()=>{await SB.auth.signOut();enterGate();return;$('#loggedPanel').hidden=true;$('#authForms').hidden=false;$('#recoveryCodeBox').hidden=true;status.textContent='تم تسجيل الخروج.';setMode('login');};
  $('#saveProfile').onclick=async()=>{const fullName=$('#profileFullName').value.trim();if(fullName.length<2){alert('اكتب اسمًا صحيحًا.');return;}try{const token=await authToken();const response=await fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({fullName,sharePhonePrivate:$('#sharePhonePrivate').checked,allowGroupReminders:$('#allowGroupReminders').checked})});const result=await response.json();if(!response.ok)throw new Error(result.error||'تعذّر حفظ البيانات.');LS.set('profileName',fullName);alert('تم حفظ بياناتك.');}catch(e){alert(e.message);}};
  $('#savePassword').onclick=async()=>{const password=$('#changePassword').value,confirmPassword=$('#changePasswordConfirm').value;if(password.length<10||password.length>64){alert('كلمة المرور يجب أن تكون من ١٠ إلى ٦٤ حرفًا.');return;}if(password!==confirmPassword){alert('كلمتا المرور غير متطابقتين.');return;}const button=$('#savePassword');button.disabled=true;try{const {error}=await SB.auth.updateUser({password});if(error)throw error;$('#changePassword').value='';$('#changePasswordConfirm').value='';alert('تم تحديث كلمة المرور. احتفظ بكود الاسترداد في مكان آمن.');}catch(e){alert(e.message||'تعذّر تحديث كلمة المرور.');}finally{button.disabled=false;}};
- $('#psave').onclick=()=>{LS.set('goal',+$('#pgoal').value);syncDevice().catch(()=>{});alert('تم حفظ هدف الورد اليومي.');};
 }
 
 /* ---------- المجموعات الخاصة والمجتمع العام ---------- */
 let selectedGroupId=null,groupMetric='pages';
+function groupsErrorText(e){
+ const m=String(e&&e.message||'');
+ if(/[\u0600-\u06FF]/.test(m))return m;
+ if(/abort|timeout/i.test(m))return 'انتهت مهلة الاتصال. تحقق من الشبكة وأعد المحاولة.';
+ if(/fetch|network|load failed|offline/i.test(m))return 'تعذّر الاتصال بالإنترنت. تحقق من الشبكة وأعد المحاولة.';
+ return 'تعذّر تحميل المجموعات. أعد المحاولة.';
+}
 async function groupApi(method='GET',body=null,groupId=''){
  const token=await authToken();if(!token)throw new Error('سجّل الدخول أولًا.');
  const url='/api/groups'+(groupId?'?groupId='+encodeURIComponent(groupId):'');
- const response=await fetch(url,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},...(body?{body:JSON.stringify(body)}:{})});
- const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'تعذّر الاتصال بالمجموعات.');return result;
+ const once=async()=>{
+  const ctl=typeof AbortController!=='undefined'?new AbortController():null;
+  const timer=ctl?setTimeout(()=>ctl.abort(),15000):null;
+  try{
+   const response=await fetch(url,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},...(body?{body:JSON.stringify(body)}:{}),...(ctl?{signal:ctl.signal}:{})});
+   const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'تعذّر الاتصال بالمجموعات.');return result;
+  }finally{if(timer)clearTimeout(timer)}
+ };
+ try{return await once()}
+ catch(e){
+  const net=/^[^\u0600-\u06FF]*$/.test(String(e&&e.message||''))&&method==='GET';
+  if(!net)throw e;
+  await new Promise(r=>setTimeout(r,800));
+  return once();
+ }
 }
 function groups(){
  selectedGroupId=null;
- app.innerHTML=`${pageTitle('المجموعات والتحديات','اقرأ واحفظ مع أهلك وأصدقائك')}<div class="card mu">جارٍ تحميل مجموعاتك…</div>`;
+ app.innerHTML=`${pageTitle('المجموعات','رحلتك الإيمانية')}<div class="card grp-skel" aria-busy="true" aria-label="جارٍ تحميل مجموعاتك"><span class="sk-row"></span><span class="sk-row w70"></span><span class="sk-row w45"></span></div><div class="card grp-skel" aria-busy="true"><span class="sk-row w60"></span><span class="sk-row"></span></div>`;
  (async()=>{
-  if(!SB){app.innerHTML=`${pageTitle('المجموعات والتحديات','ابدأ بحسابك')}<div class="card"><p>المجموعات تحتاج حسابًا في وِرد.</p><button class="btn wide" id="groupsLogin">تسجيل الدخول</button></div>`;$('#groupsLogin').onclick=()=>go('profile');return}
-  const {data}=await SB.auth.getSession();if(!data?.session){app.innerHTML=`${pageTitle('المجموعات والتحديات','مساحة تجمعك بأهلك وأصدقائك')}<div class="card"><b>سجّل الدخول للانضمام</b><p class="mu">أنشئ مجموعة خاصة وشارك رابط الدعوة، أو انضم إلى مجموعة تعرف كودها.</p><button class="btn wide" id="groupsLogin">تسجيل الدخول بالاسم ورقم الهاتف</button></div>`;$('#groupsLogin').onclick=()=>go('profile');return}
+  if(!SB){app.innerHTML=`${pageTitle('المجموعات','رحلتك الإيمانية')}<div class="card"><p>المجموعات تحتاج حسابًا في وِرد.</p><button class="btn wide" id="groupsLogin">تسجيل الدخول</button></div>`;$('#groupsLogin').onclick=()=>go('profile');return}
+  const {data}=await SB.auth.getSession();if(!data?.session){app.innerHTML=`${pageTitle('المجموعات','رحلتك الإيمانية')}<div class="card"><b>سجّل الدخول للانضمام</b><p class="mu">أنشئ مجموعة خاصة وشارك رابط الدعوة، أو انضم إلى مجموعة تعرف كودها.</p><button class="btn wide" id="groupsLogin">تسجيل الدخول بالاسم ورقم الهاتف</button></div>`;$('#groupsLogin').onclick=()=>go('profile');return}
   const result=await groupApi('GET');renderGroupsList(result);
- })().catch(e=>{app.innerHTML=`${pageTitle('المجموعات','')}<div class="card"><p>${esc(e.message)}</p><button class="btn" id="groupsRetry">إعادة المحاولة</button></div>`;$('#groupsRetry').onclick=groups});
+ })().catch(e=>{app.innerHTML=`${pageTitle('المجموعات','')}<div class="card grp-err"><b>تعذّر تحميل مجموعاتك</b><p class="mu">${esc(groupsErrorText(e))}</p><button class="btn wide" id="groupsRetry">إعادة المحاولة</button></div>`;$('#groupsRetry').onclick=groups});
 }
 function renderGroupsList(data){
  const pending=new URLSearchParams(location.search).get('join')||LS.get('pendingGroupJoin','');
  const pub=data.publicGroup;
- app.innerHTML=`${pageTitle('المجموعات والتحديات','نافس نفسك وشجّع أصحابك')}<div class="card public-group"><div class="row"><div><span class="tag">المجتمع العام</span><h3>${esc(pub?.name||'مجتمع وِرد')}</h3></div><span class="group-mark">وِرد</span></div><p class="mu">${esc(pub?.description||'مجتمع لجميع مستخدمي وِرد.')}</p><button class="btn l wide" id="openPublicGroup" ${pub?.id?'':'disabled'}>فتح المجتمع العام</button></div>
- <div class="card"><h3>مجموعاتي الخاصة</h3><div id="privateGroups">${data.groups?.length?data.groups.map(g=>`<button class="group-list-row" data-open-group="${g.id}"><span><b>${esc(g.name)}</b><small>${ar(g.memberCount)} أعضاء · ${g.myRole==='owner'?'أنت المنشئ':'عضو'}</small></span><span>${ic('next')}</span></button>`).join(''):'<div class="mu">لم تنضم إلى مجموعة خاصة بعد.</div>'}</div></div>
+ app.innerHTML=`${pageTitle('المجموعات','رحلتك الإيمانية')}<div class="card public-group"><div class="row"><div><span class="tag">المجتمع العام</span><h3>${esc(pub?.name||'مجتمع وِرد')}</h3></div><span class="group-mark">وِرد</span></div><p class="mu">${esc(pub?.description||'مجتمع لجميع مستخدمي وِرد.')}</p><button class="btn l wide" id="openPublicGroup" ${pub?.id?'':'disabled'}>فتح المجتمع العام</button></div>
+ <div class="card"><h3>مجموعاتي الخاصة</h3><div id="privateGroups">${data.groups?.length?data.groups.map(g=>`<button class="group-list-row" data-open-group="${g.id}"><span><b>${esc(g.name)}</b><small>${ar(g.memberCount)} أعضاء · ${g.myRole==='owner'?'أنت المنشئ':'عضو'}</small></span><span>${ic('next')}</span></button>`).join(''):`<div class="grp-empty"><b>لسه مفيش مجموعات</b><p class="mu">أنشئ مجموعة لعيلتك أو صحابك، أو انضم بكود الدعوة.</p><button class="btn wide" id="joinFromEmpty">انضم لمجموعة</button></div>`}</div></div>
  <div class="card"><h3>إنشاء مجموعة</h3><label>اسم المجموعة</label><input id="newGroupName" maxlength="60" placeholder="مثال: عائلة أحمد"><label>وصف اختياري</label><input id="newGroupDesc" maxlength="240" placeholder="ورد العائلة اليومي"><button class="btn wide" id="createGroup">إنشاء المجموعة ورابط الدعوة</button></div>
  <div class="card"><h3>الانضمام إلى مجموعة</h3><input id="joinGroupCode" value="${esc(pending)}" placeholder="كود الدعوة"><button class="btn l wide" id="joinGroup">انضمام للمجموعة</button></div>`;
  const openPublic=$('#openPublicGroup');if(openPublic&&pub?.id)openPublic.onclick=()=>openGroup(pub.id);
+ const pendC=LS.get('pendingChallenge','');if(pendC&&pub?.id){setTimeout(()=>openGroup(pub.id),80)}
  $('#createGroup').onclick=async()=>{const b=$('#createGroup');b.disabled=true;try{const r=await groupApi('POST',{action:'create',name:$('#newGroupName').value,description:$('#newGroupDesc').value});selectedGroupId=r.group.id;await openGroup(r.group.id)}catch(e){alert(e.message)}finally{b.disabled=false}};
  $('#joinGroup').onclick=async()=>{const b=$('#joinGroup');b.disabled=true;try{const r=await groupApi('POST',{action:'join',inviteCode:$('#joinGroupCode').value});LS.set('pendingGroupJoin','');const u=new URL(location.href);u.searchParams.delete('join');history.replaceState({},'',u);selectedGroupId=r.group.id;await openGroup(r.group.id)}catch(e){alert(e.message)}finally{b.disabled=false}};
  $('#privateGroups').onclick=e=>{const b=e.target.closest('[data-open-group]');if(b)openGroup(b.dataset.openGroup)};
+ const jfe=$('#joinFromEmpty');if(jfe)jfe.onclick=()=>{const i=$('#joinGroupCode');if(i){i.scrollIntoView({block:'center'});i.focus()}};
 }
 async function openGroup(groupId){
  selectedGroupId=groupId;app.innerHTML=`${pageTitle('المجموعة','')}<div class="card mu">جارٍ تحميل الأعضاء والإحصائيات…</div>`;
- try{const result=await groupApi('GET',null,groupId);renderGroupDetail(result)}catch(e){app.innerHTML=`${pageTitle('المجموعة','')}<div class="card"><p>${esc(e.message)}</p><button class="btn" id="backGroups">العودة إلى مجموعاتي</button></div>`;$('#backGroups').onclick=groups}
+ try{const result=await groupApi('GET',null,groupId);renderGroupDetail(result)}catch(e){app.innerHTML=`${pageTitle('المجموعة','')}<div class="card grp-err"><b>تعذّر فتح المجموعة</b><p class="mu">${esc(groupsErrorText(e))}</p><button class="btn" id="backGroups">العودة إلى مجموعاتي</button></div>`;$('#backGroups').onclick=groups}
+}
+
+/* ---------- مجتمع وِرد والتحديات ---------- */
+let cmtKind='read',cmtPeriod='today',cmtGroupId='';
+async function communityApi(groupId){
+ const token=await authToken();if(!token)throw new Error('سجّل الدخول أولًا.');
+ const q='?kind='+encodeURIComponent(cmtKind)+'&period='+encodeURIComponent(cmtPeriod)+(groupId?'&groupId='+encodeURIComponent(groupId):'');
+ const ctl=typeof AbortController!=='undefined'?new AbortController():null;
+ const timer=ctl?setTimeout(()=>ctl.abort(),15000):null;
+ try{
+  const r=await fetch('/api/community'+q,{headers:{Authorization:'Bearer '+token},...(ctl?{signal:ctl.signal}:{})});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'تعذّر الاتصال بالمجتمع.');return j;
+ }finally{if(timer)clearTimeout(timer)}
+}
+async function community(groupId){
+ cmtGroupId=groupId||cmtGroupId;
+ app.innerHTML=`${pageTitle('مجتمع وِرد','رحلتك الإيمانية')}<div class="card grp-skel" aria-busy="true" aria-label="جارٍ تحميل المجتمع"><span class="sk-row"></span><span class="sk-row w70"></span><span class="sk-row w45"></span></div>`;
+ try{const d=await communityApi(cmtGroupId);renderCommunity(d)}
+ catch(e){
+  app.innerHTML=`${pageTitle('مجتمع وِرد','رحلتك الإيمانية')}<div class="card grp-err"><b>تعذّر تحميل المجتمع</b><p class="mu">${esc(groupsErrorText(e))}</p><button class="btn wide" id="cmtRetry">إعادة المحاولة</button><button class="btn l wide" id="cmtBack" style="margin-top:8px">رجوع للمجموعات</button></div>`;
+  $('#cmtRetry').onclick=()=>community(cmtGroupId);$('#cmtBack').onclick=groups;
+ }
+}
+function cmtRow(m,unit,ring){
+ const n=esc(m.name||'عضو'),initial=esc((m.name||'?').trim().slice(0,1));
+ return `<div class="cmt-row${ring?' top':''}"><span class="cmt-av">${initial}</span><span class="cmt-n">${n}</span>${m.value>0?`<span class="cmt-val">${ar(m.value)} ${unit}</span>`:''}</div>`;
+}
+function renderCommunity(d){
+ const g=d.group||{},ch=d.challenge||null,t=d.today||{},rank=d.ranking||[],roster=d.roster||[];
+ const kindUnit=cmtKind==='read'?'صفحة':'آية';
+ const periods=cmtKind==='read'?[['today','اليوم'],['week','الأسبوع'],['month','الشهر']]:[['week','الأسبوع'],['month','الشهر']];
+ const chUnit=ch?(ch.unit||(ch.kind==='read'?'صفحة':ch.kind==='hifz'?'آية':'تسبيحة')):'';
+ app.innerHTML=`${pageTitle('مجتمع وِرد',ar(g.memberCount||0)+' عضوًا')}
+ <div class="card cmt-cta"><div class="live"><span class="cmt-dot"></span><b>${ar(t.readers||0)} قرأوا اليوم</b></div>${d.joined?'':`<button class="btn" id="cmtJoin">انضم للمجتمع</button>`}</div>
+ ${ch?`<div class="card cch">
+  <div class="cch-top"><div class="cch-l"><span class="cch-badge">تحدي نشط</span><h3>${esc(ch.name)}</h3><p class="cch-sub"><span>${esc(chUnit)}</span><i></i><span>${ar(ch.days)} أيام</span></p></div></div>
+  <div class="cch-prog"><b>${ar(ch.done)} من ${ar(ch.target)} ${esc(chUnit)}</b><span>${ch.remaining>0?'باقي '+ar(ch.remaining):'خلص'}</span></div>
+  <span class="cch-bar"><i style="width:${ch.target?Math.min(100,Math.round(ch.done/ch.target*100)):0}%"></i></span>
+  <div class="cch-foot"><span>باقي ${ar(daysLeft(ch.endsOn))}</span><span>${ar(ch.members||0)} عضوًا شاركوا</span></div>
+  <button class="btn" id="cchOpen">${ch.kind==='tasbeeh'||ch.kind==='other'?'افتح المسبحة':'افتح التحدي'}</button>
+ </div>`:''}
+ <div class="card"><h3>اليوم</h3><div class="cmt-stats">
+  <div class="cmt-stat"><small>قرأوا</small><b>${ar(t.readers||0)}</b></div>
+  <div class="cmt-stat"><small>حفظوا</small><b>${ar(t.memorizers||0)}</b></div>
+  <div class="cmt-stat"><small>ختموا</small><b>${ar(t.completers||0)}</b></div>
+ </div></div>
+ <div class="card">
+  <div class="rank-switch" id="cmtSwitch"><button data-k="read" class="${cmtKind==='read'?'on':''}">الأكثر قراءة</button><button data-k="hifz" class="${cmtKind==='hifz'?'on':''}">الأكثر حفظًا</button></div>
+  <div class="cmt-seg" id="cmtSeg">${periods.map(p=>`<button data-p="${p[0]}" class="${p[0]===cmtPeriod?'on':''}">${p[1]}</button>`).join('')}</div>
+  ${rank.length?`<p class="cmt-src">من تحديات المجتمع</p>${rank.map((m,i)=>cmtRow(m,kindUnit,i===0)).join('')}`:`<div class="cmt-empty"><b>${cmtKind==='read'?'مفيش تحدي قراءة شغّال':'مفيش تحدي حفظ شغّال'}</b><small>الترتيب بيتحسب من التحديات اللي بتنزل في المجتمع.</small></div>`}
+ </div>
+ <div class="card"><h3>الأعضاء</h3>
+  ${roster.length?roster.map(m=>cmtRow(m,'صفحة',false)).join(''):(d.joined?`<div class="mu">لسه محدش قرأ في تحدي. أول تحدي قراءة يظهر فيه الترتيب هنا.</div>`:'')}
+  ${d.joined&&g.memberCount>5?`<button class="cmt-more" id="cmtMore">و${ar(g.memberCount-5)} غيرهم</button>`:''}
+ </div>
+ ${d.canCreate?`<div class="card"><button class="btn wide" id="chNew">تحدي جديد</button></div>`:''}
+ <button class="btn l wide" id="cmtBack2">رجوع للمجموعات</button>`;
+ const sw=$('#cmtSwitch');if(sw)sw.onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.dataset.k===cmtKind)return;cmtKind=b.dataset.k;cmtPeriod=cmtKind==='read'?'today':'week';community(cmtGroupId)};
+ const sg=$('#cmtSeg');if(sg)sg.onclick=e=>{const b=e.target.closest('[data-p]');if(!b||b.dataset.p===cmtPeriod)return;cmtPeriod=b.dataset.p;community(cmtGroupId)};
+ const j=$('#cmtJoin');if(j)j.onclick=async()=>{j.disabled=true;try{await groupApi('POST',{action:'joinPublic'});await community(cmtGroupId)}catch(e){alert(groupsErrorText(e))}finally{j.disabled=false}};
+ const o=$('#cchOpen');if(o&&ch)o.onclick=()=>{if(ch.kind==='tasbeeh'||ch.kind==='other')challengeCounter(ch);else challengeInfo(ch)};
+ const cn=$('#chNew');if(cn)cn.onclick=()=>challengeCreateSheet(cmtGroupId);
+ const bk=$('#cmtBack2');if(bk)bk.onclick=groups;
+ const more=$('#cmtMore');if(more)more.onclick=()=>wirdToast('باقي الأعضاء يظهروا في قائمة المجموعة.');
+ if(LS.get('pendingChallenge','')&&ch&&String(LS.get('pendingChallenge',''))===String(ch.id)){
+  LS.set('pendingChallenge','');
+  if(ch.kind==='tasbeeh'||ch.kind==='other')challengeCounter(ch);else challengeInfo(ch);
+ }
+}
+function daysLeft(iso){
+ if(!iso)return 0;
+ const end=new Date(iso+'T00:00:00'),now=new Date(today()+'T00:00:00');
+ return Math.max(0,Math.round((end-now)/86400000));
+}
+function challengeInfo(ch){
+ app.innerHTML=`${pageTitle(ch.name,'تحدي '+chUnitOf(ch))}
+ <div class="card"><div class="cch-prog"><b>${ar(ch.done)} من ${ar(ch.target)} ${esc(chUnitOf(ch))}</b><span>${ch.remaining>0?'باقي '+ar(ch.remaining):'خلص'}</span></div>
+ <span class="cch-bar"><i style="width:${ch.target?Math.min(100,Math.round(ch.done/ch.target*100)):0}%"></i></span>
+ <p class="mu" style="margin:12px 0 0">تقدمك في هذا التحدي يُحسب من الصفحات والآيات المسجّلة لك داخل مدة التحدي.</p>
+ <button class="btn l wide" id="chInfoBack" style="margin-top:12px">رجوع للمجتمع</button></div>`;
+ $('#chInfoBack').onclick=()=>community(cmtGroupId);
+}
+function chUnitOf(ch){return ch.unit||(ch.kind==='read'?'صفحة':ch.kind==='hifz'?'آية':'تسبيحة')}
+/* ---------- عدّاد التسبيح ---------- */
+let chState={id:'',name:'',unit:'',target:0,done:0,pending:0,flushT:null};
+function challengeCounter(ch){
+ chState={id:ch.id,name:ch.name,unit:chUnitOf(ch),target:Number(ch.target||0),done:Number(ch.done||0),pending:0,flushT:null};
+ renderCounter();
+}
+function chTotal(){return chState.done+chState.pending}
+function renderCounter(){
+ const total=chTotal(),rest=Math.max(0,chState.target-total);
+ app.innerHTML=`<div class="tsb">
+ <div class="tsb-top"><button class="tsb-back" id="tsbBack" aria-label="رجوع">›</button><span class="tsb-title">${esc(chState.name)}</span><span class="tsb-gap"></span></div>
+ <div class="sp"></div>
+ <button class="tsb-big" id="tsbTap"><span class="tsb-count">${ar(total)}</span><span class="tsb-lbl">${esc(chState.unit)}</span></button>
+ <span class="tsb-tg">من ${ar(chState.target)} ${esc(chState.unit)}</span>
+ <span class="tsb-rest">${rest>0?'باقي '+ar(rest):'وصلت للهدف'}</span>
+ <span class="tsb-hint">كل ضغطة على الدايرة تُحسب في التحدي</span>
+ <div class="sp"></div></div>`;
+ $('#tsbBack').onclick=()=>{chFlush();community(cmtGroupId)};
+ $('#tsbTap').onclick=chTap;
+}
+function chTap(){
+ if(!chState.id)return;
+ buzz(12);chState.pending++;renderCounter();
+ clearTimeout(chState.flushT);chState.flushT=setTimeout(chFlush,700);
+}
+async function chFlush(){
+ const d=chState.pending;if(!d||!chState.id)return;
+ chState.pending=0;
+ try{
+  const token=await authToken();if(!token)throw new Error('no session');
+  const r=await fetch('/api/challenge-progress',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({challengeId:chState.id,delta:d})});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'');
+  chState.done=Number(j.done||0);chState.target=Number(j.target||chState.target);renderCounter();
+ }catch(e){
+  chState.pending+=d;wirdToast('الضغطة لم تُحفظ بعد. هنحاول تاني.','err');
+ }
+}
+/* ---------- إنشاء تحدي (المالك) ---------- */
+function challengeCreateSheet(groupId){
+ if(document.getElementById('chov'))return;
+ const ov=document.createElement('div');ov.id='chov';
+ ov.innerHTML=`<div class="scrim" id="chScrim"></div><div class="chsheet">
+ <div class="chsheet-h"></div><h3>تحدي جديد</h3><p class="sub">في مجتمع وِرد</p>
+ <div class="chsheet-f"><label>اسم التحدي</label><input class="chsheet-in" id="chName" maxlength="60" placeholder="مثال: تحدي الأسبوع"></div>
+ <div class="chsheet-f"><label>النوع</label><div class="chsheet-types" id="chTypes">${[['tasbeeh','تسبيح'],['read','قراءة'],['hifz','حفظ'],['other','أخرى']].map(x=>`<button data-k="${x[0]}" class="${x[0]==='tasbeeh'?'on':''}">${x[1]}</button>`).join('')}</div></div>
+ <div class="chsheet-f" id="chUnitWrap" hidden><label>الوحدة</label><input class="chsheet-in" id="chUnit" maxlength="24" placeholder="مثال: صلاة على النبي"></div>
+ <div class="chsheet-f"><label id="chTargetLbl">عدد التسبيحات</label><input class="chsheet-in" id="chTarget" inputmode="numeric" value="٣٠٠٠"></div>
+ <div class="chsheet-f"><label>المدة بالأيام</label><input class="chsheet-in" id="chDays" inputmode="numeric" value="٧"></div>
+ <p class="chsheet-note"><i></i>هيوصل إشعار لكل عضو مفعّل الإشعارات أول ما تنشر التحدي.</p>
+ <button class="btn" id="chPublish">انشر التحدي</button>
+ <p class="mu" id="chErr" hidden style="text-align:center;margin:10px 0 0"></p></div>`;
+ document.body.appendChild(ov);
+ let kind='tasbeeh';
+ const labels={tasbeeh:'عدد التسبيحات',read:'عدد الصفحات',hifz:'عدد الآيات',other:'الهدف'};
+ const close=()=>{const el=document.getElementById('chov');if(el)el.remove()};
+ ov.querySelector('#chScrim').onclick=close;
+ ov.querySelector('#chTypes').onclick=e=>{
+  const b=e.target.closest('[data-k]');if(!b)return;kind=b.dataset.k;
+  ov.querySelectorAll('#chTypes button').forEach(x=>x.classList.toggle('on',x===b));
+  ov.querySelector('#chTargetLbl').textContent=labels[kind];
+  ov.querySelector('#chUnitWrap').hidden=kind!=='other';
+ };
+ ov.querySelector('#chPublish').onclick=async()=>{
+  const btn=ov.querySelector('#chPublish'),err=ov.querySelector('#chErr');
+  const name=ov.querySelector('#chName').value.trim();
+  const unit=ov.querySelector('#chUnit').value.trim();
+  const target=num(ov.querySelector('#chTarget').value);
+  const days=num(ov.querySelector('#chDays').value);
+  err.hidden=true;
+  const fail=m=>{err.textContent=m;err.hidden=false};
+  if(name.length<2)return fail('اكتب اسم التحدي.');
+  if(kind==='other'&&unit.length<1)return fail('اكتب وحدة التحدي.');
+  if(!(target>=1))return fail('اكتب هدفًا صحيحًا.');
+  if(!(days>=1&&days<=90))return fail('المدة من يوم إلى ٩٠ يومًا.');
+  btn.disabled=true;btn.textContent='جارٍ النشر…';
+  try{
+   const token=await authToken();
+   const r=await fetch('/api/challenge-publish',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({groupId:groupId,name,kind,unit,target,days})});
+   const j=await r.json().catch(()=>({}));
+   if(!r.ok)throw new Error(j.error||'تعذّر نشر التحدي.');
+   close();
+   wirdToast('تم نشر التحدي، ووصل الإشعار للأعضاء.');
+   await community(groupId);
+  }catch(e){fail(groupsErrorText(e));btn.disabled=false;btn.textContent='انشر التحدي'}
+ };
 }
 function renderGroupDetail(data){
  const g=data.group;
- if(g.isPublic){app.innerHTML=`${pageTitle(g.name,'المجتمع العام لمستخدمي وِرد')}<button class="btn l" id="backGroups">رجوع للمجموعات</button><div class="card public-group"><span class="tag">مجتمع عام</span><h2>${esc(g.name)}</h2><p>${esc(g.description||'مساحة عامة لكل مستخدمي وِرد.')}</p><div class="public-privacy">خصوصية المجتمع العام: لا نعرض أرقام الصفحات أو الآيات المحفوظة، ولا ترتيب الأشخاص، ولا أرقام الهواتف. كل فرد يحتفظ بإحصائياته الخاصة في «إحصائياتي».</div></div>`;$('#backGroups').onclick=groups;return}
+ if(g.isPublic){community(g.id);return}
  const members=data.members||[],sortKey=groupMetric==='pages'?'pagesRead':'memorizedVerses',metricLabel=groupMetric==='pages'?'صفحة مقروءة':'آية محفوظة';
  const sorted=[...members].sort((a,b)=>(b[sortKey]||0)-(a[sortKey]||0));
  app.innerHTML=`${pageTitle(g.name,g.description||'مجموعة خاصة')}<div class="group-toolbar"><button class="btn l" id="backGroups">رجوع</button><span class="tag">${ar(g.memberCount)} أعضاء</span></div>
@@ -1684,6 +2060,7 @@ function sources(){app.innerHTML=`${pageTitle('المصادر والمراجع',
  <div class="source-row"><div class="source-mark">${ic('book')}</div><div><b>نص القرآن — حفص عن عاصم</b><div class="mu">مشروع تنزيل (Tanzil) — النص العثماني ١٫١</div><a href="https://tanzil.net/pub/download/index.php" target="_blank" rel="noopener">تنزيل</a> · <a href="https://tanzil.net/docs/text_updates" target="_blank" rel="noopener">سجل التحديثات</a></div></div>
  <div class="source-row"><div class="source-mark">${ic('book')}</div><div><b>خط المصحف</b><div class="mu">Uthmanic Hafs — Quran Foundation</div><a href="https://qurancomplex.gov.sa/fonts/hafs" target="_blank" rel="noopener">مجمع الملك فهد</a></div></div>
  <div class="source-row"><div class="source-mark">${ic('shield')}</div><div><b>التجويد</b><div class="mu">بيانات أحكام التجويد المرفقة</div></div></div>
+ <div class="source-row"><div class="source-mark">${ic('library')}</div><div><b>التفسير</b><div class="mu">التفسير الميسر — مجمع الملك فهد لطباعة المصحف الشريف</div><a href="https://tanzil.net/trans/ar.muyassar" target="_blank" rel="noopener">tanzil.net</a></div></div>
  <div class="source-row"><div class="source-mark">${ic('adhkar')}</div><div><b>الأذكار</b><div class="mu">حصن المسلم</div></div></div>
  <div class="source-row"><div class="source-mark">${ic('mosque')}</div><div><b>مواقيت الصلاة</b><div class="mu">AlAdhan</div><a href="https://aladhan.com/prayer-times-api" target="_blank" rel="noopener">aladhan.com</a></div></div>
  <div class="source-row"><div class="source-mark">${ic('library')}</div><div><b>الحديث</b><div class="mu">الدرر السنية</div><a href="https://dorar.net/hadith" target="_blank" rel="noopener">dorar.net</a></div></div>`}
@@ -1695,10 +2072,12 @@ async function hideSplash(min=1000){
   const el=document.getElementById('splash');if(!el)return;
   el.classList.add('out');setTimeout(()=>el.remove(),500);
 }
+function duaRequested(){try{return new URLSearchParams(location.search).get('dua')==='1'}catch{return false}}
+function challengeFromUrl(){try{const id=new URLSearchParams(location.search).get('c')||'';if(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)){LS.set('pendingChallenge',id);return id}}catch{}return null}
 function enterApp(){
   document.body.classList.remove('authgate');
   const params=new URLSearchParams(location.search);
-  go(params.has('join')||params.has('groups')?'groups':'home');
+  go(params.has('join')||params.has('groups')||challengeFromUrl()?'groups':'home');
   setTimeout(showWelcomeWizard,650);
 }
 const LOGIN_HTML=`<main class="ls">
@@ -1751,7 +2130,7 @@ function wirdToast(msg,type){
   t.style.top='auto';t.style.bottom=bottom+'px';
   setTimeout(()=>t.remove(),type==='err'?4200:2600);
 }
-function inAppNotice(title,body){
+function inAppNotice(title,body,url){
   if(!LS.get('reminders',false))return;
   document.querySelectorAll('.wnotice').forEach(x=>x.remove());
   const CRESCENT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.9 2.6a9.4 9.4 0 1 0 5.5 12.6A7.7 7.7 0 0 1 15.9 2.6Z" fill="currentColor"/></svg>';
@@ -1769,10 +2148,10 @@ function inAppNotice(title,body){
   const anchor=document.querySelector('#app .hd')||document.querySelector('#app .page-top')||document.querySelector('#app .hs-hero');
   const top=anchor?Math.min(innerHeight-90,Math.max(8,anchor.getBoundingClientRect().bottom+8)):8;
   el.style.top=Math.round(top)+'px';
-  el.onclick=()=>el.remove();
+  el.onclick=()=>{el.remove();if(url)location.assign(url)};
   setTimeout(()=>{if(el.isConnected)el.remove()},9000);
 }
-if('serviceWorker'in navigator){navigator.serviceWorker.addEventListener('message',e=>{const d=e.data;if(d&&d.type==='wird-push'&&d.payload)inAppNotice(d.payload.title,d.payload.body)})}
+if('serviceWorker'in navigator){navigator.serviceWorker.addEventListener('message',e=>{const d=e.data;if(d&&d.type==='wird-push'&&d.payload)inAppNotice(d.payload.title,d.payload.body,d.payload.url)})}
 window.alert=(message)=>wirdToast(String(message));
 function closeLogin(){document.getElementById('loginGate')?.remove()}
 function showLogin(){
@@ -1831,7 +2210,7 @@ const R_={home,quran,audio,adhkar,tasbeeh,qibla,prayer,stats,more,settings,group
     }catch(e){console.warn('Offline package setup unavailable:',e)}
   }
   await initRemote();
-  try{[Q,A,R,FB,TW]=await Promise.all([j('data/quran.json'),j('data/adhkar.json'),j('data/reciters.json'),j('data/mushaf_pages.json'),j('data/tajweed_words.json').catch(()=>({}))]);R=R.rows.filter(r=>r.surahs===114);
+  try{[Q,A,R,FB,TW]=await Promise.all([j('data/quran.json'),j('data/adhkar.json?v=70'),j('data/reciters.json'),j('data/mushaf_pages.json'),j('data/tajweed_words.json').catch(()=>({}))]);R=R.rows.filter(r=>r.surahs===114);
     const f=R.findIndex(r=>/العفاسي/.test(r.reciter));if(LS.get('rec',null)===null&&f>=0)LS.set('rec',f);
     if(/light/.test(location.hash))LS.set('th','light');
     if(/dark/.test(location.hash))LS.set('th','dark');
@@ -1839,14 +2218,15 @@ const R_={home,quran,audio,adhkar,tasbeeh,qibla,prayer,stats,more,settings,group
     if(hasSession){
       // البدء دائمًا من الرئيسية: لا نستعيد آخر تبويب محفوظ (كان يفتح المصحف عند الإقلاع).
       const params=new URLSearchParams(location.search),hashPage=/[#&]p=\d+/.test(location.hash||'');
-      const landing=(params.has('join')||params.has('groups'))?'groups':(hashPage?null:'home');
+      const landing=(params.has('join')||params.has('groups')||challengeFromUrl())?'groups':(hashPage?null:'home');
       if(landing)go(landing,{replace:true});
       app.scrollTop=0;LS.set('wirdScroll',0);
     }else enterGate();
     const mm=(location.hash||'').match(/p=(\d+)/);if(mm)setTimeout(()=>openMushafPage(+mm[1]),250)}
   catch{app.textContent='محتاج نت أول مرة لتحميل البيانات.'}
   addEventListener('hashchange',()=>{const m=(location.hash||'').match(/p=(\d+)/);if(m)openMushafPage(+m[1])});
-  if(SB){const {data:sessionData}=await SB.auth.getSession();if(sessionData?.session){syncDevice().catch(()=>{});syncAllActivity().catch(()=>{});fetch('/api/groups',{headers:{Authorization:'Bearer '+sessionData.session.access_token}}).catch(()=>{})}else if(LS.get('wirdCoords',null))syncDevice().catch(()=>{})}else if(LS.get('wirdCoords',null))syncDevice().catch(()=>{});
+  if(SB){const {data:sessionData}=await SB.auth.getSession();if(sessionData?.session){syncDevice().catch(()=>{});syncAllActivity().catch(()=>{});syncCreditedPages().catch(()=>{});fetch('/api/groups',{headers:{Authorization:'Bearer '+sessionData.session.access_token}}).catch(()=>{})}else if(LS.get('wirdCoords',null))syncDevice().catch(()=>{})}else if(LS.get('wirdCoords',null))syncDevice().catch(()=>{});
+  dwellStart();addEventListener('pagehide',()=>{dwellSave();chFlush();});
   await hideSplash();
   if(!document.body.classList.contains('authgate'))setTimeout(showWelcomeWizard,650);
   const u=()=>$('#st').textContent=navigator.onLine?'':'أوفلاين';addEventListener('online',u);addEventListener('offline',u);u();

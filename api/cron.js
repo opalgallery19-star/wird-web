@@ -1,6 +1,7 @@
 const webpush = require('web-push');
 const { getAdminClient, send } = require('../lib/supabase.cjs');
 const { buildPushPayload, adviceFor } = require('../lib/push-payload.cjs');
+const { DUA_REMINDER_TIME } = require('../lib/reminders.cjs');
 
 const PRAYERS = [
   ['Fajr', 'الفجر'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']
@@ -38,6 +39,47 @@ function requestOrigin(req) {
 async function notify(subscription, title, body, tag, origin, url) {
   const payload = buildPushPayload({ title, body, tag, origin, url });
   return webpush.sendNotification(subscription, JSON.stringify(payload));
+}
+
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const arabicNumber = value => String(value).replace(/\d/g, d => AR_DIGITS[+d]);
+// صيغة العدد مع الوحدة: «صفحة واحدة»، «صفحتين»، «٧ صفحات»، «١١٥٣ تسبيحة».
+function remainingPhrase(count, kind, unit) {
+  const custom = String(unit || '').trim();
+  const forms = kind === 'read' ? ['صفحة واحدة', 'صفحتين', 'صفحات', 'صفحة']
+    : kind === 'hifz' ? ['آية واحدة', 'آيتين', 'آيات', 'آية']
+      : ['تسبيحة واحدة', 'تسبيحتين', 'تسبيحات', 'تسبيحة'];
+  if (custom) return `${arabicNumber(count)} ${custom}`;
+  if (count === 1) return forms[0];
+  if (count === 2) return forms[1];
+  if (count >= 3 && count <= 10) return `${arabicNumber(count)} ${forms[2]}`;
+  return `${arabicNumber(count)} ${forms[3]}`;
+}
+// أقرب تحدي شغّال للمستخدم ولسه مخلصهوش: العام أو مجموعة هو عضو فيها.
+async function pickChallenge(admin, userId, date) {
+  try {
+    const { data: publicGroup } = await admin.from('wird_groups').select('id').eq('is_public', true).maybeSingle();
+    const { data: memberships } = await admin.from('wird_group_members').select('group_id').eq('user_id', userId);
+    const ids = new Set();
+    if (publicGroup?.id) ids.add(publicGroup.id);
+    (memberships || []).forEach(row => { if (row?.group_id) ids.add(row.group_id); });
+    if (!ids.size) return null;
+    const { data: challenges } = await admin.from('wird_challenges')
+      .select('id,name,kind,unit,target_count,ends_on')
+      .in('group_id', [...ids]).lte('starts_on', date).gte('ends_on', date)
+      .order('ends_on', { ascending: true }).limit(6);
+    for (const challenge of challenges || []) {
+      const { data: progress } = await admin.rpc('get_wird_challenge', { p_challenge_id: challenge.id, p_user_id: userId });
+      const target = Number(progress?.target || challenge.target_count || 0);
+      const done = Number(progress?.done || 0);
+      if (target > 0 && done < target) {
+        return { ...challenge, target, done, remaining: Math.max(0, target - done) };
+      }
+    }
+  } catch (error) {
+    console.error('cron challenge pick', error);
+  }
+  return null;
 }
 
 module.exports = async (req, res) => {
@@ -95,6 +137,32 @@ module.exports = async (req, res) => {
         if (device.reminder_enabled && !complete && device.reminder_time === local.time && device.last_reminder_date !== local.date) {
           await notify(device.subscription, 'تذكير ورد اليوم', 'حان وقت وردك اليومي. افتح وِرد وأكمل قراءتك.', `wird-${local.date}`, requestOrigin(req));
           await admin.from('wird_devices').update({ last_reminder_date: local.date }).eq('device_id', device.device_id);
+          sent++;
+        }
+
+        // تذكير التحدي اليومي: تحدي شغّال، المستخدم عضو فيه، ولسه ما خلصهوش.
+        if (device.challenge_reminder_enabled !== false && device.challenge_reminder_time === local.time && device.last_challenge_reminder_date !== local.date) {
+          const picked = device.user_id ? await pickChallenge(admin, device.user_id, local.date) : null;
+          if (picked) {
+            const left = remainingPhrase(picked.remaining, picked.kind, picked.unit);
+            const lastDay = String(picked.ends_on) === local.date;
+            const body = lastDay
+              ? `آخر يوم في التحدي — باقي لك ${left} من ${arabicNumber(picked.target)}. كمّل من هنا.`
+              : `باقي لك ${left} من ${arabicNumber(picked.target)}. كمّل من هنا.`;
+            const name = String(picked.name || '').trim();
+            const title = name.startsWith('تحدي') ? name : `تحدي «${name}»`;
+            await notify(device.subscription, title, body, `challenge-${local.date}`, requestOrigin(req), `/?c=${picked.id}`);
+            await admin.from('wird_devices').update({ last_challenge_reminder_date: local.date }).eq('device_id', device.device_id);
+            device.last_challenge_reminder_date = local.date;
+            sent++;
+          }
+        }
+
+        // تذكير الدعاء اليومي: إجباري، الوقت ثابت في السيرفر ولا يتأثر بإعدادات الجهاز.
+        if (local.time === DUA_REMINDER_TIME && device.last_dua_reminder_date !== local.date) {
+          await notify(device.subscription, 'دعاء لصاحب التطبيق', 'دعاء بظهر الغيب في دقيقة. افتح وِرد واضغط «دعاء بظهر الغيب».', `dua-${local.date}`, requestOrigin(req), '/?dua=1');
+          await admin.from('wird_devices').update({ last_dua_reminder_date: local.date }).eq('device_id', device.device_id);
+          device.last_dua_reminder_date = local.date;
           sent++;
         }
       } catch (error) {

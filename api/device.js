@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const { getAdminClient, getUserFromRequest, send } = require('../lib/supabase.cjs');
+const { DUA_REMINDER_TIME } = require('../lib/reminders.cjs');
 
 const hash = value => crypto.createHash('sha256').update(String(value)).digest('hex');
 const uuidOk = value => /^[0-9a-f-]{36}$/i.test(String(value || ''));
@@ -49,6 +50,11 @@ module.exports = async (req, res) => {
       morning_adhkar_time: /^([01]\d|2[0-3]):[0-5]\d$/.test(body.morningAdhkarTime) ? body.morningAdhkarTime : '07:00',
       evening_adhkar_enabled: body.eveningAdhkarEnabled !== false,
       evening_adhkar_time: /^([01]\d|2[0-3]):[0-5]\d$/.test(body.eveningAdhkarTime) ? body.eveningAdhkarTime : '17:00',
+      challenge_reminder_enabled: body.challengeReminderEnabled !== false,
+      challenge_reminder_time: /^([01]\d|2[0-3]):[0-5]\d$/.test(body.challengeReminderTime) ? body.challengeReminderTime : '19:00',
+      // تذكير الدعاء إجباري: يُكتب ثابتًا مهما أرسل الجهاز.
+      dua_reminder_enabled: true,
+      dua_reminder_time: DUA_REMINDER_TIME,
       goal: Math.max(1, Math.min(100, Number(body.goal) || 2)),
       completed_on: /^\d{4}-\d{2}-\d{2}$/.test(body.completedOn || '') ? body.completedOn : null,
       updated_at: new Date().toISOString()
