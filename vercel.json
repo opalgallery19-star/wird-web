@@ -3,21 +3,63 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
       ]
     },
     {
       "source": "/sw.js",
       "headers": [
-        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" },
-        { "key": "Service-Worker-Allowed", "value": "/" }
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        }
       ]
     },
     {
       "source": "/index.html",
       "headers": [
-        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
       ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/login",
+      "destination": "/api/auth?action=login"
+    },
+    {
+      "source": "/api/signup",
+      "destination": "/api/auth?action=signup"
+    },
+    {
+      "source": "/api/recovery",
+      "destination": "/api/auth?action=recovery"
+    },
+    {
+      "source": "/api/admin-recovery",
+      "destination": "/api/auth?action=admin-recovery"
+    },
+    {
+      "source": "/api/challenge-publish",
+      "destination": "/api/challenges?action=publish"
+    },
+    {
+      "source": "/api/challenge-progress",
+      "destination": "/api/challenges?action=progress"
+    },
+    {
+      "source": "/api/group-reminder",
+      "destination": "/api/groups?action=reminder"
     }
   ]
 }
