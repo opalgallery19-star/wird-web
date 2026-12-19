@@ -1297,3 +1297,9 @@ nav{position:fixed;inset-inline:0;bottom:0;left:0;right:0;margin:0 auto;width:10
 .hs-pt-date i{width:3px;height:3px;border-radius:50%;background:var(--gold);flex:none}
 /* بادئ منين: تلميح الصفحة المختارة */
 .plv-hint{margin-top:8px;font:500 12px M,sans-serif;color:var(--mu);text-align:start}
+/* سطر تذكير الورد في كارت «نكمل وردك» */
+.hw-rem{display:flex;align-items:center;gap:8px;width:100%;margin-top:9px;padding:9px 11px;border:1px solid var(--border);border-radius:12px;background:var(--chip);color:var(--tx);font:600 12px M,sans-serif;text-align:start}
+.hw-rem svg{width:15px;height:15px;flex:none;color:var(--gold)}
+.hw-rem span{flex:1;min-width:0}
+.hw-rem .hw-rem-edit{flex:none;font-size:11px;color:var(--green);font-weight:700}
+:root[data-theme=dark] .hw-rem .hw-rem-edit{color:var(--gold)}
