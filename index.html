@@ -1439,6 +1439,33 @@ function homeWirdBlock(){
   ${row('target','ورد الحفظ',hifzDone,hifzGoal,'plan')}
  </section>`;
 }
+function setupBannerInfo(){
+  const checks=welcomeStepState();
+  if(!checks[0])return {k:'push',icon:'bell',title:'فعّل الإشعارات',why:'عشان توصلك التذكيرات على طول',act:'تفعيل'};
+  if(!checks[1])return {k:'loc',icon:'pin',title:'فعّل موقعك',why:'لمواقيت صلاة مضبوطة على مكانك',act:'تحديد'};
+  if(!checks[2])return {k:'inst',icon:'download',title:'ثبّت التطبيق',why:'يفتح أسرع ويشتغل من غير إنترنت',act:'تثبيت'};
+  return null;
+}
+function setupBannerHtml(){
+  const b=setupBannerInfo();if(!b)return '';
+  return `<button type="button" class="setup-banner" id="setupBanner" data-setup="${b.k}" aria-label="${esc(b.title)}"><span class="sb-ic">${ic(b.icon)}</span><span class="sb-txt"><b>${esc(b.title)}</b><small>${esc(b.why)}</small></span><span class="sb-act">${esc(b.act)}</span></button>`;
+}
+async function runSetupBanner(k){
+  try{
+    if(k==='push'){await enablePush();LS.set('wirdPushDone',true)}
+    else if(k==='loc'){
+      const pos=await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(res,rej,{timeout:15000,enableHighAccuracy:false}));
+      await saveCoordinates({lat:pos.coords.latitude,lon:pos.coords.longitude});
+      LS.set('wirdLocationDone',true);
+    }
+    else if(k==='inst'){
+      if(deferredInstallPrompt){deferredInstallPrompt.prompt();const c=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;if(c&&c.outcome==='accepted')LS.set('wirdInstallDone',true)}
+      else if((window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone){LS.set('wirdInstallDone',true)}
+      else{wirdToast(/iphone|ipad|ipod/i.test(navigator.userAgent)?'من Safari: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».':'من قائمة المتصفح: «تثبيت وِرد».');return}
+    }
+  }catch(e){wirdToast((e&&e.message)||'تعذّر إتمام الخطوة','err');return}
+  home();
+}
 function home(){
   document.body.classList.add('hm');
   const ld=LS.get('last',null),a=ld&&Q.ayahs[Q.surahs[ld.s-1]?.first+ld.a-1],lastPage=LS.get('mp',1),position=(a?.[2]===lastPage?a:null)||Q.ayahs[Q.pageStart[lastPage]]||Q.ayahs[0];
@@ -1453,6 +1480,7 @@ function home(){
     <div class="hs-hero"><h1 class="hs-visually-hidden">وِرد، رفيقك في القرآن والعبادة</h1><img src="img/home/hero-art.webp" width="852" height="391" alt=""><span class="hs-word" aria-hidden="true">و<span class="kw">ِ</span>رد</span>
     <button type="button" class="hs-profile" data-g="profile" aria-label="حسابي">${ic('user')}</button>
     <button type="button" class="hs-bell" data-g="notifications" aria-label="التنبيهات">${ic('bell')}${n?`<span aria-hidden="true">${ar(n)}</span>`:''}</button></div>
+    ${setupBannerHtml()}
     <div class="hs-content">
       <button type="button" class="hs-prayer" data-g="prayer">
         <span class="hs-pt-head"><span class="hs-pt-mark">${ic('mosque')}</span><b>مواقيت الصلاة</b><span class="hs-pt-city">${ic('pin')}<small>${esc(city)}</small></span></span>
@@ -1472,6 +1500,8 @@ function home(){
         </div>
       </section>
     </div>${mpBar}${mpBar?'<div class="mp-spacer" aria-hidden="true"></div>':''}</section>`;
+  const sb=document.getElementById('setupBanner');
+  if(sb)sb.onclick=()=>runSetupBanner(sb.dataset.setup);
   app.onclick=e=>{const b=e.target.closest('[data-g]');if(b)go(b.dataset.g)};
   const mp=document.getElementById('miniPlayer');
   if(mp)mp.onclick=e=>{const b=e.target.closest('[data-mp]');if(!b)return;if(b.dataset.mp==='toggle'){if(au.paused)au.play().catch(()=>{});else au.pause()}else stopAnyAudio()};
