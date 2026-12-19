@@ -1124,6 +1124,7 @@ nav{position:fixed;inset-inline:0;bottom:0;left:0;right:0;margin:0 auto;width:10
 .setup-banner.is-done .sb-ic{background:var(--green)}
 .setup-banner.is-done .sb-act{background:transparent;color:var(--green);border:1px solid var(--green);padding:5px 12px}
 
+.ri-sheet{padding-bottom:calc(var(--nav-h,64px) + 6px)}
 .ri-sheet b{font-size:16px;color:var(--head)}
 .ri-sheet .mu{margin:6px 0 12px}
 .ri-step{display:flex;gap:10px;align-items:flex-start;margin:10px 0}

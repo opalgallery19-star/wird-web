@@ -1828,17 +1828,6 @@ function installState(){
   if(LS.get('wirdInstallDone',false))return'done';
   return isIOSDevice()?'ios':'manual';
 }
-function reinstallSteps(){
-  if(isIOSDevice())return['اضغط مطول على أيقونة وِرد في الشاشة الرئيسية وامسحها.','افتح وِرد من Safari، اضغط زر المشاركة، وبعدين «إضافة إلى الشاشة الرئيسية».'];
-  if(/android/i.test(navigator.userAgent))return['امسح أيقونة وِرد من الشاشة الرئيسية أو من إعدادات التطبيقات.','افتح وِرد من المتصفح واضغط «تثبيت» في الشريط اللي فوق.'];
-  return['شيل تثبيت وِرد من أيقونة التثبيت في شريط العنوان.','افتح وِرد تاني واضغط «تثبيت» في الشريط اللي فوق.'];
-}
-function reinstallSheet(){
-  const steps=reinstallSteps().map((t,i)=>`<div class="ri-step"><span>${ar(i+1)}</span><p>${esc(t)}</p></div>`).join('');
-  const sh=openActionSurface(`<div class="ri-sheet"><b>إعادة تثبيت وِرد</b><p class="mu">المتصفح مش بيسمح بإعادة التثبيت من جوه التطبيق. الخطوتين دول بيعملوا نفس الحاجة:</p>${steps}<button class="btn wide" id="riClose">تمام</button></div>`);
-  const b=sh.querySelector('#riClose');if(b)b.onclick=()=>closeActionSurface();
-}
-/* شريط التثبيت بيفضل فوق الرئيسية دايمًا: قبل التثبيت بيعرض التثبيت، وبعده «تم التثبيت». */
 function installStripHtml(){
   const st=installState();
   if(st==='done')return `<button type="button" class="setup-banner is-done" id="installStrip" data-install="done" data-install-btn="1" aria-label="إعادة تثبيت وِرد"><span class="sb-ic">${ic('check')}</span><span class="sb-txt"><b>تم التثبيت</b><small>وِرد مثبّت على جهازك</small></span><span class="sb-act">إعادة تثبيت</span></button>`;
@@ -1850,7 +1839,6 @@ function syncInstallStrip(){
   if(el.dataset.install!==installState()){try{if(tab==='home')home()}catch{}}
 }
 async function installAction(){
-  if(installState()==='done'&&!deferredInstallPrompt){reinstallSheet();return}
   if(deferredInstallPrompt){
     try{
       deferredInstallPrompt.prompt();
@@ -1860,7 +1848,7 @@ async function installAction(){
     }catch(e){wirdToast('تعذّر بدء التثبيت','err')}
     return;
   }
-  wirdToast(isIOSDevice()?'من Safari: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».':'من قائمة المتصفح: «تثبيت وِرد».');
+  wirdToast(isIOSDevice()?'من Safari: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».':'افتح وِرد من المتصفح في تاب جديد واضغط «تثبيت».');
 }
 async function runSetupBanner(k){
   try{
