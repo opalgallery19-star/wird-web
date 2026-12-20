@@ -258,7 +258,7 @@ body.qfocus .mwrap{padding:4px 6px}
 body.qfocus .mrail{display:none!important}
 
 #app.mv{padding:0;gap:0;overflow:auto;background:var(--paper-edge)}
-.mwrap{position:relative;height:100%;display:flex;padding:6px 8px;overflow:hidden}
+.mwrap{position:relative;height:100%;display:flex;padding:6px 8px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .msheet{flex:1;min-width:0;background:var(--paper);border:2px solid var(--gold);outline:1px solid rgba(198,161,91,.45);outline-offset:-7px;border-radius:20px;display:flex;flex-direction:column;padding:10px 10px}
 .mblock{flex:1;display:flex;flex-direction:column;min-height:0}
 .mband{flex:0 0 30px;margin-block-end:4px;display:grid;place-items:center;background:var(--banner);border:1.5px solid var(--gold);color:var(--ink);text-align:center;font:700 14px/1 H,serif;border-radius:999px}
@@ -999,6 +999,9 @@ button.pn{border:0;background:none;color:inherit;font:inherit;padding:0 6px}
 .plv-step .sq{width:46px;height:46px;border-radius:13px;border:1px solid var(--border);background:transparent;color:var(--gold);font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .plv-step .val{min-width:104px;height:74px;border:1px solid var(--border);border-radius:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .plv-step .val b{font-family:M,sans-serif;font-size:30px;font-weight:700;color:var(--tx)}
+.plv-step .val .plv-in{width:86px;font-family:M,sans-serif;font-size:30px;font-weight:700;color:var(--tx);text-align:center;background:transparent;border:0;border-bottom:1px dashed transparent;padding:0 0 2px;outline:none;-moz-appearance:textfield}
+.plv-step .val .plv-in:focus{border-bottom-color:var(--gold);color:var(--gold-ink)}
+.plv-step .val .plv-in::-webkit-outer-spin-button,.plv-step .val .plv-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .plv-step .val small{font-family:M,sans-serif;font-size:11px;color:var(--mu)}
 .plv-unit{display:flex;width:max-content;margin:14px auto 0;border:1px solid var(--border);border-radius:12px;overflow:hidden}
 .plv-unit button{padding:7px 16px;border:0;background:transparent;font-family:M,sans-serif;font-size:12px;font-weight:600;color:var(--mu);cursor:pointer}
@@ -1303,3 +1306,18 @@ nav{position:fixed;inset-inline:0;bottom:0;left:0;right:0;margin:0 auto;width:10
 .hw-rem span{flex:1;min-width:0}
 .hw-rem .hw-rem-edit{flex:none;font-size:11px;color:var(--green);font-weight:700}
 :root[data-theme=dark] .hw-rem .hw-rem-edit{color:var(--gold)}
+
+/* مصحف الصور: صفحة جاهزة + طبقة سطور للتحديد */
+.mimg-frame{flex:1;min-height:0;display:flex;align-items:flex-start;justify-content:center;padding:0;overflow:auto;overscroll-behavior:contain}
+.mimg-box{position:relative;display:block;width:100%;line-height:0}
+.mimg{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none;-webkit-user-select:none}
+.mimg-layer{position:absolute;inset:0;display:block;line-height:normal}
+.mimg-line{position:absolute;left:0;right:0;border-radius:8px;background:transparent}
+.mimg-line.ayah-sel{background:rgba(14,58,33,.15)}
+.mimg-line.playing-ayah{background:rgba(207,161,90,.26)}
+.mimg-line.pressing{background:rgba(207,161,90,.22)}
+.mimg-ayah{position:absolute;border-radius:6px;background:transparent}
+.mimg-ayah.ayah-sel{background:rgba(14,58,33,.15)}
+.mimg-ayah.playing-ayah{background:rgba(207,161,90,.26)}
+.mimg-ayah.pressing{background:rgba(207,161,90,.22)}
+.plv-new{display:block;width:100%;margin:10px 0 0;height:46px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--gold);font:700 14px M,sans-serif;cursor:pointer}

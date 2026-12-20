@@ -93,17 +93,18 @@ function whenText(iso){
   return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', timeZone: TZ }).format(date) + ' — ' + time;
 }
 
+const count = v => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(n) : 0; };
 function stats(data){
   const box = $('#stats');
   box.innerHTML = [
-    ['المجموع', data.total],
-    ['اليوم', data.today],
-    ['بلا اسم', data.anonymous]
+    ['المجموع', count(data.total)],
+    ['اليوم', count(data.today)],
+    ['بلا اسم', count(data.anonymous)]
   ].map(([label, value]) => `<div class="do-stat"><div class="do-num">${ar(value)}</div><div class="do-lbl">${label}</div></div>`).join('');
 }
 
 function rows(items){
-  if (!items.length) return `<div class="do-state"><b>لا دعوات بعد</b>شارك رابط وِرد ليدعو لك من تحب.</div>`;
+  if (!Array.isArray(items) || !items.length) return `<div class="do-state"><b>لا دعوات بعد</b>شارك رابط وِرد ليدعو لك من تحب.</div>`;
   return items.map(item => `
     <div class="do-row">
       <span class="do-who">
@@ -164,7 +165,7 @@ function wireReminder(bearer){
     try{
       const response=await fetch('/api/dua-reminder',{method:'POST',headers:{'Content-Type':'application/json',authorization:'Bearer '+bearer},body:JSON.stringify({enabled:$('#remOn').checked,time:pickedTime()})});
       const body=await response.json().catch(()=>({}));
-      if(!response.ok){$('#remMsg').textContent=body.error||'تعذّر الحفظ.';return}
+      if(!response.ok){$('#remMsg').textContent=body.error||('تعذّر الحفظ ('+response.status+').');return}
       paintReminder(body.reminder||{enabled:$('#remOn').checked,time:pickedTime()});
       $('#remMsg').textContent='تم الحفظ.';
     }catch(error){$('#remMsg').textContent='تعذّر الاتصال.'}

@@ -1,8 +1,8 @@
-const VERSION='wird-offline-v109';
-const KEEP=['wird-audio','wird-fonts','wird-ayah','wird-data'];
+const VERSION='wird-offline-v126';
+const KEEP=['wird-audio','wird-fonts','wird-ayah','wird-data','wird-mushaf'];
 // البيانات الأساسية كاملة ومحلية: المصحف، الأذكار، البحث، التفسير، والخطوط.
 const SHELL=[
-  './','index.html','styles.css?v=94','manifest.webmanifest?v=82','icon-192.png','icon-512.png','fonts/UthmanicHafs1Ver18.woff2','img/badge-96.png','img/header_bg.jpg','img/home/hero-art.webp','img/home/reading-art.webp','img/home/home-stage.webp','img/home/nav-bg.webp','img/home/dua-card-plate.png','img/home/hd-bell.png','img/home/hd-user.png','img/home/nav-home-i-on.png','img/home/nav-home-i-off.png','img/home/nav-home-l-on.png','img/home/nav-home-l-off.png','img/home/nav-quran-i-on.png','img/home/nav-quran-i-off.png','img/home/nav-quran-l-on.png','img/home/nav-quran-l-off.png','img/home/nav-library-i-on.png','img/home/nav-library-i-off.png','img/home/nav-library-l-on.png','img/home/nav-library-l-off.png','img/home/nav-bell-i-on.png','img/home/nav-bell-i-off.png','img/home/nav-bell-l-on.png','img/home/nav-bell-l-off.png','img/home/nav-more-i-on.png','img/home/nav-more-i-off.png','img/home/nav-more-l-on.png','img/home/nav-more-l-off.png','img/splash.webp','img/login/arch-crown.png','img/login/wordmark.png','img/login/sprig.png','img/login/leaves-top-left.png','img/login/leaves-top-right.png','img/login/leaves-bottom-left.png','img/login/leaves-bottom-right.png','img/login/mosque.png','img/login/google-g.png',
+  './','index.html','styles.css?v=110','manifest.webmanifest?v=82','icon-192.png','icon-512.png','fonts/UthmanicHafs1Ver18.woff2','img/badge-96.png','img/header_bg.jpg','img/home/hero-art.webp','img/home/reading-art.webp','img/home/home-stage.webp','img/home/nav-bg.webp','img/home/dua-card-plate.png','img/home/hd-bell.png','img/home/hd-user.png','img/home/nav-home-i-on.png','img/home/nav-home-i-off.png','img/home/nav-home-l-on.png','img/home/nav-home-l-off.png','img/home/nav-quran-i-on.png','img/home/nav-quran-i-off.png','img/home/nav-quran-l-on.png','img/home/nav-quran-l-off.png','img/home/nav-library-i-on.png','img/home/nav-library-i-off.png','img/home/nav-library-l-on.png','img/home/nav-library-l-off.png','img/home/nav-bell-i-on.png','img/home/nav-bell-i-off.png','img/home/nav-bell-l-on.png','img/home/nav-bell-l-off.png','img/home/nav-more-i-on.png','img/home/nav-more-i-off.png','img/home/nav-more-l-on.png','img/home/nav-more-l-off.png','img/splash.webp','img/login/arch-crown.png','img/login/wordmark.png','img/login/sprig.png','img/login/leaves-top-left.png','img/login/leaves-top-right.png','img/login/leaves-bottom-left.png','img/login/leaves-bottom-right.png','img/login/mosque.png','img/login/google-g.png',
   'data/quran.json','data/adhkar.json?v=71','data/reciters.json?v=67','data/tafsir_map.json','data/rub_starts.json','data/mushaf_pages.json','data/qcf_v4.json','data/tajweed_words.json',
   'fonts/AmiriQuran-Regular.ttf','fonts/IBMPlexSansArabic-Regular.woff2','fonts/IBMPlexSansArabic-Bold.woff2',
   'fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2','fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2',
@@ -51,7 +51,19 @@ self.addEventListener('notificationclick',event=>{
 });
 self.addEventListener('fetch',event=>{
   const request=event.request,url=new URL(request.url);
-  if(request.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return;
+  if(request.method!=='GET')return;
+  /* صفحات المصحف المصوّرة: تُخزّن أول ما تُفتح لتبقى دون إنترنت. */
+  if((url.hostname==='raw.githubusercontent.com'||url.hostname==='cdn.jsdelivr.net')&&url.pathname.indexOf('/ayat/tajweed/')>=0){
+    event.respondWith((async()=>{
+      const cache=await caches.open('wird-mushaf');
+      const hit=await cache.match(request,{ignoreSearch:true});
+      if(hit)return hit;
+      try{const r=await fetch(request);if(r.ok)cache.put(request,r.clone()).catch(()=>{});return r}
+      catch{return (await cache.match(request,{ignoreSearch:true}))||Response.error()}
+    })());
+    return;
+  }
+  if(url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return;
   if(request.mode==='navigate'){
     event.respondWith((async()=>{
       try{const response=await fetch(request,{cache:'no-store'});const cache=await caches.open(VERSION);cache.put('index.html',response.clone()).catch(()=>{});return response}
